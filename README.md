@@ -51,7 +51,7 @@ Listen: [docs/audio/](docs/audio/) has short recordings made by the firmware's o
 
 1. Read the [Disclaimer](#disclaimer) and [INSTALL.md](INSTALL.md); keep the official V15 firmware at hand.
 2. Install the firmware (the package is in the [Releases](https://github.com/bansurynth/TeenTaal-FM1/releases)).
-3. On the FM-1: **SEQ** starts the tanpura, **PLAY** the tabla, **ARP** the reference tone. **SEL + a key** sets your
+3. On the FM-1: **SEQ** starts the tanpura, **PLAY** the tabla, **ARP** the reference tone. **SELECT** sets your
    Sa (default A3, for a bansuri in A); **PRESETS** picks the taal, **ALGORITHM** the tempo. More in the
    [manual](docs/MANUAL.md).
 

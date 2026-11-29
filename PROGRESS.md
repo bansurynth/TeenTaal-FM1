@@ -1,6 +1,29 @@
 # PROGRESS
 
-## Stato: SELECT al semitono, default tono 15 e T2 75 (2026-11-29)
+## Stato: SEL + tasto tolto, il Sa si imposta solo con SELECT (2026-11-29)
+
+### Richieste
+- Tolto il vecchio modo di cambiare la nota con SEL + nota ("poi togli il vecchio modo di cambiare nota SEL + nota").
+
+### Modifiche
+- `ui/ui.c`: tolto il ramo SEL + tasto in `ui_frame` e la funzione `ui_sa_key`, più la riga d'intestazione. Con SEL premuto un tasto non cambia il Sa e non suona. FX + tasto invariato.
+- `tools/test/fw_basic.txt`: SEL + tasto 6 ora non cambia il Sa (resta -300), poi SELECT porta a -1200. Il setup del Sol usa `turn SELECT 7`.
+- Docs e aiuto dell'emulatore: righe SEL + tasto rimosse da `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.md`, `docs/CONTROLS.it.md`; testo di `README.md` e `platform/fm1-base/web/emu/index.html` aggiornato.
+- `DECISIONS.md`: voce 2026-11-29 «SEL + tasto tolto».
+
+### Test
+- `sh tools/test/run_tests.sh`: `regress ok (0 failed)`, tutti gli hash golden invariati (nessun DSP toccato), costo peggiore 79,68 % di un core.
+- `sh tools/fw.sh --host`: exit 0, nessun FAIL.
+- Build target `sh tools/fw.sh`: exit 0. Pacchetto `build/teentaal.fwsc` 614.938 B, identità FM-1_7700, build ID A34B61BF. App 445.752 B; RAM .data+.bss 67.920 B di 98.304; pool 211.916 B di 344.064. Tutti i check ok.
+
+### Device
+- Non caricato. Il device ha ancora la build F9AA6AF6, con SEL + tasto. Il build ID nuovo fa scartare le impostazioni salvate al primo avvio.
+
+### Domande aperte
+- Con SEL premuto un tasto è muto: da confermare con ElectroNick.
+- Caricare A34B61BF sul device: da decidere.
+
+## Stato precedente: SELECT al semitono, default tono 15 e T2 75 (2026-11-29)
 
 ### Richieste
 - SEL + SELECT: passo fine di 1 cent, confermato da ElectroNick ("il cambio fine SEL + select va bene").

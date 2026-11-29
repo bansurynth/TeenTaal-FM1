@@ -30,7 +30,6 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **PLAY** | tabla: partono dal sam / si fermano (luce verde mentre suonano) |
 | **ARP** | tono di riferimento acceso / spento |
 | **un tasto** | il tono sulla nota di quel tasto (da F2 a G4, temperamento equabile, indipendente dal Sa) **finché lo tieni premuto** (come un harmonium); OCT− / OCT+ lo spostano di ottave |
-| **SEL + un tasto** | imposta Sa alla nota (i cents restano) |
 | **FX + un tasto** (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro note insieme, senza cambiare Sa. L'ottava del pizzico è quella del tono (OCT− / OCT+), al massimo un'ottava sotto |
 | **SEL + OCT− / OCT+** | il Sa un'ottava sotto / sopra |
 | **PRESETS** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
@@ -51,12 +50,12 @@ la tastiera mostra dove sono gli swara rispetto al Sa scelto.
 ## Il Sa
 
 Il Sa di default è **La3 (220 Hz)**, adatto a un bansuri in La (il Sa del flauto è un'ottava sopra). Per un bansuri
-in Sol: **SEL + il tasto del Sol3** (196 Hz). I 27 tasti danno da F2 a G4, una nota per tasto; SEL + OCT− / OCT+ sposta il Sa di un'ottava. Il tanpura suona sulla nota del Sa che vedi (di default La3). Il dayan dei tabla si accorda da solo sul Sa.
+in Sol: con **SELECT** scendi di due scatti dal La3 al Sol3 (196 Hz). I 27 tasti danno da F2 a G4, una nota per tasto; SEL + OCT− / OCT+ sposta il Sa di un'ottava. Il tanpura suona sulla nota del Sa che vedi (di default La3). Il dayan dei tabla si accorda da solo sul Sa.
 
 Con entrambi i tanpura spenti, tieni premuto FX e premi uno dei 27 tasti, da F2 a G4: parte una corda del primo
 tanpura sulla nota del tasto, senza cambiare Sa. Suonano insieme fino a quattro note; la quinta sostituisce la più
 vecchia. Ogni nota dura circa 5 secondi, poi sfuma in 0,3 secondi. Se uno dei tanpura è acceso, la combinazione FX non
-pizzica e i tasti restano muti; SEL + un tasto imposta sempre Sa. L'ottava del pizzico segue OCT− / OCT+, ma resta fra la
+pizzica e i tasti restano muti; Sa si imposta solo con SELECT (SEL + un tasto non lo cambia). L'ottava del pizzico segue OCT− / OCT+, ma resta fra la
 nota del tasto e un'ottava sotto: OCT− la abbassa di un'ottava (non di più), OCT+ non la alza sopra la nota del tasto.
 SEL non cambia il pizzico.
 

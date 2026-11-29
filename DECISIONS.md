@@ -4,6 +4,13 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — SEL + TASTO TOLTO: IL SA SI IMPOSTA SOLO CON SELECT (richiesta di ElectroNick)
+- Richiesta: "poi togli il vecchio modo di cambiare nota SEL + nota".
+- Scelta: in `ui_frame` (`ui/ui.c`, ~931) tolto il ramo SEL + tasto e la funzione `ui_sa_key`. Con SEL premuto un tasto non cambia il Sa e non suona. Il tono del tasto resta solo senza SEL. FX + tasto resta com'è (pizzico con entrambi i tanpura spenti).
+- Motivo: un solo modo per impostare il Sa. SELECT copre i semitoni (senza SEL) e i cents (con SEL), quindi il tasto con SEL non serve più.
+- Effetto: righe rimosse da `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.md`, `docs/CONTROLS.it.md`; testo di `README.md` e dell'aiuto dell'emulatore (`platform/fm1-base/web/emu/index.html`) aggiornato. Le voci storiche di questo file restano invariate, quindi quelle su SEL + tasto descrivono lo stato precedente.
+- Da confermare: con SEL premuto un tasto ora è muto (scelta mia, ElectroNick non l'ha ancora detto).
+
 ### 2026-11-29 — SELECT SENZA SEL: IL SA VA AL SEMITONO (richiesta di ElectroNick)
 - Richiesta: "il cambio fine SEL + select va bene, ma fai in modo che quando non si usa il SEL ma solo il select i valori fini spariscano (si va a finire al semitono più alto o più basso a seconda della direzione del select)".
 - Scelta: in `ui_frame` (`ui/ui.c`, ~966–970) SELECT senza SEL chiama `ui_sa_semitones`. Ogni scatto porta il Sa al semitono successivo: salendo `100*floor(sa/100)+100`, scendendo `100*ceil(sa/100)-100`. Il calcolo in interi gestisce i valori negativi con un aggiustamento di segno. SEL + SELECT resta a 1 cent. Il clamp `ui_sa_clamp` (-1900..700) non rompe la griglia dei semitoni.

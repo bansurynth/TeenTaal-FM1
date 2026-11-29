@@ -12,7 +12,6 @@
  *                                                            bluetooth, tanpura filter
  *   ALGORITHM  tempo, 1 matra/min a step (SEL+ALGORITHM: 10)
  *   key        the reference tone on that key's swara while held (its octave is the one set with OCT-/+)
- *   SEL + key  Sa = that key's note (cents kept)
  *   FX + key   with both tanpuras off, pluck the key's note, F2..G4 (up to 4 at once), in the tone's octave
  *   SEL + OCT-/+  Sa an octave down / up
  *   SELECT     Sa to the next semitone up / down (the cents dropped); SEL + SELECT: by a cent
@@ -719,14 +718,6 @@ static int32_t ui_pluck_cents(void)
     return clamp(1200 * ui_get(ENG_REFTONE, REFTONE_P_OCTAVE), -1200, 0);
 }
 
-/* SEL + key: Sa = the key's note, F2 .. G4, the cents above the semitone kept (inside Sa's range) */
-static void ui_sa_key(int k)
-{
-    int32_t sa = ui_get(ENG_ALL, DSP_P_SA_CENTS), semi = (sa >= 0 ? sa + 50 : sa - 49) / 100;
-    int32_t off = sa - 100 * semi;
-    ui_set(ENG_ALL, DSP_P_SA_CENTS, ui_sa_clamp((k - UI_KEY_C4) * 100 + off));
-}
-
 /* the semitone of Sa (middle), nearest */
 static int32_t ui_sa_semi(void)
 {
@@ -928,13 +919,7 @@ static void ui_frame(void)
         else if (ui_get(ENG_REFTONE, REFTONE_P_OCTAVE) < REFTONE_OCT_MAX)
             ui_set(ENG_REFTONE, REFTONE_P_OCTAVE, ui_get(ENG_REFTONE, REFTONE_P_OCTAVE) + 1);
     }
-    if (sel && !fx && kp) {
-        for (k = 0; k < NKEYS; k++)
-            if (kp >> k & 1u) {
-                ui_sa_key(k);
-                break;
-            }
-    } else if (preview_chord) {
+    if (preview_chord) {
         int32_t oct = ui_pluck_cents();
         for (k = UI_FX_KEY_LO; k <= UI_FX_KEY_HI; k++)
             if ((kp >> k & 1u) && !ui_get(ENG_TANPURA, TANPURA_P_ON) && !ui_get(ENG_TANPURA2, TANPURA_P_ON))
