@@ -67,7 +67,7 @@ def wav_left(path):
 def render_profile(sa, jawari, string, swara, relative, directory):
     path = os.path.join(directory, f"render_{sa}_{jawari}.wav")
     events = [
-        f"0:sa={sa}", "0:tan.reg=0", *(f"0:tan.jawari{g}={jawari}" for g in range(4)), "0:tan2.on=0", "0:tan.human=0",
+        f"0:sa={sa}", *(f"0:tan.jawari{g}={jawari}" for g in range(4)), "0:tan2.on=0", "0:tan.human=0",
         "0:tan.vol0=0", "0:tan.vol1=0", "0:tan.vol2=0", "0:tan.vol3=0",
     ]
     events.append(f"0:tan.vol{string}=100")

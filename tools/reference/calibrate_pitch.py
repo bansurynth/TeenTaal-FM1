@@ -9,9 +9,10 @@ Regenerate the firmware tables:
 
 The probe renders the same string, body and output filters used by the firmware.
 The pitch is the power-weighted centroid within 80 cents of the requested
-fundamental, averaged over the whole 6 seconds after a pluck. This avoids choosing
-an arbitrary peak when the jawari splits the fundamental into nearby components,
-and it does not depend on a window that falls in the decaying tail.
+fundamental, averaged over the first 4 seconds after a pluck. That window
+contains only the first pluck, which avoids choosing an arbitrary peak when the
+jawari splits the fundamental into nearby components, and it does not depend on
+a window that falls in the decaying tail.
 """
 import argparse
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
@@ -29,8 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "build-host" / "pitch_probe"
 STANDARD_SA = (-1900, -1800, -1700, -1600, -1500, -1400, -1300, -1200, -1100, -1000, -900, -800, -700,
                -600, -500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500, 600, 700)
-LARGE_SA = (0, 100, 200, 300, 400, 500, 600, 700)
-JAWARI = (1, 6)  # calibrated at 4 mm and 9 mm; the values between are interpolated in the firmware
+JAWARI = (1, 2, 3, 4, 5, 6)  # 4..9 mm, each calibrated on its own; the firmware indexes the columns directly
 SHIFTS = (-200, 0, 200)
 PREVIEW_NOTES = tuple(range(-3100, 701, 100))  # FX + SEL plucks F2..E3 one octave down, from -3100 cents
 UPPER_SWARAS = tuple(range(11, 18))
@@ -44,12 +44,16 @@ UPPER_TABLES = (
     ("PITCH_FIRST_FLAT", "first_flat", UPPER_SWARAS),
     ("PITCH_FIRST_SHARP", "first_sharp", UPPER_SWARAS),
 )
-MEASURE_SECONDS = 6.0
-TARGET_CENTS = 0.1
-FAIL_CENTS = 0.6  # the 9 mm centroid jumps ~1.3 cent at some corrections; best 0.1-cent value is ~0.56, see DECISIONS.md
-PREVIEW_FAIL_CENTS = 0.5  # FX plucks: the 6 s centroid mixes transients, see DECISIONS.md
+MEASURE_SECONDS = 4.0  # the first pluck only: it ends near 2.5 s and the second starts near 5 s
+FAIL_CENTS = 0.1  # strings: the target itself; a configuration above it stops the generation, see DECISIONS.md
+PREVIEW_FAIL_CENTS = 0.5  # FX plucks: the centroid still sees their transients, see DECISIONS.md
 MAX_PROBES = 6
-SCAN_STEPS = 10
+TABLE_SCALE = 100  # the int16 tables hold the correction in 0.01 cent
+STOP_CENTS = 0.05  # a correction this close to the target ends the search early
+SCAN_RANGE = 0.3  # cents of correction scanned around the secant estimate, at table resolution
+WIDE_SCAN_RANGE = 1.5  # wider fallback, only for cells that still exceed their limit after SCAN_RANGE
+BROAD_SCAN_RANGE = 8.0  # last resort for the FX cells whose residual is not smooth, see DECISIONS.md
+BROAD_SCAN_STEP = 0.05
 
 
 def fail_limit(kind):
@@ -61,9 +65,14 @@ def within_limit(residual, kind):
     return round(abs(residual), 2) <= fail_limit(kind)
 
 
-def render_pitch(sa, reg, jawari, kind, selection, offset=0, fine=0, a4=4400, correction="auto"):
+def firmware_correction(cents):
+    # The firmware subtracts 0.01f * T in float32; passing the same value keeps the measured string identical.
+    return float(np.float32(np.float32(0.01) * np.float32(round(cents * TABLE_SCALE))))
+
+
+def render_pitch(sa, jawari, kind, selection, offset=0, fine=0, a4=4400, correction="auto"):
     args = [
-        str(PROBE), str(sa), str(reg), str(jawari), kind, str(selection), str(fine), str(a4),
+        str(PROBE), str(sa), str(jawari), kind, str(selection), str(fine), str(a4),
         str(correction), str(MEASURE_SECONDS), str(offset),
     ]
     result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
@@ -91,58 +100,78 @@ def render_pitch(sa, reg, jawari, kind, selection, offset=0, fine=0, a4=4400, co
 
 
 def calibrate(job):
-    table, row, sa_index, jawari_index, sa, reg, jawari, kind, selection, offset = job
+    table, row, sa_index, jawari_index, sa, jawari, kind, selection, offset = job
     measured = {}
 
     def error_at(correction):
+        correction = round(correction, 2)
         if correction not in measured:
-            _, measured[correction] = render_pitch(sa, reg, jawari, kind, selection, offset, correction=correction)
+            _, measured[correction] = render_pitch(sa, jawari, kind, selection, offset,
+                                                   correction=firmware_correction(correction))
         return measured[correction]
 
     def best():
         return min(measured, key=lambda value: abs(measured[value]))
 
+    def secant_pair():
+        # The residual jumps by a few tenths of a cent, so two points on the same side of zero can
+        # give a poor slope. Use the points nearest zero on each side when both exist.
+        above = min((c for c in measured if measured[c] > 0), key=lambda c: measured[c], default=None)
+        below = min((c for c in measured if measured[c] < 0), key=lambda c: -measured[c], default=None)
+        if above is not None and below is not None:
+            return above, measured[above], below, measured[below]
+        first, second = sorted(measured, key=lambda c: abs(measured[c]))[:2]
+        return first, measured[first], second, measured[second]
+
     correction = 0.0
     for _ in range(MAX_PROBES):
         error = error_at(correction)
-        if abs(error) <= TARGET_CENTS:
+        if abs(error) <= STOP_CENTS:
             break
         if len(measured) == 1:
             proposal = correction + error
         else:
-            (c1, e1), (c2, e2) = sorted(measured.items(), key=lambda item: abs(item[1]))[:2]
+            c1, e1, c2, e2 = secant_pair()
             slope = (e2 - e1) / (c2 - c1)
-            if not -1.5 < slope < -0.5:
+            if not -50.0 < slope < -0.1:
                 slope = -1.0
-            proposal = c2 - e2 / slope
-        correction = round(proposal, 1)
+            proposal = c1 - e1 / slope
+        correction = round(proposal, 2)
         if correction in measured:
             break
-    # The measured centroid can jump by several tenths of a cent over 0.1 cent of correction
-    # (a mode enters or leaves the truncated series), so the secant may not reach a zero.
-    # Scan the 0.1-cent grid around the best estimate and keep the smallest error.
+    # The measured centroid jumps by a few tenths of a cent over 0.05 cent of correction (a mode
+    # enters or leaves the truncated series), so the secant may not reach a zero. Scan the table
+    # resolution around the best estimate, nearest first, and keep the smallest error.
+    def scan(centre, half_width, step=1.0 / TABLE_SCALE, stop=STOP_CENTS):
+        steps = round(half_width / step)
+        for delta in sorted((k * step for k in range(-steps, steps + 1)), key=abs):
+            if abs(measured[best()]) <= stop:
+                return
+            error_at(round(centre + delta, 2))
+
     centre = best()
-    for step in range(1, SCAN_STEPS + 1):
-        if abs(measured[best()]) <= TARGET_CENTS:
-            break
-        error_at(round(centre + 0.1 * step, 1))
-        error_at(round(centre - 0.1 * step, 1))
+    scan(centre, SCAN_RANGE)
+    if not within_limit(measured[best()], kind):
+        # The residual is not monotonic in the correction, so a zero can lie further away.
+        scan(centre, WIDE_SCAN_RANGE)
+    if not within_limit(measured[best()], kind):
+        # FX previews jump by several tenths of a cent between neighbouring table steps:
+        # a coarser sweep over a wider range finds a configuration inside the gate.
+        scan(centre, BROAD_SCAN_RANGE, BROAD_SCAN_STEP, stop=fail_limit(kind))
     chosen = best()
     return table, row, sa_index, jawari_index, chosen, measured[chosen]
 
 
 def calibration_jobs(tables=TABLES):
-    for suffix, sa_values, reg in (("", STANDARD_SA, 0), ("_LARGE", LARGE_SA, 1)):
-        for name, kind, selections in tables:
-            for row, value in enumerate(selections):
-                for sa_index, sa in enumerate(sa_values):
-                    for jawari_index, jawari in enumerate(JAWARI):
-                        probe_kind = "first" if kind in ("first_flat", "first_sharp") else kind
-                        selection = value if probe_kind in ("first", "preview") else 0
-                        offset = (-200 if kind == "first_flat" else 200 if kind == "first_sharp" else
-                                  value if kind in ("sa", "kharaj") else 0)
-                        yield (name + suffix, row, sa_index, jawari_index, sa, reg, jawari,
-                               probe_kind, selection, offset)
+    for name, kind, selections in tables:
+        for row, value in enumerate(selections):
+            for sa_index, sa in enumerate(STANDARD_SA):
+                for jawari_index, jawari in enumerate(JAWARI):
+                    probe_kind = "first" if kind in ("first_flat", "first_sharp") else kind
+                    selection = value if probe_kind in ("first", "preview") else 0
+                    offset = (-200 if kind == "first_flat" else 200 if kind == "first_sharp" else
+                              value if kind in ("sa", "kharaj") else 0)
+                    yield (name, row, sa_index, jawari_index, sa, jawari, probe_kind, selection, offset)
 
 
 def save_cache(path, cache):
@@ -155,12 +184,11 @@ def save_cache(path, cache):
 def generate(output, jobs, cache_path, upper=False):
     specs = UPPER_TABLES if upper else TABLES
     tables = {}
-    for suffix, sa_values in (("", STANDARD_SA), ("_LARGE", LARGE_SA)):
-        for name, _, selections in specs:
-            tables[name + suffix] = np.empty((len(selections), len(sa_values), len(JAWARI)), dtype=np.int16)
+    for name, _, selections in specs:
+        tables[name] = np.empty((len(selections), len(STANDARD_SA), len(JAWARI)), dtype=np.int16)
     work = list(calibration_jobs(specs))
     signature = hashlib.sha256(PROBE.read_bytes()).hexdigest()
-    cache = {"version": 2, "probe": signature, "numpy": np.__version__, "results": {}}
+    cache = {"version": 6, "probe": signature, "numpy": np.__version__, "results": {}}
     if cache_path:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         if cache_path.exists():
@@ -174,10 +202,10 @@ def generate(output, jobs, cache_path, upper=False):
     failed = []
     for job in work:
         key = "|".join(str(value) for value in job)
-        if key in cache["results"] and within_limit(cache["results"][key][1], job[7]):
+        if key in cache["results"] and within_limit(cache["results"][key][1], job[6]):
             value, residual = cache["results"][key]
             table, row, sa_index, jawari_index = job[:4]
-            tables[table][row, sa_index, jawari_index] = int(round(10.0 * value))
+            tables[table][row, sa_index, jawari_index] = int(round(TABLE_SCALE * value))
             worst = max(worst, abs(residual))
             done += 1
         else:
@@ -195,9 +223,9 @@ def generate(output, jobs, cache_path, upper=False):
                 job = pending.pop(future)
                 table, row, sa_index, jawari_index, value, residual = future.result()
                 worst = max(worst, abs(residual))
-                if not within_limit(residual, job[7]):
+                if not within_limit(residual, job[6]):
                     failed.append((job, residual))
-                quantized = int(round(10.0 * value))
+                quantized = int(round(TABLE_SCALE * value))
                 if not -32768 <= quantized <= 32767:
                     raise RuntimeError(f"pitch correction outside int16 range: {table} {value}")
                 tables[table][row, sa_index, jawari_index] = quantized
@@ -215,13 +243,13 @@ def generate(output, jobs, cache_path, upper=False):
     if failed:
         for job, residual in failed[:20]:
             print(f"  not converged: {job} residual {residual:+.2f} cents", flush=True)
-        raise RuntimeError(f"{len(failed)} configurations exceed {FAIL_CENTS} cents; tables not written")
+        raise RuntimeError(f"{len(failed)} configurations exceed their limit "
+                           f"({FAIL_CENTS} cent strings, {PREVIEW_FAIL_CENTS} cent previews); tables not written")
 
     lines = [
         "/* Generated by tools/reference/calibrate_pitch.py --generate.",
-        " * Audible fundamental, power-weighted average over 0-6 s after a pluck. Values are 0.1 cent.",
-        " * Standard rows use the effective Sa; LARGE rows use the player's Sa with the lower register.",
-        " * Columns are jawari 1 (4 mm) and 6 (9 mm); the values between are interpolated.",
+        " * Audible fundamental, power-weighted average over 0-4 s after a pluck. Values are 0.01 cent.",
+        " * Columns are jawari 1..6 (4..9 mm), each calibrated; the firmware indexes them directly.",
     ]
     if upper:
         lines += [
@@ -240,31 +268,26 @@ def generate(output, jobs, cache_path, upper=False):
             "#include <stdint.h>",
             "",
             f"#define PITCH_STANDARD_SA_N {len(STANDARD_SA)}",
-            f"#define PITCH_LARGE_SA_N {len(LARGE_SA)}",
             f"#define PITCH_JAWARI_N {len(JAWARI)}",
             f"#define PITCH_FIRST_N {len(TABLES[0][2])}",
             f"#define PITCH_SHIFT_N {len(SHIFTS)}",
             f"#define PITCH_PREVIEW_N {len(PREVIEW_NOTES)}",
             "static const float PITCH_STANDARD_SA[PITCH_STANDARD_SA_N] = {" +
             ", ".join(f"{value}.0f" for value in STANDARD_SA) + "};",
-            "static const float PITCH_LARGE_SA[PITCH_LARGE_SA_N] = {" +
-            ", ".join(f"{value}.0f" for value in LARGE_SA) + "};",
             "",
         ]
-    for suffix, sa_values in (("", STANDARD_SA), ("_LARGE", LARGE_SA)):
-        for name, _, selections in specs:
-            table = tables[name + suffix]
-            sa_count = "PITCH_LARGE_SA_N" if suffix else "PITCH_STANDARD_SA_N"
-            row_count = ("PITCH_FIRST_SHIFT_N" if upper else "PITCH_FIRST_N" if name == "PITCH_FIRST" else
-                         "PITCH_PREVIEW_N" if name == "PITCH_PREVIEW" else "PITCH_SHIFT_N")
-            lines.append(f"static const int16_t {name + suffix}[{row_count}][{sa_count}][PITCH_JAWARI_N] = {{")
-            for row, value in enumerate(selections):
-                lines.append(f"    {{ /* {value:+d} */")
-                for sa_index, _ in enumerate(sa_values):
-                    values = ", ".join(f"{int(value):4d}" for value in table[row, sa_index])
-                    lines.append(f"        {{{values}}},")
-                lines.append("    },")
-            lines.extend(("};", ""))
+    for name, _, selections in specs:
+        table = tables[name]
+        row_count = ("PITCH_FIRST_SHIFT_N" if upper else "PITCH_FIRST_N" if name == "PITCH_FIRST" else
+                     "PITCH_PREVIEW_N" if name == "PITCH_PREVIEW" else "PITCH_SHIFT_N")
+        lines.append(f"static const int16_t {name}[{row_count}][PITCH_STANDARD_SA_N][PITCH_JAWARI_N] = {{")
+        for row, value in enumerate(selections):
+            lines.append(f"    {{ /* {value:+d} */")
+            for sa_index in range(len(STANDARD_SA)):
+                values = ", ".join(f"{int(value):4d}" for value in table[row, sa_index])
+                lines.append(f"        {{{values}}},")
+            lines.append("    },")
+        lines.extend(("};", ""))
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="pitch-tables-", dir=output.parent) as directory:
         temporary = Path(directory) / output.name
@@ -275,20 +298,19 @@ def generate(output, jobs, cache_path, upper=False):
 
 def measure_examples():
     cases = (
-        ("G3 normal Sa", -500, 0, 4, "sa", 0, 0, 4400),
-        ("G3 large Sa", -500, 1, 4, "sa", 0, 0, 4400),
-        ("G3 as upper Ma", 200, 1, 4, "first", 17, 0, 4400),
-        ("E3 upper Ma", -800, 0, 6, "first", 17, 0, 4400),
-        ("F2 Pa", -1900, 0, 4, "first", 7, 0, 4400),
-        ("G4 kharaj", 700, 0, 6, "kharaj", 0, 0, 4400),
-        ("G3 first +37", -500, 0, 4, "first", 7, 37, 4400),
-        ("G3 Sa A415", -500, 0, 4, "sa", 0, 0, 4150),
-        ("G3 Sa A466", -500, 0, 4, "sa", 0, 0, 4660),
-        ("G3 preview", -500, 1, 6, "preview", -500, 0, 4400),
+        ("G3 normal Sa", -500, 4, "sa", 0, 0, 4400),
+        ("G3 as upper Ma", 200, 4, "first", 17, 0, 4400),
+        ("E3 upper Ma", -800, 6, "first", 17, 0, 4400),
+        ("F2 Pa", -1900, 4, "first", 7, 0, 4400),
+        ("G4 kharaj", 700, 6, "kharaj", 0, 0, 4400),
+        ("G3 first +37", -500, 4, "first", 7, 37, 4400),
+        ("G3 Sa A415", -500, 4, "sa", 0, 0, 4150),
+        ("G3 Sa A466", -500, 4, "sa", 0, 0, 4660),
+        ("G3 preview", -500, 6, "preview", -500, 0, 4400),
     )
     failed = False
-    for name, sa, reg, jawari, kind, selection, fine, a4 in cases:
-        applied, error = render_pitch(sa, reg, jawari, kind, selection, fine=fine, a4=a4)
+    for name, sa, jawari, kind, selection, fine, a4 in cases:
+        applied, error = render_pitch(sa, jawari, kind, selection, fine=fine, a4=a4)
         print(f"{name:18s}: {error:+7.2f} cents (correction {applied:+6.2f})")
         failed |= not within_limit(error, kind)
     return int(failed)

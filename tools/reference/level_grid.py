@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Step 2b: loudness of the tanpura's jawari groups, through the render tool (RMS over 4..16 s of a 16 s render).
 
-The tables of tanpura/tanpura.c are indexed by the EFFECTIVE string Sa, the Sa after the register (tan.reg, on by
-default, moves the strings an octave down when that stays in range). solo and level therefore set tan.reg=0 at each
-effective Sa of AXIS, so the sound is the one the table describes.
+The tables of tanpura/tanpura.c are indexed by the string Sa, which is the player's Sa (there is no register).
 
   solo    each group alone (the other strings muted) at values 1..6 and each Sa of AXIS: prints GROUP_DB
   level   all groups at value 4 at each Sa of AXIS: prints LEVEL_DB, to put value 4 at the anchor (TANPURA_LEVEL)
-  tutti   all groups at the same value 1..6, at the player's Sa (register on) and at AXIS (register off): prints the RMS
-          in dBFS and its spread across the values (target: below 0.5 dB)
+  tutti   all groups at the same value 1..6, at each Sa of NOMINAL: prints the RMS in dBFS and its spread across the
+          values (target: below 0.5 dB)
 
 solo and level print the new table: the current table plus the residual measured against it. The value-4 rows of
 GROUP_DB are the reference and keep their values (residual 0). The script rebuilds build-host/render first.
@@ -22,8 +20,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 RENDER = os.path.join(ROOT, "build-host", "render")
 TANPURA_C = os.path.join(ROOT, "tanpura", "tanpura.c")
 AXIS = [-1900, -1500, -1000, -500, 0, 700]           # effective string Sa, as LEVEL_SA
-NOMINAL = [-1900, -1500, -1000, -600, -300, 0, 700]  # the player's Sa with the register on (from -600 up: -1200)
-REG_LOWEST = -1800                                    # REG_LOWEST_CENTS, tanpura/tanpura.h
+NOMINAL = [-1900, -1500, -1000, -600, -300, 0, 700]  # the Sa values checked by tutti
 VALUES = [1, 2, 3, 4, 5, 6]
 REF_VALUE = 4
 ANCHOR_DBFS = -23.5
@@ -43,10 +40,6 @@ def nums(text):
 
 def c_row(values):
     return "{" + ", ".join(f"{round(v, 1) + 0.0:.1f}f" for v in values) + "}"
-
-def effective_sa(nominal):
-    """the string Sa of a nominal Sa with the register on (tanpura/tanpura.c reg_offset)"""
-    return nominal - 1200 if nominal - 1200 >= REG_LOWEST else nominal
 
 def read_tables():
     """LEVEL_DB (per Sa) and GROUP_DB (per group, value and Sa) as they stand in tanpura/tanpura.c"""
@@ -80,7 +73,7 @@ def run_solo():
     for name, gid, mute, extra in GROUPS:
         for sa in AXIS:
             for v in VALUES:
-                rms[gid, sa, v] = measure([f"sa={sa}", "tan.reg=0", "tan.on=1"] + mute + extra
+                rms[gid, sa, v] = measure([f"sa={sa}", "tan.on=1"] + mute + extra
                                           + [f"tan.jawari{gid}={v}"])[0]
                 print(f"{name:7s} Sa {sa:6d} value {v}: {rms[gid, sa, v]:7.2f} dBFS", file=sys.stderr)
     new = []
@@ -102,7 +95,7 @@ def run_level():
     group_events = [f"tan.jawari{g}={REF_VALUE}" for g in range(len(GROUPS))]
     new = []
     for i, sa in enumerate(AXIS):
-        rms, peak, clipped = measure([f"sa={sa}", "tan.reg=0", "tan.on=1"] + group_events)
+        rms, peak, clipped = measure([f"sa={sa}", "tan.on=1"] + group_events)
         delta = ANCHOR_DBFS - rms
         new.append(round(level[i] + delta, 1) + 0.0)
         print(f"Sa {sa:6d}: value {REF_VALUE} RMS {rms:7.2f} dBFS, peak {peak:6.1f} -> {peak + delta:6.1f} dBFS "
@@ -110,15 +103,14 @@ def run_level():
     print(f"static const float LEVEL_DB[6] = {c_row(new)};")
 
 def run_tutti():
-    cases = [(sa, effective_sa(sa), "tan.reg=1") for sa in NOMINAL] + [(sa, sa, "tan.reg=0") for sa in AXIS]
-    print("sa (effective)        RMS dBFS for values 1..6                  spread  value 4 vs anchor  peak")
-    for sa, eff, reg in cases:
-        results = [measure([f"sa={sa}", "tan.on=1", reg] + [f"tan.jawari{g}={v}" for g in range(len(GROUPS))])
+    print("   sa: RMS dBFS for values 1..6                                 spread  value 4 vs anchor  peak")
+    for sa in NOMINAL:
+        results = [measure([f"sa={sa}", "tan.on=1"] + [f"tan.jawari{g}={v}" for g in range(len(GROUPS))])
                    for v in VALUES]
         rms = [r[0] for r in results]
         peak = max(r[1] for r in results)
         clipped = sum(r[2] for r in results)
-        print(f"{sa:6d} ({eff:6d}): " + " ".join(f"{x:7.2f}" for x in rms)
+        print(f"{sa:6d}: " + " ".join(f"{x:7.2f}" for x in rms)
               + f"   {max(rms) - min(rms):5.2f} dB   {rms[VALUES.index(REF_VALUE)] - ANCHOR_DBFS:+6.2f} dB"
               + f"   {peak:6.1f} dBFS, {clipped} clipped")
 

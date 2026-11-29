@@ -1,7 +1,7 @@
 /* Render one actual tanpura string through its body for offline pitch calibration.
  * The binary output is float32: target Hz, applied correction in cents, sample rate, then mono samples.
  *
- * pitch_probe SA REG JAWARI first|sa|kharaj|preview SELECTION FINE A4_DHZ auto|CORRECTION SECONDS OFFSET */
+ * pitch_probe SA JAWARI first|sa|kharaj|preview SELECTION FINE A4_DHZ auto|CORRECTION SECONDS OFFSET */
 #include <errno.h>
 #include <limits.h>
 #include <math.h>
@@ -38,18 +38,18 @@ int main(int argc, char **argv)
     tstring_coefs_t coefs;
     int32_t out[DSP_BLOCK];
     float buffer[DSP_BLOCK], header[3];
-    int sa, reg, jawari, selection, fine, a4, string, note, i, pos, count;
+    int sa, jawari, selection, fine, a4, string, note, i, pos, count;
     double target, correction = 0.0, seconds, offset;
 
-    if (argc != 11) {
-        fprintf(stderr, "usage: pitch_probe SA REG JAWARI first|sa|kharaj|preview "
+    if (argc != 10) {
+        fprintf(stderr, "usage: pitch_probe SA JAWARI first|sa|kharaj|preview "
                         "SELECTION FINE A4_DHZ auto|CORRECTION SECONDS OFFSET\n");
         return 2;
     }
-    if (!parse_int(argv[1], &sa) || !parse_int(argv[2], &reg) || !parse_int(argv[3], &jawari) ||
-        !parse_int(argv[5], &selection) || !parse_int(argv[6], &fine) || !parse_int(argv[7], &a4) ||
-        (strcmp(argv[8], "auto") && !parse_real(argv[8], &correction)) || !parse_real(argv[9], &seconds) ||
-        !parse_real(argv[10], &offset) || sa < TUNING_SA_MIN || sa > TUNING_SA_MAX || reg < 0 || reg > 1 ||
+    if (!parse_int(argv[1], &sa) || !parse_int(argv[2], &jawari) ||
+        !parse_int(argv[4], &selection) || !parse_int(argv[5], &fine) || !parse_int(argv[6], &a4) ||
+        (strcmp(argv[7], "auto") && !parse_real(argv[7], &correction)) || !parse_real(argv[8], &seconds) ||
+        !parse_real(argv[9], &offset) || sa < TUNING_SA_MIN || sa > TUNING_SA_MAX ||
         jawari < TANPURA_JAWARI_MIN || jawari > TANPURA_JAWARI_MAX || fine < -50 || fine > 50 || a4 < TUNING_A4_DHZ_MIN ||
         a4 > TUNING_A4_DHZ_MAX || seconds <= 0.0 || seconds > 60.0 || fabs(offset) > 300.0 ||
         fabs(correction) > 300.0) {
@@ -60,12 +60,11 @@ int main(int argc, char **argv)
     tanpura_init(&t, 0);
     tanpura_set_param(&t, DSP_P_A4_DHZ, a4);
     tanpura_set_param(&t, DSP_P_SA_CENTS, sa);
-    tanpura_set_param(&t, TANPURA_P_REGISTER, reg);
     for (i = 0; i < TANPURA_NGRP; i++)
         tanpura_set_param(&t, TANPURA_P_JAWARI + i, jawari);
     tanpura_set_param(&t, TANPURA_P_HUMAN, 0);
     note = tanpura_get_param(&t, TANPURA_P_SA_NOW);
-    if (!strcmp(argv[4], "first")) {
+    if (!strcmp(argv[3], "first")) {
         if (selection < 0 || selection > TANPURA_FIRST_MAX) {
             fprintf(stderr, "pitch_probe: invalid first-string swara\n");
             return 2;
@@ -75,24 +74,24 @@ int main(int argc, char **argv)
         tanpura_set_param(&t, TANPURA_P_FINE, fine);
         note += 100 * selection - 1200 + fine;
         tanpura_string_par(&t, string, &p);
-    } else if (!strcmp(argv[4], "sa") || !strcmp(argv[4], "kharaj")) {
-        string = !strcmp(argv[4], "sa") ? 1 : 3;
+    } else if (!strcmp(argv[3], "sa") || !strcmp(argv[3], "kharaj")) {
+        string = !strcmp(argv[3], "sa") ? 1 : 3;
         tanpura_set_param(&t, TANPURA_P_FINE + string, fine);
         note += fine - (string == 3 ? 1200 : 0);
         tanpura_string_par(&t, string, &p);
-    } else if (!strcmp(argv[4], "preview")) {
+    } else if (!strcmp(argv[3], "preview")) {
         string = 1;
         note = selection;
         tanpura_preview_par(&t, note, &p);
     } else {
-        fprintf(stderr, "pitch_probe: unknown string profile %s\n", argv[4]);
+        fprintf(stderr, "pitch_probe: unknown string profile %s\n", argv[3]);
         return 2;
     }
     target = (double)a4 * 0.1 * pow(2.0, ((double)note - 900.0) / 1200.0);
-    if (!strcmp(argv[8], "auto"))
+    if (!strcmp(argv[7], "auto"))
         correction = 1200.0 * log2(target / (double)p.f1);
     target *= pow(2.0, offset / 1200.0);
-    if (strcmp(argv[8], "auto") || offset != 0.0)
+    if (strcmp(argv[7], "auto") || offset != 0.0)
         p.f1 = tuning_hz(&t.tuning, (float)(note - sa) + (float)offset - (float)correction);
 
     tanpura_set_param(&t, TANPURA_P_ON, 1);
