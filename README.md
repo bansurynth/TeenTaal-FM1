@@ -4,9 +4,10 @@
 taals, and a reference tone for intonation. Made for practising with a bansuri (or voice, or any instrument): sober,
 one screen, no menus to dig through.
 
-By **ElectroNick** — <https://github.com/ELENICK97>
+By **bansurynth** — <https://github.com/bansurynth/TeenTaal-FM1>
 
-Fork: <https://github.com/bansurynth/TeenTaal-FM1>
+Forked from: -  <https://github.com/ELENICK97> By **ElectroNick** 
+
 
 ![The main screen](docs/img/screen.png)
 
