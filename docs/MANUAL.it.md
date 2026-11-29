@@ -60,7 +60,7 @@ poi fa una pausa. Con EXTRA STRING attiva, la corda aggiuntiva viene pizzicata d
 seguono a 1,75, 2,5 e 3,25 secondi. Entrambi i tanpura sono spenti all'avvio. Ogni pressione di SEQ passa allo stato
 successivo: entrambi accesi; il secondo in MUTE (suona il primo); il primo in MUTE (suona il secondo); entrambi spenti.
 Un tanpura in MUTE continua il suo ciclo, quindi riparte in tempo; nella schermata principale compare MUTE al posto di ON.
-Il secondo tanpura ha la propria prima corda (NI di default), fase (20%), accordatura fine della prima corda e corda
+Il secondo tanpura ha la propria prima corda (NI di default), fase (40%), accordatura fine della prima corda e corda
 aggiuntiva opzionale; il ciclo di pizzico e le altre accordature fini sono condivisi con il primo tanpura.
 Ogni tanpura ha il proprio jawari (il ronzio della corda sul ponticello), regolato nel menu del jawari. **ENV** lo apre
 sul tanpura 1; **ENV** di nuovo passa al tanpura 2. Le quattro righe sono i gruppi di corde: **KNOB1** NOTA (prima
@@ -99,8 +99,7 @@ ricompilare.
 
 ## Salvare
 
-**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i tre volumi, il jawari dei quattro gruppi di entrambi i tanpura, prima corda, accordature fini,
-registro, ciclo del tanpura, le irregolarità, swara e ottava del tono. Non salva se le sorgenti sono accese:
+**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i tre volumi, il jawari dei quattro gruppi di entrambi i tanpura, prima corda, accordature fini, ciclo del tanpura, le irregolarità, swara e ottava del tono. Non salva se le sorgenti sono accese:
 all'accensione l'FM-1 parte in silenzio. Durante il salvataggio il suono si abbassa per un istante (meno di un decimo di secondo): la scrittura nella
 memoria flash ferma l'audio per circa 12 ms, e il firmware sfuma prima e dopo per non fare un click.
 

@@ -86,7 +86,7 @@ typedef struct {
     uint32_t magic;
     uint16_t version, size;
     int32_t a4_dhz, sa_cents;
-    int8_t first, reg, tone_swara, tone_oct, fine[TANPURA_NFINE], tan2_fine0;
+    int8_t first, tone_swara, tone_oct, fine[TANPURA_NFINE], tan2_fine0;
     uint8_t jawari[TANPURA_NGRP], tan2_jawari[TANPURA_NGRP];   /* one per string group: FIRST, EXTRA, SA (2 strings), KHARAJ */
     uint8_t tan_human, tan_pitchvar, tabla_human, taal, vol_tanpura, vol_tabla, vol_tone;
     int16_t mpm, tan2;                      /* tan2: bit 15 set = valid; bits 7..11 first string, bits 0..6 phase */
@@ -109,11 +109,10 @@ static void ui_settings_now(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 11, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 12, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = ui_get(ENG_ALL, DSP_P_A4_DHZ);
     p->sa_cents = ui_get(ENG_ALL, DSP_P_SA_CENTS);
     p->first = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_FIRST);
-    p->reg = 0;                     /* (the tanpura plays at the note shown: no register) */
     for (j = 0; j < TANPURA_NFINE; j++)
         p->fine[j] = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_FINE + j);
     p->tan2_fine0 = (int8_t)ui_get(ENG_TANPURA2, TANPURA_P_FINE);
@@ -149,9 +148,9 @@ static void ui_settings_defaults(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 11, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 12, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = TUNING_A4_DHZ_DEFAULT, p->sa_cents = UI_SA_DEFAULT;
-    p->first = SW_PA, p->reg = 0;
+    p->first = SW_PA;
     for (j = 0; j < TANPURA_NGRP; j++)
         p->jawari[j] = p->tan2_jawari[j] = TANPURA_JAWARI_DEF;
     p->cycle = 50, p->tan_human = 50, p->tabla_human = 30;
@@ -171,14 +170,14 @@ static int32_t ui_sa_clamp(int32_t c) { return c < UI_SA_MIN ? UI_SA_MIN : c > U
 static int ui_settings_valid(const ui_settings_t *p)
 {
     int j;
-    if (p->magic != UI_SET_MAGIC || p->version != 11 || p->size != sizeof *p || p->build != FM1B_BUILD)
+    if (p->magic != UI_SET_MAGIC || p->version != 12 || p->size != sizeof *p || p->build != FM1B_BUILD)
         return 0;
     for (j = 0; j < TANPURA_NGRP; j++)
         if (p->jawari[j] < TANPURA_JAWARI_MIN || p->jawari[j] > TANPURA_JAWARI_MAX
             || p->tan2_jawari[j] < TANPURA_JAWARI_MIN || p->tan2_jawari[j] > TANPURA_JAWARI_MAX)
             return 0;
     if (p->a4_dhz < TUNING_A4_DHZ_MIN || p->a4_dhz > TUNING_A4_DHZ_MAX || p->sa_cents < TUNING_SA_MIN
-        || p->sa_cents > TUNING_SA_MAX || p->first < 0 || p->first > TANPURA_FIRST_MAX || p->reg < 0 || p->reg > 1
+        || p->sa_cents > TUNING_SA_MAX || p->first < 0 || p->first > TANPURA_FIRST_MAX
         || p->cycle < 25 || p->cycle > 600
         || p->tan_human > 100 || p->tan_pitchvar > 100 || p->tabla_human > 100
         || p->taal >= taal_count() || p->mpm < TAAL_MPM_MIN || p->mpm > TAAL_MPM_MAX || p->tone_swara < 0
@@ -255,7 +254,6 @@ static void ui_init_state(engine_t *e)
     engine_set_param(e, ENG_ALL, DSP_P_A4_DHZ, TUNING_A4_DHZ_DEFAULT);
     engine_set_param(e, ENG_ALL, DSP_P_SA_CENTS, UI_SA_DEFAULT);
     engine_set_param(e, ENG_ALL, DSP_P_TEMPERAMENT, TUNING_TEMPERAMENT_EQUAL);
-    engine_set_param(e, ENG_TANPURA, TANPURA_P_REGISTER, 0);
     engine_set_param(e, ENG_TANPURA2, TANPURA_P_ON, 0);
     engine_set_param(e, ENG_TANPURA, TANPURA_P_MUTE, 0);
     engine_set_param(e, ENG_TANPURA2, TANPURA_P_MUTE, 0);
@@ -818,7 +816,6 @@ static void ui_reset(void)
         ui_kt_key = -1;
         engine_set_param(ui_eng, ENG_REFTONE, REFTONE_P_NOTE, REFTONE_NOTE_SWARA);
         ui_settings_apply(&defaults);
-        engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_REGISTER, 0);
         ui_kept = defaults;
         ui_unsaved = 0;
         ui_say("DEFAULTS", "RESTORED");

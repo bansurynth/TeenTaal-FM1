@@ -3,6 +3,7 @@
  * An event is "T:name=value", T in seconds. Names and values:
  *   a4=440.0             reference A4 in Hz (one decimal)
  *   sa=C#3  sa=C#3+25  sa=-1100     Sa: a note name with optional cents, or cents above C4
+ *   temperament=equal (the default), just5 or justpyth (or 0..2): the swara intervals of every module
  *   ref.on=1  ref.swara=Pa (or 0..11)  ref.oct=-1..1  ref.vol=0..100
  *   ref.note=G4 (a note name, or cents above C4)  the tone at this absolute pitch, whatever Sa is
  *   mix.tanpura= mix.tabla= mix.ref=   0..100
@@ -10,11 +11,9 @@
  *   tan.on=1  tan.first=Pa (or 0..11)  tan.jawari0..3=1..6 (group 0 nota, 1 nota aggiuntiva, 2 SA alto, 3 SA basso)
  *   tan.cycle=25..600 (tenths of s)  tan.human=0..100
  *   tan.fine0..4=-50..50 (cents), tan2.fine0=-50..50  tan.vol0..3=0..100
- *   tan.reg=0/1 (1: an octave under Sa, the default)
- *   tan.pitchvar=0..100 (100: random pitch within +/-10 cents on every pluck)
  *   tan2.jawari0..3=1..6 (the second tanpura's own jawari, same groups)
  *   tan.preview=G3       pluck a preview at this absolute note, with both tanpuras off
- *   tan2.on=0/1 (the second tanpura, default 1)  tan2.first=Ni (default)  tan2.phase=0..100 (% of the cycle, default 50)
+ *   tan2.on=0/1 (the second tanpura, default 1)  tan2.first=Ni (default)  tan2.phase=0..100 (% of the cycle, default 40)
  *   tan.mute=0/1  tan2.mute=0/1 (on but silent while 1; the strings keep running)
  *   tab.hit=Dha  tab.hit=Dha/60    a bol (data/tabla/bols.json), dynamic 0..127 (default 100)   tab.stop=1
  *   taal.on=1  taal.taal=Ektaal (or 0..9)  taal.mpm=20..600  taal.human=0..100

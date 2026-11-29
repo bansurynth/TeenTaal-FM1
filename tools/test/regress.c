@@ -68,13 +68,13 @@ static scenario_t SC[] = {
      0, 0, -1, 1, 0},
     {"tan_A2_default", 8, {"0:sa=A2", "0:tan2.on=1", "0:tan.on=1"}, 0, 0, -1, 1, 0},
     {"tan_A2_Ma_high", 6, {"0:sa=A2", "0:tan.first=Ma^", "0:tan2.on=1", "0:tan.on=1"}, 0, 0, -1, 1, 0},
-    {"tan_extra_strings", 8, {"0:sa=A3", "0:tan.reg=0", "0:tan.extra=Ni", "0:tan2.extra=Ga^",
+    {"tan_extra_strings", 8, {"0:sa=A3", "0:tan.extra=Ni", "0:tan2.extra=Ga^",
                               "0:tan2.on=1", "0:tan.on=1"}, 0, 0, -1, 1, 0},
-    {"tan_A3_Ga_alto_sustain", 6, {"0:sa=A3", "0:tan.reg=0", "0:tan.first=Ga^", "0:tan.vol1=0", "0:tan.vol2=0",
+    {"tan_A3_Ga_alto_sustain", 6, {"0:sa=A3", "0:tan.first=Ga^", "0:tan.vol1=0", "0:tan.vol2=0",
                                    "0:tan.vol3=0", "0:tan2.on=0", "0:tan.on=1"}, 0, 0, -1, 1, 0},
-    {"tan_G4_Ma_high", 6, {"0:sa=G4", "0:tan.reg=0", "0:tan.first=Ma^", "0:tan2.on=1", "0:tan.on=1"},
+    {"tan_G4_Ma_high", 6, {"0:sa=G4", "0:tan.first=Ma^", "0:tan2.on=1", "0:tan.on=1"},
      0, 0, -1, 1, 0},
-    {"tan_G4_extra", 6, {"0:sa=G4", "0:tan.reg=0", "0:tan.first=Ma^", "0:tan.extra=Ni", "0:tan2.on=1",
+    {"tan_G4_extra", 6, {"0:sa=G4", "0:tan.first=Ma^", "0:tan.extra=Ni", "0:tan2.on=1",
                          "0:tan.on=1"},
                      0, 0, -1, 1, 0},
     {"tan_G3_cycle", 12, {"0:sa=G3", "0:tan.human=0", "0:tan2.on=1", "0:tan.on=1"},
@@ -91,11 +91,11 @@ static scenario_t SC[] = {
                         "0:tan2.jawari0=2", "0:tan2.jawari1=2", "0:tan2.jawari2=2", "0:tan2.jawari3=2",
                         "0:tan2.on=1", "0:tan.on=1"},
      0, 0, -1, 1, 0},
-    {"tan_preview_G3", 6, {"0:sa=G3", "0:tan.reg=1", "0:tan.preview=G3"}, 0, 0, -1, 1, 0},
+    {"tan_preview_G3", 6, {"0:sa=G3", "0:tan.preview=G3"}, 0, 0, -1, 1, 0},
     {"tan_Fs2_j4_Ma", 6, {"0:sa=F#2", "0:tan.jawari0=4", "0:tan.jawari1=4", "0:tan.jawari2=4", "0:tan.jawari3=4",
                           "0:tan.first=Ma", "0:tan2.on=1", "0:tan.on=1"},
      0, 0, -1, 1, 0},
-    {"tan_G4_j5_Ni", 6, {"0:sa=G4", "0:tan.reg=0", "0:tan.jawari0=5", "0:tan.jawari1=5", "0:tan.jawari2=5",
+    {"tan_G4_j5_Ni", 6, {"0:sa=G4", "0:tan.jawari0=5", "0:tan.jawari1=5", "0:tan.jawari2=5",
                          "0:tan.jawari3=5", "0:tan.first=Ni", "0:tan2.on=1", "0:tan.on=1"},
      0, 0, -1, 1, 0},
     {"tan_retune", 6, {"0:sa=A2", "0:tan2.on=1", "0:tan.on=1", "1:sa=A2+30",
@@ -190,6 +190,7 @@ static void tanpura_cycle_checks(void)
     check("tan_phase", "cycle moved by half a cycle", t.due[0] == 441 + 55100, buf);
 
     tanpura_init(&t, 0);
+    tanpura_set_param(&t, TANPURA_P_FIRST, SW_PA); /* the 125-mode bound was set for a Pa first string */
     tanpura_set_param(&t, DSP_P_SA_CENTS, 700);
     tanpura_take(&t);
     {
@@ -197,7 +198,8 @@ static void tanpura_cycle_checks(void)
         for (j = 0; j < TANPURA_NSTR - 1; j++)
             modes += t.str[j].c.M;
         snprintf(buf, sizeof buf, "%d modes across the four standard strings", modes);
-        check("tan_G4_modes", "high-Sa mode count", modes >= 220, buf);
+        /* high Sa plays the normal octave (the removed octave-under register gave 220+ modes) */
+        check("tan_G4_modes", "high-Sa mode count", modes >= 125, buf);
     }
 }
 
@@ -354,13 +356,12 @@ static double tanpura_pitch_cents(tanpura_t *t, double target)
     return 1200.0 * log2(frequency_sum / (power_sum * target));
 }
 
-static double sa_note_hz(int a4_dhz, int sa_cents, int reg, double relative_cents)
+static double sa_note_hz(int a4_dhz, int sa_cents, double relative_cents)
 {
-    int32_t offset = reg && sa_cents - 1200 >= REG_LOWEST_CENTS ? -1200 : 0;
-    return (double)a4_dhz * 0.1 * pow(2.0, ((double)sa_cents + offset + relative_cents - 900.0) / 1200.0);
+    return (double)a4_dhz * 0.1 * pow(2.0, ((double)sa_cents + relative_cents - 900.0) / 1200.0);
 }
 
-static void tanpura_pitch_check_volume(const char *name, int sa_cents, int jawari, int reg, int string, int first,
+static void tanpura_pitch_check_volume(const char *name, int sa_cents, int jawari, int string, int first,
                                       int fine, double relative_cents, int a4_dhz, int volume, int temperament)
 {
     static tanpura_t t;
@@ -371,7 +372,6 @@ static void tanpura_pitch_check_volume(const char *name, int sa_cents, int jawar
     tanpura_set_param(&t, DSP_P_A4_DHZ, a4_dhz);
     tanpura_set_param(&t, DSP_P_SA_CENTS, sa_cents);
     tanpura_set_param(&t, DSP_P_TEMPERAMENT, temperament);
-    tanpura_set_param(&t, TANPURA_P_REGISTER, reg);
     for (j = 0; j < TANPURA_NGRP; j++)
         tanpura_set_param(&t, TANPURA_P_JAWARI + j, jawari);
     tanpura_set_param(&t, TANPURA_P_HUMAN, 0);
@@ -390,16 +390,16 @@ static void tanpura_pitch_check_volume(const char *name, int sa_cents, int jawar
             t.str[j].c.M = 0;
     }
     t.nominal[string] = 0;
-    target = sa_note_hz(a4_dhz, sa_cents, reg, relative_cents + fine);
+    target = sa_note_hz(a4_dhz, sa_cents, relative_cents + fine);
     measured = tanpura_pitch_cents(&t, target);
     snprintf(detail, sizeof detail, "%+.2f cents from %.3f Hz", measured, target);
     check(name, "tanpura pitch within 5 cents", isfinite(measured) && fabs(measured) < 5.0, detail);
 }
 
-static void tanpura_pitch_check(const char *name, int sa_cents, int jawari, int reg, int string, int first,
+static void tanpura_pitch_check(const char *name, int sa_cents, int jawari, int string, int first,
                                int fine, double relative_cents, int a4_dhz)
 {
-    tanpura_pitch_check_volume(name, sa_cents, jawari, reg, string, first, fine, relative_cents, a4_dhz, 100,
+    tanpura_pitch_check_volume(name, sa_cents, jawari, string, first, fine, relative_cents, a4_dhz, 100,
                                TUNING_TEMPERAMENT_EQUAL);
 }
 
@@ -415,7 +415,7 @@ static double just_cents(int s, int temperament)
 }
 
 
-static void tanpura_preview_pitch_check(const char *name, int sa_cents, int reg, int jawari, int preview_cents)
+static void tanpura_preview_pitch_check(const char *name, int sa_cents, int jawari, int preview_cents)
 {
     static tanpura_t t;
     static tanpura_preview_t pv;
@@ -426,7 +426,6 @@ static void tanpura_preview_pitch_check(const char *name, int sa_cents, int reg,
     tanpura_init(&t, 0);
     tanpura_attach_preview(&t, &pv);
     tanpura_set_param(&t, DSP_P_SA_CENTS, sa_cents);
-    tanpura_set_param(&t, TANPURA_P_REGISTER, reg);
     for (j = 0; j < TANPURA_NGRP; j++)
         tanpura_set_param(&t, TANPURA_P_JAWARI + j, jawari);
     tanpura_preview(&t, preview_cents);
@@ -441,54 +440,49 @@ static void tanpura_preview_pitch_check(const char *name, int sa_cents, int reg,
 static void tanpura_pitch_checks(void)
 {
     int k;
-    tanpura_pitch_check("tan_pitch_A2", -1500, 4, 0, 1, -1, 0, 0, 4400);
-    tanpura_pitch_check("tan_pitch_E3_Pa", -800, 4, 0, 0, SW_PA, 0, -500, 4400);
-    tanpura_pitch_check("tan_pitch_E3_Sa", -800, 5, 0, 1, -1, 0, 0, 4400);
-    tanpura_pitch_check("tan_pitch_E3_kharaj", -800, 4, 0, 3, -1, 0, -1200, 4400);
-    tanpura_pitch_check("tan_pitch_Ni", -800, 4, 0, 0, SW_NI, 0, -100, 4400);
-    tanpura_pitch_check("tan_pitch_Ma", -800, 5, 0, 0, SW_MA, 0, -700, 4400);
-    tanpura_pitch_check("tan_pitch_fine", -800, 4, 0, 0, SW_PA, 37, -500, 4400);
-    tanpura_pitch_check("tan_pitch_G4", 700, 5, 0, 1, -1, 0, 0, 4400);
-    tanpura_pitch_check("tan_pitch_G4_reg", 700, 4, 1, 1, -1, 0, 0, 4400);
-    tanpura_pitch_check("tan_pitch_Ma_high", -800, 4, 0, 0, 17, 0, 500, 4400);
-    tanpura_pitch_check("tan_pitch_G3_Pa", 0, 4, 0, 0, SW_PA, 0, -500, 4400);
-    tanpura_pitch_check("tan_pitch_G3_upper", 200, 4, 1, 0, 17, 0, 500, 4400);
-    tanpura_pitch_check("tan_pitch_G3_extra", 200, 5, 1, 4, 17, 0, 500, 4400);
-    tanpura_pitch_check("tan_pitch_G3_kharaj", 700, 4, 0, 3, -1, 0, -1200, 4400);
-    tanpura_pitch_check("tan_pitch_G3_A415", -500, 4, 0, 1, -1, 0, 0, 4150);
-    tanpura_pitch_check("tan_pitch_G3_A466", -500, 5, 0, 1, -1, 0, 0, 4660);
-    tanpura_pitch_check("tan_pitch_kharaj_fine", -500, 4, 0, 3, -1, -50, -1200, 4660);
-    tanpura_pitch_check("tan_pitch_upper_A466_fine", 500, 4, 0, 0, 17, 50, 500, 4660);
-    tanpura_pitch_check("tan_pitch_upper_Sa_A466", 700, 5, 0, 0, 12, 50, 0, 4660);
-    tanpura_pitch_check("tan_pitch_upper_large_fine", 350, 4, 1, 0, 17, 50, 500, 4660);
-    tanpura_pitch_check_volume("tan_pitch_G3_volume25", -500, 4, 0, 1, -1, 0, 0, 4400, 25, TUNING_TEMPERAMENT_EQUAL);
-    tanpura_pitch_check_volume("tan_pitch_G3_upper_volume25", 200, 4, 1, 0, 17, 0, 500, 4400, 25,
+    tanpura_pitch_check("tan_pitch_A2", -1500, 4, 1, -1, 0, 0, 4400);
+    tanpura_pitch_check("tan_pitch_E3_Pa", -800, 4, 0, SW_PA, 0, -500, 4400);
+    tanpura_pitch_check("tan_pitch_E3_Sa", -800, 5, 1, -1, 0, 0, 4400);
+    tanpura_pitch_check("tan_pitch_E3_kharaj", -800, 4, 3, -1, 0, -1200, 4400);
+    tanpura_pitch_check("tan_pitch_Ni", -800, 4, 0, SW_NI, 0, -100, 4400);
+    tanpura_pitch_check("tan_pitch_Ma", -800, 5, 0, SW_MA, 0, -700, 4400);
+    tanpura_pitch_check("tan_pitch_fine", -800, 4, 0, SW_PA, 37, -500, 4400);
+    tanpura_pitch_check("tan_pitch_G4", 700, 5, 1, -1, 0, 0, 4400);
+    tanpura_pitch_check("tan_pitch_Ma_high", -800, 4, 0, 17, 0, 500, 4400);
+    tanpura_pitch_check("tan_pitch_G3_Pa", 0, 4, 0, SW_PA, 0, -500, 4400);
+    tanpura_pitch_check("tan_pitch_G3_upper", 200, 4, 0, 17, 0, 500, 4400);
+    tanpura_pitch_check("tan_pitch_G3_extra", 200, 5, 4, 17, 0, 500, 4400);
+    tanpura_pitch_check("tan_pitch_G3_kharaj", 700, 4, 3, -1, 0, -1200, 4400);
+    tanpura_pitch_check("tan_pitch_G3_A415", -500, 4, 1, -1, 0, 0, 4150);
+    tanpura_pitch_check("tan_pitch_G3_A466", -500, 5, 1, -1, 0, 0, 4660);
+    tanpura_pitch_check("tan_pitch_kharaj_fine", -500, 4, 3, -1, -50, -1200, 4660);
+    tanpura_pitch_check("tan_pitch_upper_A466_fine", 500, 4, 0, 17, 50, 500, 4660);
+    tanpura_pitch_check("tan_pitch_upper_Sa_A466", 700, 5, 0, 12, 50, 0, 4660);
+    tanpura_pitch_check("tan_pitch_upper_350_fine", 350, 4, 0, 17, 50, 500, 4660);
+    tanpura_pitch_check_volume("tan_pitch_G3_volume25", -500, 4, 1, -1, 0, 0, 4400, 25, TUNING_TEMPERAMENT_EQUAL);
+    tanpura_pitch_check_volume("tan_pitch_G3_upper_volume25", 200, 4, 0, 17, 0, 500, 4400, 25,
                                TUNING_TEMPERAMENT_EQUAL);
-    tanpura_pitch_check("tan_pitch_upper_negative_fine", 669, 4, 0, 0, 17, -43, 500, 4460);
-    tanpura_pitch_check("tan_pitch_upper_extreme_fine", 600, 5, 0, 0, 17, 50, 500, 4660);
-    /* F2 is the bottom of the range: its octave-down register would fall below F#2, so the register stays off */
-    tanpura_pitch_check("tan_pitch_F2_Pa", -1900, 4, 0, 0, SW_PA, 0, -500, 4400);
-    tanpura_pitch_check("tan_pitch_F2_Sa_reg", -1900, 5, 1, 1, -1, 0, 0, 4400);
+    tanpura_pitch_check("tan_pitch_upper_negative_fine", 669, 4, 0, 17, -43, 500, 4460);
+    tanpura_pitch_check("tan_pitch_upper_extreme_fine", 600, 5, 0, 17, 50, 500, 4660);
+    tanpura_pitch_check("tan_pitch_F2_Pa", -1900, 4, 0, SW_PA, 0, -500, 4400);
+    tanpura_pitch_check("tan_pitch_F2_Sa", -1900, 5, 1, -1, 0, 0, 4400);
     for (k = 0; k < 2; k++) {
         char name[32];
         int jawari = k == 0 ? TANPURA_JAWARI_MIN : TANPURA_JAWARI_MAX;
         snprintf(name, sizeof name, "tan_G3_Sa_j%d", jawari);
-        tanpura_pitch_check(name, -500, jawari, 0, 1, -1, 0, 0, 4400);
-        snprintf(name, sizeof name, "tan_G3_large_j%d", jawari);
-        tanpura_pitch_check(name, -500, jawari, 1, 2, -1, 0, 0, 4400);
+        tanpura_pitch_check(name, -500, jawari, 1, -1, 0, 0, 4400);
     }
-    tanpura_preview_pitch_check("tan_preview_Ma", -800, 0, 4, -300);
-    tanpura_preview_pitch_check("tan_preview_G3", -500, 1, 5, -500);
-    tanpura_preview_pitch_check("tan_preview_C4", -1800, 0, 4, 0);
-    tanpura_preview_pitch_check("tan_preview_B2", -1300, 0, 4, -1300);
-    tanpura_preview_pitch_check("tan_preview_F2", -1900, 0, 4, -1900);
-    tanpura_preview_pitch_check("tan_preview_F1", -1900, 0, 4, -3100);
-    tanpura_preview_pitch_check("tan_preview_F1_sa-300", -300, 0, 5, -3100);
-    tanpura_preview_pitch_check("tan_preview_F1_sa700", 700, 0, 5, -3100);
-    tanpura_preview_pitch_check("tan_preview_B1", -300, 0, 4, -2500);
-    tanpura_preview_pitch_check("tan_preview_G4", 0, 0, 5, 700);
-    tanpura_preview_pitch_check("tan_preview_G4_large", 700, 1, 5, 700);
-    tanpura_preview_pitch_check("tan_preview_Cs4", 0, 0, 5, 100);
+    tanpura_preview_pitch_check("tan_preview_Ma", -800, 4, -300);
+    tanpura_preview_pitch_check("tan_preview_G3", -500, 5, -500);
+    tanpura_preview_pitch_check("tan_preview_C4", -1800, 4, 0);
+    tanpura_preview_pitch_check("tan_preview_B2", -1300, 4, -1300);
+    tanpura_preview_pitch_check("tan_preview_F2", -1900, 4, -1900);
+    tanpura_preview_pitch_check("tan_preview_F1", -1900, 4, -3100);
+    tanpura_preview_pitch_check("tan_preview_F1_sa-300", -300, 5, -3100);
+    tanpura_preview_pitch_check("tan_preview_F1_sa700", 700, 5, -3100);
+    tanpura_preview_pitch_check("tan_preview_B1", -300, 4, -2500);
+    tanpura_preview_pitch_check("tan_preview_G4", 0, 5, 700);
+    tanpura_preview_pitch_check("tan_preview_Cs4", 0, 5, 100);
 }
 
 /* each JUST swara on the first string, and the high Ma, against the target of its ratio */
@@ -501,7 +495,7 @@ static void tanpura_just_pitch_checks(void)
             if (s == 12)
                 continue;
             snprintf(name, sizeof name, "tan_just%d_swara%d", t, s);
-            tanpura_pitch_check_volume(name, -800, 4, 0, 0, s, 0, just_cents(s, t) - 1200.0, 4400, 100, t);
+            tanpura_pitch_check_volume(name, -800, 4, 0, s, 0, just_cents(s, t) - 1200.0, 4400, 100, t);
         }
     }
 }

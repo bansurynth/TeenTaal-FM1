@@ -85,6 +85,16 @@ int scen_parse(const char *s, scen_ev_t *ev)
     } else if (!strcmp(name, "ref.on"))  ev->target = ENG_REFTONE, ev->id = REFTONE_P_ON;
     else if (!strcmp(name, "ref.oct"))   ev->target = ENG_REFTONE, ev->id = REFTONE_P_OCTAVE;
     else if (!strcmp(name, "ref.vol"))   ev->target = ENG_REFTONE, ev->id = REFTONE_P_VOLUME;
+    else if (!strcmp(name, "temperament")) {
+        static const char *const TEMPERAMENT[TUNING_TEMPERAMENT_N] = {"equal", "just5", "justpyth"};
+        int k;
+        ev->target = ENG_ALL, ev->id = DSP_P_TEMPERAMENT;
+        for (k = 0; k < TUNING_TEMPERAMENT_N; k++)
+            if (!strcmp(val, TEMPERAMENT[k])) {
+                ev->v = k;
+                return 0;
+            }
+    }
     else if (!strcmp(name, "mix.tanpura")) ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_TANPURA;
     else if (!strcmp(name, "mix.tabla")) ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_TABLA;
     else if (!strcmp(name, "mix.ref"))   ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_REFTONE;
@@ -102,7 +112,6 @@ int scen_parse(const char *s, scen_ev_t *ev)
     else if (!strcmp(name, "tan.cycle")) ev->target = ENG_TANPURA, ev->id = TANPURA_P_CYCLE;
     else if (!strcmp(name, "tan.human")) ev->target = ENG_TANPURA, ev->id = TANPURA_P_HUMAN;
     else if (!strcmp(name, "tan.pitchvar")) ev->target = ENG_TANPURA, ev->id = TANPURA_P_PITCHVAR;
-    else if (!strcmp(name, "tan.reg"))   ev->target = ENG_TANPURA, ev->id = TANPURA_P_REGISTER;
     else if (!strcmp(name, "tan2.fine0")) ev->target = ENG_TANPURA2, ev->id = TANPURA_P_FINE;
     else if (!strncmp(name, "tan.fine", 8) && name[8] >= '0' && name[8] <= '4' && !name[9])
         ev->target = ENG_TANPURA, ev->id = TANPURA_P_FINE + (name[8] - '0');

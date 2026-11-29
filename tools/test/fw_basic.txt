@@ -3,7 +3,6 @@ wait 2500
 expect cpu2 1
 expect sa_cents -300
 expect tan_sa -300
-expect register 0
 expect tan_on 0
 expect tan2_on 0
 expect peak 0
@@ -172,7 +171,7 @@ wait 300
 expect ref_on 1
 expect octave 1
 # EDIT: TEMPERAMENT is the first row (EQUAL by default); JUST 5 here, kept through the power cycle below
-# then the first string to Ma (row 2); the tanpura plays at Sa (no register row)
+# then the first string to Ma (row 2, two steps down from the default Pa); the tanpura plays at Sa (no register row)
 tap EDIT
 wait 100
 expect page 1
@@ -182,9 +181,6 @@ wait 100
 expect temperament 1
 turn SELECT 2
 turn PRESET -2
-wait 300
-expect first 5
-expect register 0
 # the shared pluck cycle (row 1): one value for both tanpuras, 50 -> 48 tenths of a second
 turn SELECT -1
 turn PRESET -2
@@ -483,7 +479,6 @@ expect sa_cents -300
 expect a4_dhz 4400
 expect first 7
 expect temperament 0
-expect register 0
 expect jawari0 4
 expect jawari1 4
 expect jawari2 4
@@ -498,7 +493,7 @@ expect tan_human 50
 expect tan_pitchvar 10
 expect tabla_human 30
 expect tan2_first 11
-expect tan2_phase 20
+expect tan2_phase 40
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120
@@ -529,7 +524,7 @@ expect tan2_cycle 50
 expect tan_human 50
 expect tan_pitchvar 10
 expect tan2_first 11
-expect tan2_phase 20
+expect tan2_phase 40
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120

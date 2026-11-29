@@ -22,7 +22,7 @@ typedef struct {
     float xb, wb, kb;                /* bridge contact: centre, width (m), stiffness (N/m) */
     float xc, wc, kc, rc;            /* thread: centre, width (m), stiffness (N/m), damping (kg/s) */
     float xe, we;                    /* pluck: centre, width (m) */
-    float fmax;                      /* truncate the mode series here (Hz; and always below Nyquist) */
+    float fmax;                      /* truncate the mode series here (Hz; and always below Nyquist); the last 200 Hz are tapered to zero */
     int maxm;                        /* and at this many modes (<= TSTRING_MAXM) */
 } tstring_par_t;
 

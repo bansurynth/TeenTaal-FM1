@@ -53,11 +53,20 @@ static float gfun(float beta, float x, float w)
     return FM_PI * FM_PI * fm_sinf(beta * x) * fm_cosf(0.5f * beta * w) / den;
 }
 
+/* weight of a mode at fh Hz under the cutoff at fmax: 1 up to TAPER_HZ below it, then a raised cosine to 0 at fmax */
+#define TAPER_HZ 200.0f
+static float taper_weight(float fh, float fmax)
+{
+    float s = (fmax - fh) / TAPER_HZ;
+    s = s < 0.0f ? 0.0f : (s > 1.0f ? 1.0f : s);
+    return 0.5f * (1.0f - fm_cosf(FM_PI * s));
+}
+
 void tstring_coefs(tstring_coefs_t *c, const tstring_par_t *p, float fs)
 {
     float dt = 1.0f / fs, m = 0.5f * p->rhoA * p->L, xi = dt * dt / (2.0f * m);
     float b1 = FM_PI / p->L, a1 = p->s0 + p->s1 * b1 + p->s3 * b1 * b1 * b1, w1 = FM_TWO_PI * p->f1;
-    float k1, T, wmax = FM_TWO_PI * (p->fmax < 0.5f * fs ? p->fmax : 0.5f * fs);
+    float k1, T, fmax = p->fmax < 0.5f * fs ? p->fmax : 0.5f * fs, wmax = FM_TWO_PI * fmax, tw;
     float thbb = 0.0f, thbc = 0.0f, thcc = 0.0f, gbe = 0.0f, gce = 0.0f, th;
     int i, maxm = p->maxm < TSTRING_MAXM ? p->maxm : TSTRING_MAXM;
     if (!pluck_ready)
@@ -95,6 +104,8 @@ void tstring_coefs(tstring_coefs_t *c, const tstring_par_t *p, float fs)
         c->eb[i] = xi * c->gb[i] * 0.5f * c->c2j[i];
         c->ec[i] = xi * c->gc[i] * 0.5f * c->c2j[i];
         c->cn[i] = 0.5f * ((i & 1) ? -1.0f : 1.0f) * (T * beta + p->EI * b2 * beta);   /* eq. 22: -(-1)^n, mode n = i+1; halved */
+        tw = taper_weight(c->theta[i] * fs / FM_TWO_PI, fmax);
+        c->gb[i] *= tw, c->gc[i] *= tw, c->gej[i] *= tw, c->eb[i] *= tw, c->ec[i] *= tw, c->cn[i] *= tw;
         thbb += c->gb[i] * c->eb[i];
         thbc += c->gb[i] * c->ec[i];
         thcc += c->gc[i] * c->ec[i];
@@ -214,6 +225,42 @@ static float pluck_next(tstring_t *s)
     return v * s->pluck_amp;
 }
 
+/* half-width of the band where the contact branches are blended, relative to |u| + |d| (0: the hard switch) */
+#ifndef CONTACT_BLEND
+#define CONTACT_BLEND 0.0f
+#endif
+
+/* smooth step from 0 to 1 across n in [-CONTACT_BLEND, CONTACT_BLEND] * sig (zero slope at both ends) */
+static float contact_ramp(float n, float sig)
+{
+    float x;
+    if (n <= -CONTACT_BLEND * sig)
+        return 0.0f;
+    if (n >= CONTACT_BLEND * sig)
+        return 1.0f;
+    x = 0.5f * (n / (CONTACT_BLEND * sig) + 1.0f);
+    return x * x * (3.0f - 2.0f * x);
+}
+
+/* the contact force inside the blend band: the four branches of tstring_run, each weighted by its ramp */
+static void contact_blend(const tstring_k_t *c, float d, float u, float sig, float *sb_out, float *Fb_out)
+{
+    float wd = contact_ramp(d, sig);
+    float wn = contact_ramp(u + d, sig);
+    float wu = contact_ramp(u - d * (c->ph - 1.0f), sig);
+    float sb1 = -u, Fb1 = 0.0f;
+    float sb2 = (2.0f * c->ph * d - u - fm_sqrtf(u * u - 4.0f * c->ph * d * (u + d))) * c->inv21ph;
+    float Fb2 = (sb2 + u) * c->invth;
+    float sb3 = (2.0f * c->ph * d - u) * c->inv1ph;
+    float Fb3 = c->kb * (d - 0.5f * sb3);
+    float sb4 = -0.5f * u + 0.5f * fm_sqrtf(u * u + 4.0f * c->ph * d * d);
+    float Fb4 = (sb4 + u) * c->invth;
+    float sbA = sb1 + wn * (sb2 - sb1), FbA = Fb1 + wn * (Fb2 - Fb1);
+    float sbB = sb4 + wu * (sb3 - sb4), FbB = Fb4 + wu * (Fb3 - Fb4);
+    *sb_out = sbA + wd * (sbB - sbA);
+    *Fb_out = FbA + wd * (FbB - FbA);
+}
+
 /* One merged loop per step: it finishes step n (eqs. 41, 40, the nut force) and prepares step n+1's u-bar (eq. 42)
  * with its projections on the bridge and the thread. The bridge and thread displacements are tracked from the
  * contact solution (y_b += s_b, y_c += s_c: exact in exact arithmetic) and recomputed from the modes once per call,
@@ -238,12 +285,16 @@ void tstring_run(tstring_t *s, float *fd, float *fn, int n)
     }
     for (k = 0; k < n; k++) {
         float fe = s->plucking ? pluck_next(s) : 0.0f;
-        float ubt = ubs + fe * c->gbe, uct = ucs + fe * c->gce, vc, u, d, sb, Fb, Fc, nut = 0.0f, nb = 0.0f, nc = 0.0f;
+        float ubt = ubs + fe * c->gbe, uct = ucs + fe * c->gce, vc, u, d, sig, sb, Fb, Fc, nut = 0.0f, nb = 0.0f, nc = 0.0f;
         /* the contact forces (eqs. 46-48, Fig. 4), h_b = h_c = 0 */
         vc = (-c->kc * yc - c->phic * uct) * c->vden;
         u = -ubt - c->thbc * vc;
         d = -yb;                                    /* the penetration at n */
-        if (d <= 0.0f) {
+        sig = fm_fabsf(u) + fm_fabsf(d);
+        if (CONTACT_BLEND > 0.0f && (fm_fabsf(d) < CONTACT_BLEND * sig || fm_fabsf(u + d) < CONTACT_BLEND * sig ||
+                                     fm_fabsf(u - d * (c->ph - 1.0f)) < CONTACT_BLEND * sig)) {
+            contact_blend(c, d, u, sig, &sb, &Fb);
+        } else if (d <= 0.0f) {
             if (u <= -d) {
                 sb = -u;                            /* no contact at n nor n+1 */
                 Fb = 0.0f;

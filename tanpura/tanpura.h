@@ -24,9 +24,7 @@
  *   TANPURA_P_PITCHVAR  0..100     per-pluck pitch variation: 100 = +-10 cents (default 0)
  *   TANPURA_P_FINE + j  -50..50    strings 0..4 fine tuning in cents (4: the extra string)
  *   TANPURA_P_VOL + j   0..100     string j's volume (taken at its next pluck: the model is exactly linear in it)
- *   TANPURA_P_REGISTER  0 / 1      1 (default): the tanpura an octave under the player's Sa ("large"), when that stays
- *                                  in its range (Sa F#3 and up); 0: at the Sa itself
- *   (read only) TANPURA_P_SA_NOW   the tanpura's own Sa in cents above C4 (the register applied)
+ *   (read only) TANPURA_P_SA_NOW   the tanpura's own Sa in cents above C4 (the player's Sa)
  * Threads (step 3): tanpura_set_param in the main loop; tanpura_take where no render runs (the first core between two
  * of the second core's jobs; the engine before each render on the host); tanpura_render anywhere else. Only
  * tanpura_take changes the strings' state from outside the render.
@@ -48,7 +46,6 @@
 #define TANPURA_JAWARI_DEF 4                     /* 7 mm, as the old default (75) */
 #define TANPURA_JAWARI_MAX 6
 enum { TANPURA_G_FIRST, TANPURA_G_EXTRA, TANPURA_G_SA, TANPURA_G_KHARAJ };   /* nota, nota aggiuntiva, SA alto (strings 1, 2), SA basso (string 3) */
-#define REG_LOWEST_CENTS (-1800)                 /* the register applies while its Sa (an octave under) stays at or above this */
 #ifndef TANPURA_MAXM                             /* experiment override; the default cap is set in tanpura_default_config */
 #define TANPURA_MAXM 80
 #endif
@@ -65,8 +62,7 @@ enum {
     TANPURA_P_PITCHVAR,
     TANPURA_P_FINE,                              /* + string 0..4 */
     TANPURA_P_VOL = TANPURA_P_FINE + TANPURA_NFINE,   /* + string 0..4 */
-    TANPURA_P_REGISTER = TANPURA_P_VOL + TANPURA_NSTR,
-    TANPURA_P_SA_NOW,
+    TANPURA_P_SA_NOW = TANPURA_P_VOL + TANPURA_NSTR,
     TANPURA_P_PHASE,
     TANPURA_P_EXTRA,
     TANPURA_P_FILTER,
@@ -104,7 +100,7 @@ typedef struct {
 typedef struct {
     tanpura_config_t cfg;
     tuning_t tuning;
-    int32_t on, mute, first, extra, cycle, human, pitchvar, reg, phase, phase_done, filter_hz;
+    int32_t on, mute, first, extra, cycle, human, pitchvar, phase, phase_done, filter_hz;
     int32_t jawari[TANPURA_NGRP];
     int32_t fine[TANPURA_NFINE], vol[TANPURA_NSTR];
     volatile int32_t start_req, extra_silence_req; /* main-loop changes taken between render blocks */
