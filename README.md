@@ -55,8 +55,8 @@ Listen: [docs/audio/](docs/audio/) has short recordings made by the firmware's o
    Sa (default A3, for a bansuri in A); **SELECT** picks the taal, **ALGORITHM** the tempo. More in the
    [manual](docs/MANUAL.md).
 
-To try it without an FM-1, build and run the browser emulator from the source (see
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).
+To try it without an FM-1, open the **[online emulator](https://bansurynth.github.io/TeenTaal-FM1/)**, or build and run
+it from the source (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).
 
 ## Licence and credit
 
