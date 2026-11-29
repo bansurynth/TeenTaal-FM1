@@ -27,13 +27,14 @@
 - Emulatore: tag del nuovo blocco verificati con HTMLParser. Il template grezzo nel browser mostra il DOM corretto, ma non il pannello (`PANEL_JS` non compilato, atteso fuori dalla build). Layout non verificato visivamente.
 
 ### Device
-- Non flashato, non pushato. Build target (`tools/fw.sh`, serve Docker): vedi report.
+- Non flashato, non pushato.
+- Build target (`tools/fw.sh`, via Colima/Docker linux/amd64): OK, exit 0, zero warning. `build/teentaal.fwsc` 614.938 B, build ID `10FFB555`. Immagine 445.748 B su 581.564 B di slot, RAM `.data+.bss` 67.920 B su 98.304, pool 211.916 B su 344.064.
 - Le impostazioni salvate vengono scartate al primo avvio, perché il build ID cambia con il sorgente. Non verificato sul device.
 
 ### Domande aperte
 - Blocco help dell'emulatore nel template vendored di `fm1-base`: spostarlo in una pagina dell'app o in un hook generico?
 - Lingua del blocco: inglese, come il resto della pagina. Preferisci l'italiano?
-- Jawari 6: il manuale dice 9 mm, la richiesta precedente diceva 10 mm.
+- Jawari 6: 9 mm, confermato da ElectroNick (vedi `DECISIONS.md`).
 - Blend di contatto disattivato in `tanpura/tstring.c`: rimuoverlo o tenerlo?
 
 ## Stato superato: default T1 su PA, T2 su NI, fase T2 al 40% (2026-11-29)

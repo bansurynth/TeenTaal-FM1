@@ -4,6 +4,11 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — JAWARI 6 = 9 MM CONFERMATO
+- Motivo: ElectroNick ha confermato "per il punto 3 va bene così con 9", cioè il valore 6 del jawari resta a 9 mm e non passa a 10 mm.
+- Scelta: nessuna modifica al firmware. Il valore 6 = 9 mm è già in `tanpura/tanpura.h` (`TANPURA_JAWARI_MIN` / `ten_mm` limita `xc` a 9,1 mm in `tanpura/tanpura.c`), nelle tabelle `tanpura/pitch_coefs.h` e `tanpura/pitch_upper_coefs.h`, e in `docs/MANUAL.md` e `docs/CONTROLS.it.md`.
+- Scartato: 10 mm, che supererebbe il limite di 9,1 mm imposto dal ponte.
+
 ### 2026-11-29 — KNOB DELLA HOME: ALGORITHM = BPM, KNOB1 / KNOB2 = VOLUME DI T1 / T2
 - Motivo: ElectroNick: "il knob algorithm, ora non usato, cambiasse i bpm mentre il knob1 il volume del t1 e knob2 il volume di t2".
 - Scelta: ALGORITHM cambia `TAAL_P_MPM` di ±1 per scatto, ±10 con SEL (come il vecchio SEL + KNOB1). KNOB1 regola `MIX_TANPURA`, KNOB2 `MIX_TANPURA2`, con clamp 0..100 nel mixer. Mappatura in `ui_frame` (`ui/ui.c`).
