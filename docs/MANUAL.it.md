@@ -12,12 +12,14 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
  TEENTAAL                     UNSAVED      ← nome; UNSAVED se ci sono modifiche non salvate
  SA A3          TANPURA A2                 ← il tuo Sa; il Sa del tanpura
  Teentaal > Ektaal            120 /MIN     ← il taal (e il prossimo, se l'hai cambiato); il tempo
+                              TABLA V100   ← il volume dei tabla, sotto il tempo
  9 /16          KHALI                      ← la matra che suona ora: rossa sul sam, blu nel khali
  X       2       0       3                 ← il ciclo: una casella per matra, divise in vibhag
  ■ □ □ □ □ □ □ □ ■ □ □ □ □ □ □ □
- TANPURA ON     PA V100                    ← prima corda, volume
+ TANPURA ON     PA V100                    ← tanpura 1: prima corda, volume
+ TANPURA 2 ON   NI V100                    ← tanpura 2: prima corda, volume
  TONE    OFF    SA V70                     ← swara del tono, ottava, volume (con un tasto tenuto: nome della nota)
- CPU …  TABLA V100
+ CPU …
 ```
 
 ## I comandi
@@ -33,8 +35,9 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **SEL + OCT− / OCT+** | il Sa un'ottava sotto / sopra |
 | **PRESETS** | il Sa di un cent per scatto |
 | **SELECT** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
-| **KNOB1** | il tempo, 1 matra al minuto per scatto (**SEL + KNOB1**: 10) |
-| **KNOB2 / KNOB3 / KNOB4** | volume di tanpura / tabla / tono |
+| **ALGORITHM** | il tempo, 1 matra al minuto per scatto (**SEL + ALGORITHM**: 10) |
+| **KNOB1 / KNOB2** | volume del tanpura 1 / del tanpura 2 |
+| **KNOB3 / KNOB4** | volume dei tabla / del tono |
 | **ENV** | il menu del jawari (sotto): KNOB1–4 regolano i quattro gruppi di corde del tanpura 1; ENV di nuovo passa al tanpura 2 |
 | **OCT− / OCT+** | l'ottava del tono, da tre sotto a tre sopra il Sa (mandra, madhya, tar); con un tasto tenuto, sposta di ottave la nota di quel tasto |
 | **MASTER** | volume generale |
@@ -99,7 +102,7 @@ ricompilare.
 
 ## Salvare
 
-**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i tre volumi, il jawari dei quattro gruppi di entrambi i tanpura, prima corda, accordature fini, ciclo del tanpura, le irregolarità, swara e ottava del tono. Non salva se le sorgenti sono accese:
+**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i quattro volumi (i due tanpura, i tabla, il tono), il jawari dei quattro gruppi di entrambi i tanpura, prima corda, accordature fini, ciclo del tanpura, le irregolarità, swara e ottava del tono. Non salva se le sorgenti sono accese:
 all'accensione l'FM-1 parte in silenzio. Durante il salvataggio il suono si abbassa per un istante (meno di un decimo di secondo): la scrittura nella
 memoria flash ferma l'audio per circa 12 ms, e il firmware sfuma prima e dopo per non fare un click.
 

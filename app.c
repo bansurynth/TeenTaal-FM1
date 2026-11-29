@@ -166,6 +166,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "extra")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_EXTRA);
     else if (!strcmp(what, "tan2_extra")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_EXTRA);
     else if (!strcmp(what, "tan_vol")) *got = (int)engine_get_param(&eng, ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA);
+    else if (!strcmp(what, "tan2_vol")) *got = (int)engine_get_param(&eng, ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2);
     else if (!strcmp(what, "taal_on")) *got = (int)engine_get_param(&eng, ENG_TAAL, TAAL_P_ON);
     else if (!strcmp(what, "taal")) *got = (int)engine_get_param(&eng, ENG_TAAL, TAAL_P_TAAL);
     else if (!strcmp(what, "taal_now")) *got = (int)engine_get_param(&eng, ENG_TAAL, TAAL_P_NOW);

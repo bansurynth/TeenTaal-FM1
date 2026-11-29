@@ -102,7 +102,7 @@ void engine_tanpura2_render(engine_t *e, int32_t *tan2, uint32_t n)
 
 void engine_render_with(engine_t *e, int32_t *lr, uint32_t n, uint32_t master_q12, const int32_t *tan, const int32_t *tan2)
 {
-    int32_t *const src[MIX_NSRC] = {e->buf[MIX_TANPURA], e->buf[MIX_TABLA], e->buf[MIX_REFTONE]};
+    int32_t *const src[MIX_NSRC] = {e->buf[MIX_TANPURA], e->buf[MIX_TABLA], e->buf[MIX_REFTONE], e->buf[MIX_TANPURA2]};
     uint32_t k;
     int i, s;
     if (e->muted) {
@@ -114,8 +114,10 @@ void engine_render_with(engine_t *e, int32_t *lr, uint32_t n, uint32_t master_q1
         for (s = 0; s < MIX_NSRC; s++)
             for (i = 0; i < DSP_BLOCK; i++)
                 e->buf[s][i] = 0;
-        for (i = 0; i < DSP_BLOCK; i++)
-            e->buf[MIX_TANPURA][i] = (tan[k + (uint32_t)i] + tan2[k + (uint32_t)i]) * 3 / 4;
+        for (i = 0; i < DSP_BLOCK; i++) {
+            e->buf[MIX_TANPURA][i] = tan[k + (uint32_t)i] * 3 / 4;
+            e->buf[MIX_TANPURA2][i] = tan2[k + (uint32_t)i] * 3 / 4;
+        }
         {
             taal_event_t ev[16];
             int ne = taal_advance(&e->taal, DSP_BLOCK, ev, 16), j;

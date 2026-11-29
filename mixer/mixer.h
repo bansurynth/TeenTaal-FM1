@@ -2,13 +2,13 @@
  * and writes the platform's stereo frames (the same signal on L and R: the FM-1's sound is mono).
  *
  * Parameters (mixer_set_param):
- *   MIX_P_LEVEL + MIX_TANPURA / MIX_TABLA / MIX_REFTONE   0..100 percent, on a squared curve (default 100)
+ *   MIX_P_LEVEL + MIX_TANPURA / MIX_TABLA / MIX_REFTONE / MIX_TANPURA2   0..100 percent, on a squared curve (default 100)
  * Levels and MASTER move in linear ramps across each block: no zipper noise. */
 #pragma once
 #include <stdint.h>
 #include "dsp/dsp.h"
 
-enum { MIX_TANPURA, MIX_TABLA, MIX_REFTONE, MIX_NSRC };
+enum { MIX_TANPURA, MIX_TABLA, MIX_REFTONE, MIX_TANPURA2, MIX_NSRC };
 enum { MIX_P_LEVEL = DSP_P_MODULE };
 
 typedef struct {

@@ -1,6 +1,42 @@
 # PROGRESS
 
-## Stato: default T1 su PA, T2 su NI, fase T2 al 40% (2026-11-29)
+## Stato: knob della home, volume T2, help comandi nell'emulatore (2026-11-29)
+
+### Richieste
+- "il knob algorithm, ora non usato, cambiasse i bpm mentre il knob1 il volume del t1 e knob2 il volume di t2"
+- "e visualizza il volume di t2 nella home"
+- "soposta il volume del tabla dopo i bpm e cancella l'ultima riga che tanto non si legge"
+- "scrivi un helper specifico sui comandi del fw (come azionare il tampura, cambiare tonalità, ecc)"
+
+### Modifiche
+- `mixer/mixer.h`: `MIX_TANPURA2` aggiunto prima di `MIX_NSRC`. Gli ID esistenti non cambiano.
+- `mixer/engine.c` (`engine_render_with`): T1 e T2 sono sorgenti separate del mixer, ciascuna con guadagno 0,75.
+- `ui/ui.c`:
+  - ALGORITHM cambia i BPM (SEL + ALGORITHM: 10 per scatto). KNOB1 volume T1, KNOB2 volume T2, KNOB3 tabla, KNOB4 tono.
+  - Impostazioni: `vol_tanpura2`, versione 12 → 13.
+  - Home: riga TANPURA 2 con `V<n>`; `TABLA V<n>` sotto i BPM; ultima riga eliminata, resta solo la CPU.
+- `app.c`, `tools/common/scen.c`, `tools/test/fw_basic.txt`: test aggiornati alla nuova mappatura.
+- `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.md`, `docs/CONTROLS.it.md`, `README.md`: aggiornati.
+- `platform/fm1-base/web/emu/index.html`: blocco "Firmware: sound" e "Firmware: Sa, jawari, settings" prima di `<details class="speak">`. File vendored, come il blocco precedente (`3b20bab`).
+
+### Test
+- `fw_basic` (host): 0 falliti, exit 0.
+- Render: il nuovo mixing cambia l'arrotondamento di al massimo 1 LSB (24 bit). Su 353 280 campioni ne differiscono 66 234 (`4 0:tan.on=1 0:tan2.on=1`, `3b20bab` contro albero di lavoro).
+- Golden: 16 righe di `tools/test/golden.txt` rigenerate con `GOLDEN_UPDATE=1`. Nessun altro hash cambia.
+- `run_tests.sh` regress: 0 falliti, costo peggiore 79,68 % di un core.
+- Emulatore: tag del nuovo blocco verificati con HTMLParser. Il template grezzo nel browser mostra il DOM corretto, ma non il pannello (`PANEL_JS` non compilato, atteso fuori dalla build). Layout non verificato visivamente.
+
+### Device
+- Non flashato, non pushato. Build target (`tools/fw.sh`, serve Docker): vedi report.
+- Le impostazioni salvate vengono scartate al primo avvio, perché il build ID cambia con il sorgente. Non verificato sul device.
+
+### Domande aperte
+- Blocco help dell'emulatore nel template vendored di `fm1-base`: spostarlo in una pagina dell'app o in un hook generico?
+- Lingua del blocco: inglese, come il resto della pagina. Preferisci l'italiano?
+- Jawari 6: il manuale dice 9 mm, la richiesta precedente diceva 10 mm.
+- Blend di contatto disattivato in `tanpura/tstring.c`: rimuoverlo o tenerlo?
+
+## Stato superato: default T1 su PA, T2 su NI, fase T2 al 40% (2026-11-29)
 
 ### Richieste
 - "rimetti default PA T1 e NI T2, e cambia 2ND PHASE default a 50%", poi "anzi 2N PHASE a 40%", poi "flasha".

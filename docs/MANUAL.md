@@ -13,12 +13,14 @@ silent; the saved settings come back as you left them.
  TEENTAAL                    UNSAVED     <- name; UNSAVED when there are changes not saved yet
  SA A3         TANPURA A2                <- your Sa; the tanpura's Sa
  Teentaal > Ektaal          120 /MIN     <- the taal (and the next one, when you changed it); the tempo
+                            TABLA V100   <- the tabla's volume, under the tempo
  9 /16         KHALI                     <- the matra playing now: red on sam, blue in khali
  X       2       0       3               <- the cycle: a cell for each matra, grouped by vibhag
  # . . . . . . . # . . . . . . .
- TANPURA ON    PA V100                   <- first string, volume
+ TANPURA ON    PA V100                   <- tanpura 1: first string, volume
+ TANPURA 2 ON  NI V100                   <- tanpura 2: first string, volume
  TONE    OFF   SA V70                    <- the tone's swara, octave, volume (the note's name while a key is held)
- CPU ...  TABLA V100
+ CPU ...
 ```
 
 ## Controls
@@ -34,8 +36,9 @@ silent; the saved settings come back as you left them.
 | **SEL + OCT− / OCT+** | Sa an octave down / up |
 | **PRESETS** | Sa up or down by one cent per click |
 | **SELECT** | the taal; while the tabla play, the new taal starts **at the end of the cycle** |
-| **KNOB1** | tempo, 1 matra a minute per click (**SEL + KNOB1**: 10) |
-| **KNOB2 / KNOB3 / KNOB4** | volume of tanpura / tabla / tone |
+| **ALGORITHM** | tempo, 1 matra a minute per click (**SEL + ALGORITHM**: 10) |
+| **KNOB1 / KNOB2** | volume of tanpura 1 / tanpura 2 |
+| **KNOB3 / KNOB4** | volume of tabla / tone |
 | **ENV** | the jawari menu (below): KNOB1–4 set the four string groups of tanpura 1; ENV again switches to tanpura 2 |
 | **OCT− / OCT+** | the tone's octave, from three below to three above Sa (mandra, madhya, tar); with a key held, it shifts that key's note by octaves |
 | **MASTER** | overall volume |
@@ -114,7 +117,7 @@ new file there (format: [data/taal/FORMAT.md](../data/taal/FORMAT.md)) and rebui
 
 ## Saving
 
-**SAVE** keeps: Sa, the reference A, the taal and tempo, the three volumes, the jawari of the four groups of both tanpuras, first string, the strings' fine
+**SAVE** keeps: Sa, the reference A, the taal and tempo, the four volumes (both tanpuras, tabla, tone), the jawari of the four groups of both tanpuras, first string, the strings' fine
 tuning, the tanpura's cycle, both irregularities, the tone's swara and octave. Which sounds are on is not
 saved: the FM-1 always starts silent. While it saves, the sound dips for a moment (under a tenth of a second): writing
 the flash stops the audio for about 12 ms, and the firmware fades out and in around it to avoid a click.

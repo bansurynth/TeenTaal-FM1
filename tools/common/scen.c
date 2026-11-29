@@ -95,7 +95,8 @@ int scen_parse(const char *s, scen_ev_t *ev)
                 return 0;
             }
     }
-    else if (!strcmp(name, "mix.tanpura")) ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_TANPURA;
+    else if (!strcmp(name, "mix.tanpura"))  ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_TANPURA;
+    else if (!strcmp(name, "mix.tanpura2")) ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_TANPURA2;
     else if (!strcmp(name, "mix.tabla")) ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_TABLA;
     else if (!strcmp(name, "mix.ref"))   ev->target = ENG_MIXER, ev->id = MIX_P_LEVEL + MIX_REFTONE;
     else if (!strcmp(name, "master"))    ev->target = SCEN_MASTER, ev->id = 0;

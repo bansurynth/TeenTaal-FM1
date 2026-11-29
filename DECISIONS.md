@@ -4,6 +4,29 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — KNOB DELLA HOME: ALGORITHM = BPM, KNOB1 / KNOB2 = VOLUME DI T1 / T2
+- Motivo: ElectroNick: "il knob algorithm, ora non usato, cambiasse i bpm mentre il knob1 il volume del t1 e knob2 il volume di t2".
+- Scelta: ALGORITHM cambia `TAAL_P_MPM` di ±1 per scatto, ±10 con SEL (come il vecchio SEL + KNOB1). KNOB1 regola `MIX_TANPURA`, KNOB2 `MIX_TANPURA2`, con clamp 0..100 nel mixer. Mappatura in `ui_frame` (`ui/ui.c`).
+- Scartato: SEL + KNOB1 per i BPM e KNOB1 per il volume. La richiesta chiede esplicitamente ALGORITHM per i BPM.
+
+### 2026-11-29 — VOLUME PROPRIO DI T2: `MIX_TANPURA2`, VERSIONE IMPOSTAZIONI 13
+- Motivo: KNOB2 deve regolare il volume di T2 da solo.
+- Scelta: `MIX_TANPURA2` in `mixer/mixer.h`, aggiunto prima di `MIX_NSRC` (gli ID esistenti non cambiano). In `mixer/engine.c` (`engine_render_with`) T1 e T2 sono sorgenti separate, ciascuna con guadagno 0,75. Campo `vol_tanpura2` (default 100) in `ui/ui.c`; versione 12 → 13.
+- Conseguenza: le impostazioni salvate non sono più valide e tornano ai default al primo avvio.
+- Scartato: un solo bus tanpura con un volume unico, che non dà volumi indipendenti.
+
+### 2026-11-29 — 16 GOLDEN RIGENERATI PER ARROTONDAMENTO DI 1 LSB
+- Motivo: il regress segnalava 16 hash cambiati dopo lo split di T1/T2.
+- Misura: `4 0:tan.on=1 0:tan2.on=1` renderizzato da `3b20bab` e dall'albero di lavoro. Differenza massima 1 LSB (24 bit), 66 234 campioni su 353 280. Causa: `(tan+tan2)*3/4` contro `tan*3/4 + tan2*3/4` con troncamento intero.
+- Scelta: `GOLDEN_UPDATE=1`, solo le 16 righe interessate. Il costo non cambia (peggiore 79,68 % di un core).
+- Scartato: tenere la somma vecchia, che impedisce il volume indipendente di T2.
+
+### 2026-11-29 — HELP DEI COMANDI FIRMWARE NELL'EMULATORE: NEL TEMPLATE DI FM1-BASE
+- Motivo: ElectroNick: "scrivi un helper specifico sui comandi del fw (come azionare il tampura, cambiare tonalità, ecc)".
+- Scelta: blocco aggiunto a `platform/fm1-base/web/emu/index.html`, prima di `<details class="speak">`, in inglese come il blocco precedente (`3b20bab`). Ogni comando è verificato contro `docs/MANUAL.md`.
+- Scartato: una pagina `APP/web/emu/index.html` dedicata. È una copia di 647 righe del template, e `build_web()` in `platform/fm1-base/tools/build.py` riempie solo `{{NAME}}`, `{{ID}}` e `{{PANEL_JS}}`.
+- Da decidere: spostarlo in un hook generico o in una pagina dell'app (vedi PROGRESS.md).
+
 ### 2026-11-29 — DEFAULT: T1 SU PA, T2 SU NI, FASE DI T2 AL 40%
 - Motivo: ElectroNick: "rimetti default PA T1 e NI T2, e cambia 2ND PHASE default a 50%", poi corretto in "anzi 2N PHASE a 40%".
 - Scelta: T1 parte da Pa (`m->first = SW_PA` in `tanpura_init`, `tanpura/tanpura.c`; `p->first = SW_PA` in `ui_settings_defaults`, `ui/ui.c`). T2 parte da Ni con fase 40% (`ENGINE_TAN2_FIRST SW_NI` e `ENGINE_TAN2_PHASE 40` in `mixer/engine.h`).

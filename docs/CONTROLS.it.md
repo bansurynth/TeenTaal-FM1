@@ -120,5 +120,19 @@ tutti e due i tanpura, un gruppo di corde per volta.
 | **HOME** | torna alla schermata principale |
 
 Valori da 1 a 6, cioè una distanza di contatto da 4 a 9 mm; il default è 4 (7 mm) per ogni gruppo. La schermata
-principale non mostra i valori. ALGORITHM non è più usato.
+principale non mostra i valori.
+
+## Knob della schermata principale (aggiornamento)
+
+Dopo lo step 8 i knob cambiano la schermata principale e la pagina EDIT, non il menu del jawari. La tabella sopra
+resta come storia della proposta.
+
+| Controllo | Funzione |
+|---|---|
+| **ALGORITHM** | tempo, 1 matra al minuto per scatto; **SEL + ALGORITHM** 10 per scatto |
+| **KNOB1** | volume del tanpura 1 |
+| **KNOB2** | volume del tanpura 2 |
+| **KNOB3** | volume dei tabla |
+| **KNOB4** | volume del tono di riferimento |
+
 

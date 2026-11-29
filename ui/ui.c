@@ -10,7 +10,7 @@
  *              end of the cycle; ElectroNick, step 6)        of each string (FINE), the same for the 2ND tanpura,
  *                                                            tanpura and tabla irregularity, tone swara, A reference,
  *                                                            bluetooth, tanpura filter
- *   KNOB1      tempo, 1 matra/min a step (SEL+KNOB1: 10)
+ *   ALGORITHM  tempo, 1 matra/min a step (SEL+ALGORITHM: 10)
  *   key        the reference tone on that key's swara while held (its octave is the one set with OCT-/+)
  *   SEL + key  Sa = that key's note (cents kept)
  *   FX + key   with both tanpuras off, pluck the key's note, F2..G4 (up to 4 at once)
@@ -18,7 +18,7 @@
  *   PRESETS    Sa by a cent
  *   ENV        the JAWARI menu: KNOB1..4 the jawari of the four string groups of T1 (1 .. 6); ENV again: T2;
  *              HOME or EDIT leaves it
- *   KNOB2      tanpura volume, KNOB3 tabla volume, KNOB4 tone volume
+ *   KNOB1      tanpura 1 volume, KNOB2 tanpura 2 volume, KNOB3 tabla volume, KNOB4 tone volume
  *   OCT- / OCT+  the tone's octave
  *   EDIT       the EDIT page
  *   SAVE       keep settings; SEL + SAVE (2 s, HOME) restores defaults
@@ -88,7 +88,7 @@ typedef struct {
     int32_t a4_dhz, sa_cents;
     int8_t first, tone_swara, tone_oct, fine[TANPURA_NFINE], tan2_fine0;
     uint8_t jawari[TANPURA_NGRP], tan2_jawari[TANPURA_NGRP];   /* one per string group: FIRST, EXTRA, SA (2 strings), KHARAJ */
-    uint8_t tan_human, tan_pitchvar, tabla_human, taal, vol_tanpura, vol_tabla, vol_tone;
+    uint8_t tan_human, tan_pitchvar, tabla_human, taal, vol_tanpura, vol_tanpura2, vol_tabla, vol_tone;
     int16_t mpm, tan2;                      /* tan2: bit 15 set = valid; bits 7..11 first string, bits 0..6 phase */
     int8_t extra, extra2;
     int8_t temperament;                     /* TUNING_TEMPERAMENT_*: EQUAL, JUST 5-limit, JUST Pythagorean */
@@ -109,7 +109,7 @@ static void ui_settings_now(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 12, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 13, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = ui_get(ENG_ALL, DSP_P_A4_DHZ);
     p->sa_cents = ui_get(ENG_ALL, DSP_P_SA_CENTS);
     p->first = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_FIRST);
@@ -131,6 +131,7 @@ static void ui_settings_now(ui_settings_t *p)
     p->tone_swara = (int8_t)ui_get(ENG_REFTONE, REFTONE_P_SWARA);
     p->tone_oct = (int8_t)ui_get(ENG_REFTONE, REFTONE_P_OCTAVE);
     p->vol_tanpura = (uint8_t)ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA);
+    p->vol_tanpura2 = (uint8_t)ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2);
     p->vol_tabla = (uint8_t)ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA);
     p->vol_tone = (uint8_t)ui_get(ENG_REFTONE, REFTONE_P_VOLUME);
     p->extra = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_EXTRA);
@@ -148,7 +149,7 @@ static void ui_settings_defaults(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 12, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 13, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = TUNING_A4_DHZ_DEFAULT, p->sa_cents = UI_SA_DEFAULT;
     p->first = SW_PA;
     for (j = 0; j < TANPURA_NGRP; j++)
@@ -158,7 +159,7 @@ static void ui_settings_defaults(ui_settings_t *p)
     p->tan2 = (int16_t)(0x8000u | ((uint32_t)ENGINE_TAN2_FIRST << 7) | ENGINE_TAN2_PHASE);
     p->taal = 0, p->mpm = 120;
     p->tone_swara = SW_SA, p->tone_oct = 0;
-    p->vol_tanpura = 100, p->vol_tabla = 100, p->vol_tone = 70;
+    p->vol_tanpura = p->vol_tanpura2 = 100, p->vol_tabla = 100, p->vol_tone = 70;
     p->extra = p->extra2 = -1;
     p->temperament = TUNING_TEMPERAMENT_EQUAL;
     p->tan_filter_hz = TANPURA_FILTER_MAX_HZ;
@@ -170,7 +171,7 @@ static int32_t ui_sa_clamp(int32_t c) { return c < UI_SA_MIN ? UI_SA_MIN : c > U
 static int ui_settings_valid(const ui_settings_t *p)
 {
     int j;
-    if (p->magic != UI_SET_MAGIC || p->version != 12 || p->size != sizeof *p || p->build != FM1B_BUILD)
+    if (p->magic != UI_SET_MAGIC || p->version != 13 || p->size != sizeof *p || p->build != FM1B_BUILD)
         return 0;
     for (j = 0; j < TANPURA_NGRP; j++)
         if (p->jawari[j] < TANPURA_JAWARI_MIN || p->jawari[j] > TANPURA_JAWARI_MAX
@@ -181,8 +182,8 @@ static int ui_settings_valid(const ui_settings_t *p)
         || p->cycle < 25 || p->cycle > 600
         || p->tan_human > 100 || p->tan_pitchvar > 100 || p->tabla_human > 100
         || p->taal >= taal_count() || p->mpm < TAAL_MPM_MIN || p->mpm > TAAL_MPM_MAX || p->tone_swara < 0
-        || p->tone_swara >= SW_N || p->tone_oct < REFTONE_OCT_MIN || p->tone_oct > REFTONE_OCT_MAX || p->vol_tanpura > 100 || p->vol_tabla > 100
-        || p->vol_tone > 100)
+        || p->tone_swara >= SW_N         || p->tone_oct < REFTONE_OCT_MIN || p->tone_oct > REFTONE_OCT_MAX || p->vol_tanpura > 100
+        || p->vol_tanpura2 > 100 || p->vol_tabla > 100 || p->vol_tone > 100)
         return 0;
     if ((p->tan2 & 0x8000) && (((p->tan2 >> 7) & 31) > TANPURA_FIRST_MAX || (p->tan2 & 127) > 100))
         return 0;
@@ -231,6 +232,7 @@ static void ui_settings_apply(const ui_settings_t *p)
     engine_set_param(ui_eng, ENG_REFTONE, REFTONE_P_SWARA, p->tone_swara);
     engine_set_param(ui_eng, ENG_REFTONE, REFTONE_P_OCTAVE, p->tone_oct);
     engine_set_param(ui_eng, ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA, p->vol_tanpura);
+    engine_set_param(ui_eng, ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2, p->vol_tanpura2);
     engine_set_param(ui_eng, ENG_MIXER, MIX_P_LEVEL + MIX_TABLA, p->vol_tabla);
     engine_set_param(ui_eng, ENG_REFTONE, REFTONE_P_VOLUME, p->vol_tone);
 }
@@ -359,6 +361,8 @@ static void ui_taal(void)
     }
     t[0] = 0; ui_num(t, ui_get(ENG_TAAL, TAAL_P_MPM), 0); ui_cat(t, " /MIN");
     cv_text(178, 2, &FONT_S, t, C_WHITE);
+    t[0] = 0; ui_cat(t, "TABLA V"); ui_num(u, ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA), 0); ui_cat(t, u);
+    cv_text(178, 18, &FONT_XS, t, C_GRAY);
     /* the matra now: big, with "/16", SAM or KHALI */
     for (k = 0; k <= (mt < 0 ? 0 : mt); k++)        /* the vibhag holding matra mt */
         if (taal_mark(tl, k))
@@ -432,6 +436,7 @@ static void ui_main(void)
     cv_text(84, 15, &FONT_XS, ton ? (mute ? "MUTE" : "ON") : "OFF", ton && !mute ? C_HI : ton ? C_GRAY : C_DIM);
     t[0] = 0;
     ui_cat(t, UI_SWARA[ui_get(ENG_TANPURA2, TANPURA_P_FIRST)]);
+    ui_cat(t, "  V"); ui_num(u, ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2), 0); ui_cat(t, u);
     cv_text(120, 15, &FONT_XS, t, C_WHITE);
     cv_text(10, 30, &FONT_XS, "TONE", C_GRAY);
     cv_text(84, 30, &FONT_XS, on ? "ON" : "OFF", on ? C_HI : C_DIM);
@@ -445,14 +450,9 @@ static void ui_main(void)
     ui_cat(t, "  V"); ui_num(u, ui_get(ENG_REFTONE, REFTONE_P_VOLUME), 0); ui_cat(t, u);
     cv_text(120, 30, &FONT_XS, t, C_WHITE);
     cv_blit(0, 162);
-    /* the tabla's volume, CPU, help */
     cv_begin(240, 30, C_BLACK);
     ui_cpu(t);
-    ui_cat(t, "  TABLA V");
-    ui_num(u, ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA), 0);
-    ui_cat(t, u);
     cv_text(10, 2, &FONT_XS, t, C_GRAY);
-    cv_text(10, 16, &FONT_XS, "PLAY TABLA  SEQ TANPURA  ARP TONE", C_DIM);
     cv_blit(0, 210);
 }
 
@@ -831,7 +831,7 @@ static void ui_frame(void)
     uint32_t btn = plat_buttons(), pressed = btn & ~ui_btn_was, keys = plat_keys(), kp = keys & ~ui_keys_was;
     int sel = (btn >> B_SEL) & 1u, fx = (btn >> B_FX) & 1u, k;
     int reset_combo, preview_chord, preview_held;
-    int32_t dsel, dpre, dk1, dk2, dk3, dk4;
+    int32_t dsel, dalg, dpre, dk1, dk2, dk3, dk4;
     ui_btn_was = btn;
     ui_keys_was = keys;
     preview_chord = fx && ui_preview_keys(kp);
@@ -937,7 +937,7 @@ static void ui_frame(void)
             ui_key_tone_end();
     }
     /* every encoder is read on every frame: plat_enc counts the turns since the last read */
-    dsel = plat_enc(EN_SELECT), dpre = plat_enc(EN_PRESET);
+    dsel = plat_enc(EN_SELECT), dalg = plat_enc(EN_ALGO), dpre = plat_enc(EN_PRESET);
     dk1 = plat_enc(EN_K1), dk2 = plat_enc(EN_K2), dk3 = plat_enc(EN_K3), dk4 = plat_enc(EN_K4);
     if (ui_page == 1) {
         if (dsel)
@@ -956,12 +956,14 @@ static void ui_frame(void)
         ui_jawari_knob(TANPURA_G_SA, dk3);
         ui_jawari_knob(TANPURA_G_KHARAJ, dk4);
     } else {
+        if (dk1)
+            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA) + 5 * dk1, 0, 100));
         if (dk2)
-            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA) + 5 * dk2, 0, 100));
+            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2) + 5 * dk2, 0, 100));
         if (dk4)
             ui_set(ENG_REFTONE, REFTONE_P_VOLUME, ui_get(ENG_REFTONE, REFTONE_P_VOLUME) + 5 * dk4);
-        if (dk1)
-            ui_set(ENG_TAAL, TAAL_P_MPM, ui_get(ENG_TAAL, TAAL_P_MPM) + (sel ? 10 : 1) * dk1);
+        if (dalg)
+            ui_set(ENG_TAAL, TAAL_P_MPM, ui_get(ENG_TAAL, TAAL_P_MPM) + (sel ? 10 : 1) * dalg);
         if (dk3)
             ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA) + 5 * dk3, 0, 100));
     }

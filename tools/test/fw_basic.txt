@@ -160,10 +160,12 @@ expect tan2_jawari0 5
 tap HOME
 wait 100
 expect page 0
-# the tanpura's volume on KNOB2 (page 0 only)
-turn K2 -4
+# the tanpura 1's volume on KNOB1, the tanpura 2's on KNOB2 (page 0 only)
+turn K1 -4
+turn K2 -2
 wait 200
 expect tan_vol 80
+expect tan2_vol 90
 # the tone: ARP, its octave up
 tap ARP
 tap OCT+
@@ -227,10 +229,10 @@ wait 1200
 expect taal_on 1
 expect peak >100000
 shot main_tabla_on.png
-# tempo on KNOB1 (SEL+KNOB1 by tens), the tabla's volume on KNOB3
-turn K1 5
+# tempo on ALGO (SEL+ALGO by tens), the tabla's volume on KNOB3
+turn ALGO 5
 press SEL
-turn K1 3
+turn ALGO 3
 release SEL
 wait 100
 expect mpm 155
@@ -411,7 +413,7 @@ wait 1500
 expect tan_on 0
 expect tan2_on 0
 expect unsaved 0
-turn K1 3
+turn ALGO 3
 wait 100
 expect mpm 158
 expect unsaved 1
@@ -446,7 +448,7 @@ expect taal_on 0
 expect unsaved 0
 shot after_power.png
 # a short SEL+SAVE hold cancels; the long hold restores defaults and stops every source
-turn K1 5
+turn ALGO 5
 tap SEQ
 tap PLAY
 tap ARP
@@ -498,6 +500,7 @@ expect tan2_fine0 0
 expect taal 0
 expect mpm 120
 expect tan_vol 100
+expect tan2_vol 100
 expect tab_vol 100
 expect volume 70
 expect swara 0
