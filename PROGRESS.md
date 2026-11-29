@@ -1,6 +1,30 @@
 # PROGRESS
 
-## Stato: SEL + tasto tolto, il Sa si imposta solo con SELECT (2026-11-29)
+## Stato: SEL ignorato per il tono del tasto (2026-11-29)
+
+### Richieste
+- Con SEL premuto un tasto deve suonare come senza SEL: "sel_silent = no, ignora semplicemente il SEL". Flash sul device: sì.
+
+### Modifiche
+- `ui/ui.c`: la condizione del tono del tasto è `kp && !preview_chord`; SEL non entra più. Commenti a `ui_key_tone` (~739) e al ramo del tasto (~928) aggiornati.
+- `tools/test/fw_basic.txt`: scenario iniziale con SEL premuto: `kt_key 6`, `peak >0`, Sa resta a -300. Dopo il rilascio: `kt_key -1`, `peak 0` dopo 700 ms (la finestra di `peak` dura circa 0,5 s).
+- Docs e aiuto dell'emulatore: SEL non cambia il tono del tasto in `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.md`, `docs/CONTROLS.it.md`, `platform/fm1-base/web/emu/index.html`.
+- `DECISIONS.md`: voce 2026-11-29 «SEL + TASTO: IL TONO SUONA ANCHE CON SEL».
+
+### Test
+- `sh tools/test/run_tests.sh`: `regress ok (0 failed)`, hash golden invariati, costo peggiore 79,68 % di un core (nessun DSP toccato).
+- `sh tools/fw.sh --host`: exit 0, 284 ok, nessun FAIL.
+- Build target `sh tools/fw.sh`: exit 0. Pacchetto `build/teentaal.fwsc` 614.938 B, identità FM-1_7700, build ID 8EE09C20. App 445.740 B; RAM .data+.bss 67.920 B di 98.304; pool 211.916 B di 344.064. Tutti i check ok.
+
+### Device
+- Caricato con `fm1_install.py build/teentaal.fwsc --no-resources --yes` (solo app; bootloader e SPL intatti): "done: the FM-1 runs FM-1_7700". Prima il device aveva F9AA6AF6 (con SEL + tasto).
+- Il build ID nuovo fa scartare le impostazioni salvate al primo avvio: Sa torna ad A3.
+
+### Domande aperte
+- Da ascoltare sul device: con SEL premuto il tasto suona (il tono resta quello di OCT).
+- Da verificare sul device: SEL + OCT con un tasto tenuto sposta ancora il Sa di un'ottava (il codice non lo cambia, ma non è ancora stato ascoltato).
+
+## Stato precedente: SEL + tasto tolto, il Sa si imposta solo con SELECT (2026-11-29)
 
 ### Richieste
 - Tolto il vecchio modo di cambiare la nota con SEL + nota ("poi togli il vecchio modo di cambiare nota SEL + nota").

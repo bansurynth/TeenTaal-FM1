@@ -29,7 +29,7 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **SEQ** | tanpura: entrambi accesi / 2° in MUTE / 1° in MUTE / entrambi spenti |
 | **PLAY** | tabla: partono dal sam / si fermano (luce verde mentre suonano) |
 | **ARP** | tono di riferimento acceso / spento |
-| **un tasto** | il tono sulla nota di quel tasto (da F2 a G4, temperamento equabile, indipendente dal Sa) **finché lo tieni premuto** (come un harmonium); OCT− / OCT+ lo spostano di ottave |
+| **un tasto** | il tono sulla nota di quel tasto (da F2 a G4, temperamento equabile, indipendente dal Sa) **finché lo tieni premuto** (come un harmonium); OCT− / OCT+ lo spostano di ottave; SEL non lo cambia |
 | **FX + un tasto** (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro note insieme, senza cambiare Sa. L'ottava del pizzico è quella del tono (OCT− / OCT+), al massimo un'ottava sotto |
 | **SEL + OCT− / OCT+** | il Sa un'ottava sotto / sopra |
 | **PRESETS** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |

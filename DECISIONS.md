@@ -4,6 +4,13 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — SEL + TASTO: IL TONO SUONA ANCHE CON SEL (scelta di ElectroNick)
+- Domanda: con SEL premuto, un tasto deve suonare o restare muto? Risposta di ElectroNick: "sel_silent = no, ignora semplicemente il SEL".
+- Scelta: SEL viene ignorato. Con SEL premuto un tasto suona il suo tono come senza SEL, finché è tenuto. In `ui_frame` (`ui/ui.c`, ~928) la condizione è `kp && !preview_chord`; prima c'era anche `!sel`.
+- Motivo: SEL serve solo per il passo fine di SELECT e per OCT, non deve togliere il tono di riferimento.
+- Effetto: risolta la voce precedente «Da confermare: con SEL premuto un tasto ora è muto», che resta com'era come storia. La scelta di restare muto è stata scartata. Righe di `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.md`, `docs/CONTROLS.it.md` e dell'aiuto dell'emulatore aggiornate: SEL non cambia il tono del tasto. `tools/test/fw_basic.txt` verifica il caso: con SEL premuto suona `kt_key 6` e Sa resta a -300.
+- Da verificare sul device: SEL + OCT con un tasto tenuto sposta ancora il Sa di un'ottava.
+
 ### 2026-11-29 — SEL + TASTO TOLTO: IL SA SI IMPOSTA SOLO CON SELECT (richiesta di ElectroNick)
 - Richiesta: "poi togli il vecchio modo di cambiare nota SEL + nota".
 - Scelta: in `ui_frame` (`ui/ui.c`, ~931) tolto il ramo SEL + tasto e la funzione `ui_sa_key`. Con SEL premuto un tasto non cambia il Sa e non suona. Il tono del tasto resta solo senza SEL. FX + tasto resta com'è (pizzico con entrambi i tanpura spenti).

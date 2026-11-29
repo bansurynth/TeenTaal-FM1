@@ -6,12 +6,18 @@ expect tan_sa -300
 expect tan_on 0
 expect tan2_on 0
 expect peak 0
-# Sa is set by SELECT, not by a key: SEL + a key leaves it alone (keys 0..26 = F2..G4, C4 = key 19). FX + any key from F2 to G4 (keys 0..26) plucks that key's own pitch, up to 4 at once, while both tanpuras are off
+# Sa is set by SELECT, not by a key: SEL + a key leaves Sa alone, but the key's tone still sounds (keys 0..26 = F2..G4, C4 = key 19). FX + any key from F2 to G4 (keys 0..26) plucks that key's own pitch, up to 4 at once, while both tanpuras are off
 peakreset
 press SEL
-tapkey 6
+key 6 down
+wait 200
+expect kt_key 6
+expect peak >0
+expect sa_cents -300
+key 6 up
 release SEL
-wait 100
+wait 700
+expect kt_key -1
 expect sa_cents -300
 expect tan_preview 0
 expect peak 0

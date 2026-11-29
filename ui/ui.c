@@ -736,7 +736,7 @@ static void ui_sa_semitones(int32_t d)
     }
 }
 
-/* a key alone: the tone on that key's note while it is held (the octave is the one set with OCT); then the tone as it was */
+/* a key: the tone on that key's note while it is held (the octave is the one set with OCT); then the tone as it was */
 static void ui_key_tone(int k)
 {
     if (ui_kt_key < 0)
@@ -925,7 +925,7 @@ static void ui_frame(void)
             if ((kp >> k & 1u) && !ui_get(ENG_TANPURA, TANPURA_P_ON) && !ui_get(ENG_TANPURA2, TANPURA_P_ON))
                 engine_tanpura_preview(ui_eng, (k - UI_KEY_C4) * 100 + oct);
     }
-    if (!sel && kp && !preview_chord) {          /* a key alone: the tone there (the last key pressed wins) */
+    if (kp && !preview_chord) {                  /* a key: the tone there, SEL or not (the last key pressed wins) */
         for (k = NKEYS - 1; k >= 0; k--)
             if (kp >> k & 1u)
                 break;

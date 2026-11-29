@@ -11,7 +11,7 @@ settings live on one separate page (EDIT), and the jawari of the strings on anot
 | PLAY | tabla (taal) on / off, from the sam; green light | — |
 | SEQ | cycle: both tanpuras on, 2nd muted, 1st muted, both off | — |
 | ARP | reference tone on / off | — |
-| key | the tone on that key's note (F2 to G4, equal temperament, independent of Sa) while held; OCT− / OCT+ shift it by octaves (the last key pressed wins) | — |
+| key | the tone on that key's note (F2 to G4, equal temperament, independent of Sa) while held; OCT− / OCT+ shift it by octaves (the last key pressed wins); SEL does not change it | — |
 | FX + a key (all 27 keys, F2 to G4) | with both tanpuras off, pluck the key's note (up to four at once) without changing Sa; the octave is the tone's (OCT), at most one octave down | — |
 | SEL + OCT− / OCT+ | Sa an octave down / up | — |
 | OCT− / OCT+ | the tone's octave, from three below to three above Sa; with a key held, shifts that key's note by octaves; also sets the FX pluck's octave (at most one octave down) | — |

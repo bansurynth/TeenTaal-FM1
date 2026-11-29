@@ -30,7 +30,7 @@ silent; the saved settings come back as you left them.
 | **SEQ** | tanpura: both on / 2nd muted / 1st muted / both off |
 | **PLAY** | tabla: start from the sam / stop (green light while playing) |
 | **ARP** | reference tone on / off |
-| **a key** | the tone on that key's note (F2 to G4, equal temperament, independent of Sa) **while you hold it** (like an harmonium); OCT− / OCT+ shift it by octaves |
+| **a key** | the tone on that key's note (F2 to G4, equal temperament, independent of Sa) **while you hold it** (like an harmonium); OCT− / OCT+ shift it by octaves; SEL does not change it |
 | **FX + a key** (any of the 27 keys, F2 to G4) | with both tanpuras off, pluck a string at the key's own note, up to four at once, without changing Sa; its octave is the tone's (OCT− / OCT+), at most one octave down |
 | **SEL + OCT− / OCT+** | Sa an octave down / up |
 | **PRESETS** | the taal; while the tabla plays, the new taal starts **at the end of the cycle** |
