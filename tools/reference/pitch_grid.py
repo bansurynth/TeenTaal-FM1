@@ -24,7 +24,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FS = 24_000_000 / 544
 STRING_FS = FS / 2
 SA = [-1800, -1500, -1200, -1000, -800, -500, -300, 0, 700]
-JAWARI = [0, 25, 50, 75, 100]
+JAWARI = [1, 2, 3, 4, 5, 6]  # contact distance (3 + value) mm
 
 PROFILES = [
     ("normal_sa_below_octave", 0, "Sa", -1200),
@@ -67,7 +67,7 @@ def wav_left(path):
 def render_profile(sa, jawari, string, swara, relative, directory):
     path = os.path.join(directory, f"render_{sa}_{jawari}.wav")
     events = [
-        f"0:sa={sa}", "0:tan.reg=0", f"0:tan.jawari={jawari}", "0:tan2.on=0", "0:tan.human=0",
+        f"0:sa={sa}", "0:tan.reg=0", *(f"0:tan.jawari{g}={jawari}" for g in range(4)), "0:tan2.on=0", "0:tan.human=0",
         "0:tan.vol0=0", "0:tan.vol1=0", "0:tan.vol2=0", "0:tan.vol3=0",
     ]
     events.append(f"0:tan.vol{string}=100")
@@ -89,7 +89,7 @@ def render_preview_profile(sa, jawari, directory):
     subprocess.run([
         os.path.join(ROOT, "build-host", "tstring_dump"),
         f"{target:.9f}", f"{length:.9f}", f"{radius:.9f}", "steel",
-        f"{(4.0 + 4.0 * jawari / 100.0) * 1e-3:.6f}", f"{0.35 * length:.9f}", "0.02",
+        f"{(3.0 + jawari) * 1e-3:.6f}", f"{0.35 * length:.9f}", "0.02",
         "0.4", "0.8", "96", f"{8000.0 * (1.0 + high_sa):.1f}", "6",
         f"{STRING_FS:.3f}", path,
     ], check=True, capture_output=True)

@@ -15,7 +15,7 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
  9 /16          KHALI                      ← la matra che suona ora: rossa sul sam, blu nel khali
  X       2       0       3                 ← il ciclo: una casella per matra, divise in vibhag
  ■ □ □ □ □ □ □ □ ■ □ □ □ □ □ □ □
- TANPURA ON     PA J75 V100                ← prima corda, jawari, volume
+ TANPURA ON     PA V100                    ← prima corda, volume
  TONE    OFF    SA V70                     ← swara del tono, ottava, volume (con un tasto tenuto: nome della nota)
  CPU …  TABLA V100
 ```
@@ -35,7 +35,7 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **SELECT** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
 | **KNOB1** | il tempo, 1 matra al minuto per scatto (**SEL + KNOB1**: 10) |
 | **KNOB2 / KNOB3 / KNOB4** | volume di tanpura / tabla / tono |
-| **ALGORITHM** | jawari T1 in cinque passi: 0, 25, 50, 75, 100. Con FX premuto regola invece il jawari T2 |
+| **ENV** | il menu del jawari (sotto): KNOB1–4 regolano i quattro gruppi di corde del tanpura 1; ENV di nuovo passa al tanpura 2 |
 | **OCT− / OCT+** | l'ottava del tono, da tre sotto a tre sopra il Sa (mandra, madhya, tar); con un tasto tenuto, sposta di ottave la nota di quel tasto |
 | **MASTER** | volume generale |
 | **EDIT** | le impostazioni (sotto); **HOME** torna indietro |
@@ -62,8 +62,11 @@ successivo: entrambi accesi; il secondo in MUTE (suona il primo); il primo in MU
 Un tanpura in MUTE continua il suo ciclo, quindi riparte in tempo; nella schermata principale compare MUTE al posto di ON.
 Il secondo tanpura ha la propria prima corda (NI di default), fase (20%), accordatura fine della prima corda e corda
 aggiuntiva opzionale; il ciclo di pizzico e le altre accordature fini sono condivisi con il primo tanpura.
-Ha anche jawari indipendente: tieni **FX** mentre giri **ALGORITHM** per cambiare il tanpura 2; ALGORITHM da solo cambia
-il tanpura 1. Ogni scatto sposta di un gradino (0/25/50/75/100), e la schermata mostra il valore su ciascuna riga.
+Ogni tanpura ha il proprio jawari (il ronzio della corda sul ponticello), regolato nel menu del jawari. **ENV** lo apre
+sul tanpura 1; **ENV** di nuovo passa al tanpura 2. Le quattro righe sono i gruppi di corde: **KNOB1** NOTA (prima
+corda), **KNOB2** NOTA AGGIUNTIVA (la corda extra, se EXTRA STRING è attiva), **KNOB3** SA ALTO (le due corde Sa più
+acute, regolate insieme) e **KNOB4** SA BASSO. Ogni valore va da 1 a 6, cioè la distanza di contatto sul ponticello da
+4 a 9 mm; il default è 4 (7 mm). **HOME** torna indietro. La schermata principale non mostra i valori del jawari.
 
 ## Le impostazioni (EDIT)
 
@@ -96,7 +99,7 @@ ricompilare.
 
 ## Salvare
 
-**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i tre volumi, jawari, prima corda, accordature fini,
+**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i tre volumi, il jawari dei quattro gruppi di entrambi i tanpura, prima corda, accordature fini,
 registro, ciclo del tanpura, le irregolarità, swara e ottava del tono. Non salva se le sorgenti sono accese:
 all'accensione l'FM-1 parte in silenzio. Durante il salvataggio il suono si abbassa per un istante (meno di un decimo di secondo): la scrittura nella
 memoria flash ferma l'audio per circa 12 ms, e il firmware sfuma prima e dopo per non fare un click.

@@ -1,6 +1,43 @@
 # PROGRESS
 
-## Stato: FINE separato della prima corda T1/T2 e pitch variation (2026-11-26)
+## Stato: menu ENV del jawari per gruppo, silenzio corretto, scala 1–6 (2026-11-29)
+
+### Fatto
+- Menu ENV: ENV apre la pagina JAWARI su T1, ENV di nuovo passa a T2, HOME torna alla pagina principale. KNOB1–4 regolano FIRST NOTE, EXTRA NOTE, SA HIGH (2 STRINGS) e SA LOW. Valori 1–6 = 4–9 mm, default 4 (7 mm). La schermata principale non mostra più J.
+- Silenzio a Sa alto con correzione ~30 cent corretto in `tanpura/tstring.c` (vedi DECISIONS.md, 2026-11-29).
+- Compensazione di pitch: tabelle rigenerate con due colonne calibrate (4 mm e 9 mm).
+- Compensazione di livello: asse Sa effettivo, `GROUP_DB` per gruppo, `LEVEL_DB` ri-ancorato a −23,5 dBFS RMS.
+- Strumenti e test alla scala 1–6: `pitch_grid.py`, `verify_pitch.py`, `deliver2b.py`, `tanpura_stress.c`.
+- Documentazione: `docs/MANUAL`, `docs/CONTROLS` (IT/EN), `docs/audio/README.md`.
+
+### Misure
+- `sh tools/test/run_tests.sh`: un solo FAIL, `tan_preview_G4_large` (+6,88 cent, tolleranza 5; baseline +6,96), già noto. Costo peggiore 79,68 % contro budget 85 %. Pitch check per i valori 4 e 5: massimo +3,8 cent.
+- `build-host/tanpura_stress quick`: `stress ok (0 failed)`.
+- Errore di intonazione al valore 4 (7 mm), interpolazione a due colonne: mediana 0,45 cent, p99 2,0, massimo 4,8. Target 0,25 NON raggiunto.
+- Build target `sh tools/fw.sh` con `X0X_FONTSET=terminus`: exit 0. `build/teentaal.fwsc` 614 938 B, sha256 `c9763b2e…ad7f5`, build `0633A6CE`. Image 431 456 B; `.data+.bss` 67 920 / 98 304 B; pool 211 660 / 344 064 B. Margine slot 150 108 B (146,6 KiB): ambiguo rispetto a "≥150 KB" di CLAUDE.md, da confermare. Il build è stato compilato prima del solo commento in `tanpura.c:12`: rigenerarlo prima di un eventuale flash.
+- Render: `renders/tanpura-jawari-v2-2026-11-29/`, sette WAV da 20 s. Gitignored, non ancora ascoltati.
+
+### Dispositivo
+- Il dispositivo gira ancora il build `0A914A31` del 2026-11-26 (sezione sotto), con tabelle sa27 che non hanno passato la verifica. Questo build NON è stato flashato.
+
+### Aperto (domande per ElectroNick)
+1. Valore 6: 9 mm (implementato) o 10 mm della richiesta iniziale.
+2. Vecchio 100 → valore 5 (8 mm, default) o 6 (9 mm).
+3. Terza colonna a 7 mm (errore atteso circa 0,25 cent) contro il margine di flash.
+4. Limite di calibrazione 0,6 cent (accettato in via provvisoria).
+5. Sa alto con registro acceso: mantenere la decisione 2026-11-17 (default) o usare il Sa effettivo (spread 0,25 dB, cambia il DSP).
+6. Il registro entra nella compensazione di livello e di jawari (ora sì): confermare.
+7. Etichette del menu ENV (default: FIRST NOTE / EXTRA NOTE / SA HIGH (2 STRINGS) / SA LOW).
+8. Font: il build di ascolto usa terminus. `barlow` richiede libraqm, non disponibile qui. Per una release serve libraqm, oppure si accetta terminus.
+9. Margine slot 150 108 B rispetto alla regola "≥150 KB".
+10. Approvazione dell'effetto del fix del silenzio sui modi ≥ ~10,9 kHz e del cambio di tutti i golden del tanpura.
+11. Ascolto di WAV e firmware. Flash solo su richiesta esplicita.
+
+### Note
+- `tools/test/tanpura_var.c` non compila su macOS (`linux/perf_event.h`): `deliver2b.py` e `tanpura_var` non si eseguono qui.
+- `docs/DEVELOPMENT.md` riporta circa 58 % di CPU; la misura è 79,68 %. Non modificato, da aggiornare.
+
+## Stato precedente: FINE separato della prima corda T1/T2 e pitch variation (2026-11-26)
 
 ### TANPURA PITCH VAR
 - Nuovo setting separato, range 0–100%, default 10%. A 100 la variazione casuale massima è circa ±10 cent;

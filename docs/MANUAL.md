@@ -16,7 +16,7 @@ silent; the saved settings come back as you left them.
  9 /16         KHALI                     <- the matra playing now: red on sam, blue in khali
  X       2       0       3               <- the cycle: a cell for each matra, grouped by vibhag
  # . . . . . . . # . . . . . . .
- TANPURA ON    PA J75 V100               <- first string, jawari, volume
+ TANPURA ON    PA V100                   <- first string, volume
  TONE    OFF   SA V70                    <- the tone's swara, octave, volume (the note's name while a key is held)
  CPU ...  TABLA V100
 ```
@@ -36,7 +36,7 @@ silent; the saved settings come back as you left them.
 | **SELECT** | the taal; while the tabla play, the new taal starts **at the end of the cycle** |
 | **KNOB1** | tempo, 1 matra a minute per click (**SEL + KNOB1**: 10) |
 | **KNOB2 / KNOB3 / KNOB4** | volume of tanpura / tabla / tone |
-| **ALGORITHM** | jawari T1 in five steps: 0, 25, 50, 75, 100; hold FX to control T2 |
+| **ENV** | the jawari menu (below): KNOB1–4 set the four string groups of tanpura 1; ENV again switches to tanpura 2 |
 | **OCT− / OCT+** | the tone's octave, from three below to three above Sa (mandra, madhya, tar); with a key held, it shifts that key's note by octaves |
 | **MASTER** | overall volume |
 | **EDIT** | the settings page (below); **HOME** goes back |
@@ -62,8 +62,11 @@ then pauses. With EXTRA STRING enabled, it plucks after the first string; the tw
 muted (the first plays); the first muted (the second plays); both off. A muted tanpura keeps its cycle running, so it
 comes back in time. While a tanpura is muted, the main page shows MUTE instead of ON. The second tanpura has its own first string (NI by default), phase (20%), first-string fine tuning and optional extra
 string; the pluck cycle and the other fine tunings are shared with the first tanpura.
-Its jawari is independent too: hold **FX** while turning **ALGORITHM** to change tanpura 2; ALGORITHM alone changes
-tanpura 1. Each click moves one step (0/25/50/75/100), and the main screen shows that value on each tanpura line.
+Each tanpura has its own jawari (the buzz of the string on the bridge), set in the jawari menu. **ENV** opens it on
+tanpura 1; **ENV** again switches to tanpura 2. Its four rows are the string groups: **KNOB1** FIRST NOTE, **KNOB2**
+EXTRA NOTE (the extra string, when EXTRA STRING is on), **KNOB3** SA HIGH (the two higher Sa strings, moved together)
+and **KNOB4** SA LOW. Each value goes from 1 to 6, which is the contact distance on the bridge from 4 to 9 mm; the
+default is 4 (7 mm). **HOME** goes back. The main screen does not show the jawari values.
 
 ## Settings (EDIT)
 
@@ -111,7 +114,7 @@ new file there (format: [data/taal/FORMAT.md](../data/taal/FORMAT.md)) and rebui
 
 ## Saving
 
-**SAVE** keeps: Sa, the reference A, the taal and tempo, the three volumes, jawari, first string, the strings' fine
+**SAVE** keeps: Sa, the reference A, the taal and tempo, the three volumes, the jawari of the four groups of both tanpuras, first string, the strings' fine
 tuning, the tanpura's register and cycle, both irregularities, the tone's swara and octave. Which sounds are on is not
 saved: the FM-1 always starts silent. While it saves, the sound dips for a moment (under a tenth of a second): writing
 the flash stops the audio for about 12 ms, and the firmware fades out and in around it to avoid a click.

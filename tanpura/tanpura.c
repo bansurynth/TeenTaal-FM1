@@ -9,45 +9,68 @@
 
 static int32_t reg_offset(const tanpura_t *m);   /* (the register: below) */
 
-#define TANPURA_LEVEL 0.151f       /* body output -> full scale: RMS about -23.5 dBFS after LEVEL_DB, the worst peak -1.4 */
+#define TANPURA_LEVEL 0.151f       /* body output -> full scale: RMS about -23.5 dBFS after LEVEL_DB, peaks about -3 to -9 dBFS on the tutti grid */
 
-/* loudness compensation (dB to add), measured by tools/reference/level_grid.py (RMS over 3 cycles) so that neither
- * Sa nor the jawari changes the loudness: rows Sa (cents above C4), columns jawari 75, 100 */
-static const float LEVEL_SA[6] = {-1800.0f, -1500.0f, -1000.0f, -300.0f, 0.0f, 700.0f};
-static const float LEVEL_DB[6][PITCH_JAWARI_N] = {
-    {3.7f, 5.9f},
-    {1.8f, 3.9f},
-    {2.1f, 3.1f},
-    {2.4f, 2.8f},
-    {3.7f, 4.0f},
-    {4.6f, 5.3f},
+/* loudness compensation of the whole output (dB to add), measured by tools/reference/level_grid.py (RMS over 4..16 s)
+ * at the default jawari (value 4, 7 mm): rows are the effective string Sa (cents above C4), after the register */
+static const float LEVEL_SA[6] = {-1900.0f, -1500.0f, -1000.0f, -500.0f, 0.0f, 700.0f};
+static const float LEVEL_DB[6] = {6.4f, 4.9f, 4.9f, 4.0f, 5.5f, 11.7f};
+
+/* loudness per jawari group (dB to add to its strings, against value 4), measured solo by tools/reference/level_grid.py:
+ * [group][value 1..6][Sa, as LEVEL_SA] */
+static const float GROUP_DB[TANPURA_NGRP][TANPURA_JAWARI_MAX][6] = {
+    {   /* FIRST */
+        {-7.1f, -3.0f, -5.5f, -0.5f, 1.8f, -0.3f},
+        {-5.4f, -1.8f, -3.7f, -0.7f, 1.1f, 0.2f},
+        {-3.3f, -1.0f, -1.9f, -0.1f, 0.6f, 0.4f},
+        {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {3.5f, 3.1f, 1.7f, 0.9f, -0.3f, -0.9f},
+        {7.9f, 11.4f, 4.3f, 4.5f, 0.2f, -2.0f},
+    },
+    {   /* EXTRA */
+        {-6.8f, -2.5f, -4.7f, 0.3f, 2.3f, -0.1f},
+        {-5.1f, -1.4f, -3.1f, -0.3f, 1.6f, 0.4f},
+        {-2.8f, -0.7f, -1.5f, 0.1f, 0.9f, 0.5f},
+        {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {3.3f, 2.9f, 1.2f, 0.6f, -0.6f, -0.9f},
+        {7.6f, 11.6f, 3.3f, 4.1f, -0.6f, -2.0f},
+    },
+    {   /* SA */
+        {-2.3f, -2.8f, 2.5f, 1.1f, -0.6f, 0.3f},
+        {-1.4f, -2.6f, 1.4f, 0.9f, -0.5f, 0.6f},
+        {-0.7f, -1.6f, 0.2f, 0.6f, -0.1f, 0.2f},
+        {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {1.0f, 2.3f, 0.1f, -0.6f, -0.2f, -0.6f},
+        {8.8f, 4.5f, 0.8f, -1.4f, -0.8f, -1.0f},
+    },
+    {   /* KHARAJ */
+        {-3.4f, -7.2f, -9.3f, -2.5f, -3.3f, 1.5f},
+        {-1.7f, -4.0f, -5.8f, -1.9f, -2.4f, 1.3f},
+        {-0.5f, -1.6f, -3.0f, -1.2f, -1.2f, 1.0f},
+        {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+        {-0.2f, 0.9f, 3.3f, 2.9f, 0.7f, -1.5f},
+        {-0.7f, 1.1f, 7.2f, 8.1f, 1.7f, -2.4f},
+    },
 };
 
 static int32_t clampi(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-/* five UI steps; the tables stay calibrated at 75/100, and the three lower steps extrapolate linearly */
-static int32_t jawari_snap(int32_t v)
+/* the value 1..6 as a column of the calibrated pitch tables: value 1 (4 mm) and 6 (9 mm), linear in between */
+static float jawari_column(int32_t v)
 {
-    v = clampi(v, TANPURA_JAWARI_MIN, TANPURA_JAWARI_HI);
-    return (v + 12) / 25 * 25;
+    return (float)(v - TANPURA_JAWARI_MIN) * (1.0f / (float)(TANPURA_JAWARI_MAX - TANPURA_JAWARI_MIN));
 }
 
-static float jawari_column(const tanpura_t *m)
-{
-    return ((float)m->jawari - (float)TANPURA_JAWARI_LO) * (1.0f / 25.0f);
-}
-
-/* a loudness column at Sa: linear in Sa */
-static float level_at_sa(const float *sa_axis, int n_sa, const float table[][PITCH_JAWARI_N], float sa, float column)
+/* a loudness row (over LEVEL_SA) at Sa: linear in Sa */
+static float level_db_at_sa(const float *db, float sa)
 {
     int i = 0;
     float fs;
-    sa = fm_clampf(sa, sa_axis[0], sa_axis[n_sa - 1]);
-    while (i < n_sa - 2 && sa > sa_axis[i + 1])
+    sa = fm_clampf(sa, LEVEL_SA[0], LEVEL_SA[5]);
+    while (i < 4 && sa > LEVEL_SA[i + 1])
         i++;
-    fs = (sa - sa_axis[i]) / (sa_axis[i + 1] - sa_axis[i]);
-    return (1.0f - fs) * (table[i][0] + column * (table[i][1] - table[i][0]))
-         + fs * (table[i + 1][0] + column * (table[i + 1][1] - table[i + 1][0]));
+    fs = (sa - LEVEL_SA[i]) / (LEVEL_SA[i + 1] - LEVEL_SA[i]);
+    return (1.0f - fs) * db[i] + fs * db[i + 1];
 }
 
 /* a pitch column at Sa, in cents: linear in Sa (the tables hold 0.1 cent) */
@@ -66,7 +89,7 @@ static float pitch_at_sa(const float *axis, int n, const int16_t table[][PITCH_J
 
 enum { PITCH_PROFILE_FIRST, PITCH_PROFILE_STEEL, PITCH_PROFILE_KHARAJ, PITCH_PROFILE_PREVIEW };
 
-static float pitch_compensation(const tanpura_t *m, int profile, float note, int swara)
+static float pitch_compensation(const tanpura_t *m, int profile, float note, int swara, int32_t jawari)
 {
     int large = reg_offset(m) && m->tuning.sa_cents >= 0;
     const float *axis = large ? PITCH_LARGE_SA : PITCH_STANDARD_SA;
@@ -74,7 +97,7 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     float sa = (float)(m->tuning.sa_cents + (large ? 0 : reg_offset(m)));
     float ref = 1200.0f * fm_log2f((float)m->tuning.a4_dhz * (1.0f / 4400.0f));
     float position, fraction, a, b;
-    float column = jawari_column(m);
+    float column = jawari_column(jawari);
     const int16_t (*row0)[PITCH_JAWARI_N], (*row1)[PITCH_JAWARI_N];
     if (profile == PITCH_PROFILE_FIRST && swara >= PITCH_FIRST_SHIFT_START) {
         int index = swara - PITCH_FIRST_SHIFT_START;
@@ -122,12 +145,20 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     return a + fraction * (b - a);
 }
 
-/* the compensation gain for the current Sa and jawari: linear in Sa, in the table column (main loop, not per sample) */
-static float level_comp(const tanpura_t *m)
+/* the jawari group of string j */
+static int group_of(int j)
+{
+    return j == 0 ? TANPURA_G_FIRST : j == TANPURA_NSTR - 1 ? TANPURA_G_EXTRA : j == 3 ? TANPURA_G_KHARAJ : TANPURA_G_SA;
+}
+
+/* the loudness targets for Sa and the jawari groups: linear in Sa (main loop, not per sample) */
+static void level_targets(tanpura_t *m)
 {
     float sa = (float)(m->tuning.sa_cents + reg_offset(m));
-    float db = level_at_sa(LEVEL_SA, 6, LEVEL_DB, sa, jawari_column(m));
-    return fm_exp2f(db * 0.166096405f);          /* 10^(db/20) */
+    int g;
+    m->comp_target = fm_exp2f(level_db_at_sa(LEVEL_DB, sa) * 0.166096405f);          /* 10^(db/20) */
+    for (g = 0; g < TANPURA_NGRP; g++)
+        m->group_target[g] = fm_exp2f(level_db_at_sa(GROUP_DB[g][m->jawari[g] - TANPURA_JAWARI_MIN], sa) * 0.166096405f);
 }
 #define PLUCK_AMP (-0.4f)          /* N, toward the bridge (the paper's) */
 #define PLUCK_TAU 0.05f            /* s */
@@ -231,13 +262,13 @@ void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
     }
     p->rhoA = rho * FM_PI * r * r;
     p->EI = E * 0.25f * FM_PI * r * r * r * r;
-    p->f1 = tuning_hz(&m->tuning, cents - pitch_compensation(m, profile, pitch_note, swara));
+    p->f1 = tuning_hz(&m->tuning, cents - pitch_compensation(m, profile, pitch_note, swara, m->jawari[group_of(j)]));
     p->s0 = m->cfg.s0, p->s1 = 6.5e-3f, p->s3 = 5.0e-6f;     /* Table 1, s0 from step 2a */
     if (k < 1.0f)
         p->s0 = 0.20f;                          /* reduce decay for shortened upper swara strings */
     p->xb = 10e-3f, p->wb = 2.0e-3f, p->kb = 4.39e8f;
-    p->xc = (4e-3f + 4e-3f * (float)m->jawari * 0.01f) / k, p->wc = 1.2e-3f, p->kc = 1.2e5f, p->rc = m->cfg.rc;
-    if (p->xc > 8.5e-3f) p->xc = 8.5e-3f;          /* (the thread stays short of the bridge's own 10 mm) */
+    p->xc = (3e-3f + 1e-3f * (float)m->jawari[group_of(j)]) / k, p->wc = 1.2e-3f, p->kc = 1.2e5f, p->rc = m->cfg.rc;
+    if (p->xc > 9.1e-3f) p->xc = 9.1e-3f;          /* (the thread stays short of the bridge's own 10 mm) */
     p->xe = 0.35f * p->L, p->we = 0.02f;
     p->fmax = m->cfg.fmax[j] * (1.0f + high_sa);
     p->maxm = m->cfg.maxm[j];
@@ -258,7 +289,7 @@ static void stage(tanpura_t *m, int j)
     if (r > 1.0595f || r < 0.9439f)              /* more than a semitone */
         m->restart = 1;
     m->f1_now[j] = p.f1;
-    m->comp_target = level_comp(m);
+    level_targets(m);
     m->stage_ready[j] = 1;
 }
 
@@ -296,7 +327,9 @@ void tanpura_init(tanpura_t *m, const tanpura_config_t *cfg)
     else
         tanpura_default_config(&m->cfg);
     m->tuning = m->cfg.tuning;
-    m->on = 0, m->mute = 0, m->first = SW_PA, m->extra = -1, m->jawari = TANPURA_JAWARI_LO;
+    m->on = 0, m->mute = 0, m->first = SW_PA, m->extra = -1;
+    for (j = 0; j < TANPURA_NGRP; j++)
+        m->jawari[j] = TANPURA_JAWARI_DEF;
     m->cycle = 50, m->human = 50, m->pitchvar = 10, m->reg = 1;
     m->filter_hz = TANPURA_FILTER_MAX_HZ, m->lp_stage_ready = 0;
     lowpass_coefficients(m->lp_coef, m->filter_hz);
@@ -326,6 +359,8 @@ void tanpura_init(tanpura_t *m, const tanpura_config_t *cfg)
     m->active = 0;
     m->restart = 0;
     m->comp = m->comp_target;
+    for (j = 0; j < TANPURA_NGRP; j++)
+        m->group_gain[j] = m->group_target[j];
     start_cycle(m);
 }
 
@@ -344,6 +379,12 @@ void tanpura_set_param(tanpura_t *m, int id, int32_t v)
     }
     if (id >= TANPURA_P_VOL && id < TANPURA_P_VOL + TANPURA_NSTR) {
         m->vol[id - TANPURA_P_VOL] = clampi(v, 0, 100);
+        return;
+    }
+    if (id >= TANPURA_P_JAWARI && id < TANPURA_P_JAWARI + TANPURA_NGRP) {
+        m->jawari[id - TANPURA_P_JAWARI] = clampi(v, TANPURA_JAWARI_MIN, TANPURA_JAWARI_MAX);
+        for (j = 0; j < TANPURA_NSTR; j++)
+            stage(m, j);
         return;
     }
     switch (id) {
@@ -365,11 +406,6 @@ void tanpura_set_param(tanpura_t *m, int id, int32_t v)
             stage(m, j);
         break;
     case TANPURA_P_FIRST:  m->first = clampi(v, 0, TANPURA_FIRST_MAX); stage(m, 0); break;
-    case TANPURA_P_JAWARI:
-        m->jawari = jawari_snap(v);
-        for (j = 0; j < TANPURA_NSTR; j++)
-            stage(m, j);
-        break;
     case TANPURA_P_CYCLE:  m->cycle = clampi(v, 25, 600); break;
     case TANPURA_P_HUMAN:  m->human = clampi(v, 0, 100); break;
     case TANPURA_P_PITCHVAR: m->pitchvar = clampi(v, 0, 100); break;
@@ -399,7 +435,7 @@ void tanpura_preview_par(const tanpura_t *m, int32_t cents_above_c4, tstring_par
 {
     tanpura_string_par(m, 1, p);
     p->f1 = tuning_hz(&m->tuning, (float)cents_above_c4 - (float)m->tuning.sa_cents
-                      - pitch_compensation(m, PITCH_PROFILE_PREVIEW, (float)cents_above_c4, 0));
+                      - pitch_compensation(m, PITCH_PROFILE_PREVIEW, (float)cents_above_c4, 0, m->jawari[TANPURA_G_SA]));
 }
 
 void tanpura_attach_preview(tanpura_t *m, tanpura_preview_t *pv)
@@ -469,11 +505,11 @@ int32_t tanpura_get_param(const tanpura_t *m, int id)
     if (id == DSP_P_TEMPERAMENT) return m->tuning.temperament;
     if (id >= TANPURA_P_FINE && id < TANPURA_P_FINE + TANPURA_NFINE) return m->fine[id - TANPURA_P_FINE];
     if (id >= TANPURA_P_VOL && id < TANPURA_P_VOL + TANPURA_NSTR) return m->vol[id - TANPURA_P_VOL];
+    if (id >= TANPURA_P_JAWARI && id < TANPURA_P_JAWARI + TANPURA_NGRP) return m->jawari[id - TANPURA_P_JAWARI];
     switch (id) {
     case TANPURA_P_ON:     return m->on;
     case TANPURA_P_MUTE:   return m->mute;
     case TANPURA_P_FIRST:  return m->first;
-    case TANPURA_P_JAWARI: return m->jawari;
     case TANPURA_P_CYCLE:  return m->cycle;
     case TANPURA_P_HUMAN:  return m->human;
     case TANPURA_P_PITCHVAR: return m->pitchvar;
@@ -545,8 +581,8 @@ void tanpura_take(tanpura_t *m)
     }
 }
 
-/* string j for n samples from offset `at` of the block, its plucks at their sample */
-static void run_string(tanpura_t *m, int j, int n)
+/* string j for n samples from offset `at` of the block, its plucks at their sample; its forces accumulate into bd, bn */
+static void run_string(tanpura_t *m, int j, int n, float *bd, float *bn)
 {
     tstring_t *s = &m->str[j];
     int at = 0;
@@ -555,7 +591,7 @@ static void run_string(tanpura_t *m, int j, int n)
         if (m->on && m->due[j] < len)
             len = m->due[j] < 0 ? 0 : m->due[j];
         if (len > 0) {
-            tstring_run(s, m->fd + at, m->fn + at, len);
+            tstring_run(s, bd + at, bn + at, len);
             at += len;
             m->due[j] -= len;
             m->nominal[j] -= len;
@@ -570,8 +606,8 @@ static void run_string(tanpura_t *m, int j, int n)
     }
 }
 
-/* the FX voices, summed into the forces (fd, fn) before the body. n output samples, ns string-rate. Returns the voices still sounding */
-static int32_t voices_run(tanpura_t *m, int ns, int n)
+/* the FX voices, accumulated into the forces (bd, bn) before the body. n output samples, ns string-rate. Returns the voices still sounding */
+static int32_t voices_run(tanpura_t *m, int ns, int n, float *bd, float *bn)
 {
     tanpura_preview_t *pv = m->pv;
     int32_t live = 0;
@@ -594,8 +630,8 @@ static int32_t voices_run(tanpura_t *m, int ns, int n)
         dg = (g1 - g0) / (float)ns;
         for (i = 0; i < ns; i++) {
             e = g0 + dg * (float)(i + 1);
-            m->fd[i] += pv->sfd[i] * e;
-            m->fn[i] += pv->sfn[i] * e;
+            bd[i] += pv->sfd[i] * e;
+            bn[i] += pv->sfn[i] * e;
         }
         a->gain = g1;
         a->sounding = g1 > 0.0f;
@@ -604,11 +640,23 @@ static int32_t voices_run(tanpura_t *m, int ns, int n)
     return live;
 }
 
+/* a source's forces (sd, sn) into the body's, at its jawari group's gain, ramped from the block's start to its target */
+static void add_forces(tanpura_t *m, int g, const float *sd, const float *sn, int ns)
+{
+    float g0 = m->group_gain[g], dg = (m->group_target[g] - g0) / (float)ns;
+    int i;
+    for (i = 0; i < ns; i++) {
+        float e = g0 + dg * (float)(i + 1);
+        m->fd[i] += sd[i] * e;
+        m->fn[i] += sn[i] * e;
+    }
+}
+
 void tanpura_render(tanpura_t *m, int32_t *out, int n)
 {
     float g0 = m->gain, g1, dg, *x = m->up + 2 * UPS_K;   /* x[-2K..-1]: the history, x[0..ns-1]: this block */
     float c0 = m->comp, c1 = m->comp_target, dc;
-    int i, j, k, ns = n / TANPURA_OS;
+    int i, j, k, g, ns = n / TANPURA_OS;
     int32_t live;
     dc = (c1 - c0) / (float)ns;
     if (!m->active)
@@ -617,9 +665,18 @@ void tanpura_render(tanpura_t *m, int32_t *out, int n)
         m->fd[i] = m->fn[i] = 0.0f;
     if (m->strings_live)
         for (j = 0; j < TANPURA_NSTR; j++)
-            if (j != TANPURA_NSTR - 1 || m->extra >= 0)
-                run_string(m, j, ns);
-    live = voices_run(m, ns, n);
+            if (j != TANPURA_NSTR - 1 || m->extra >= 0) {
+                for (i = 0; i < ns; i++)
+                    m->sd[i] = m->sn[i] = 0.0f;
+                run_string(m, j, ns, m->sd, m->sn);
+                add_forces(m, group_of(j), m->sd, m->sn, ns);
+            }
+    for (i = 0; i < ns; i++)
+        m->sd[i] = m->sn[i] = 0.0f;
+    live = voices_run(m, ns, n, m->sd, m->sn);
+    add_forces(m, TANPURA_G_SA, m->sd, m->sn, ns);
+    for (g = 0; g < TANPURA_NGRP; g++)
+        m->group_gain[g] = m->group_target[g];
     /* the body at the strings' rate: parallel sections with shared poles, the bridge and nut forces in */
     for (i = 0; i < ns; i++) {
         float xd = m->fd[i], xn = m->fn[i], p = BODY_D_BRIDGE * xd + BODY_D_NUT * xn;

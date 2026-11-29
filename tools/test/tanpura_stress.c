@@ -1,5 +1,5 @@
 /* tanpura_stress — step 2b robustness of the float tanpura (tanpura/), host:
- *   1. every Sa from F2 to G4 (6 values) x jawari 75, 100 x first string Pa, Ma, Ni: 40 s each, the output finite,
+ *   1. every Sa from F2 to G4 (6 values) x jawari 1, 6 x first string Pa, Ma, Ni: 40 s each, the output finite,
  *      no clipping, the loudness steady (the last 10 s within 2x the peak of the first 10 s: nothing grows)
  *   2. every swara for the extra string at low, middle and high Sa: finite, no clipping, stable loudness
  *   3. one string, one pluck, 60 s, at both ends of the Sa range and of the thread: the modal energy sampled every
@@ -66,7 +66,7 @@ static void retune(tanpura_t *t, long k)
     static const int32_t SA[] = {-1900, -300, -1500, 700, -1000, 0};
     tanpura_set_param(t, DSP_P_SA_CENTS, SA[k % 6]);
     tanpura_set_param(t, TANPURA_P_FIRST, (int32_t)(k * 5 % 12));
-    tanpura_set_param(t, TANPURA_P_JAWARI, (int32_t)(k * 37 % 101));
+    tanpura_set_param(t, TANPURA_P_JAWARI, (int32_t)(1 + k * 37 % 6));
     tanpura_set_param(t, TANPURA_P_FINE + (int)(k % TANPURA_NFINE), (int32_t)((k * 13) % 101) - 50);
     retune_step++;
 }
@@ -91,7 +91,7 @@ int main(int argc, char **argv)
     static tanpura_t t;
     static const int32_t SA[] = {-1900, -1500, -1000, -300, 0, 700};
     static const char *const SAN[] = {"F2", "A2", "D3", "A3", "C4", "G4"};
-    static const int32_t JW[] = {75, 100}, FIRST[] = {SW_PA, SW_MA, SW_NI};
+    static const int32_t JW[] = {1, 6}, FIRST[] = {SW_PA, SW_MA, SW_NI};
     int quick = argc > 1 && !strcmp(argv[1], "quick");
     char buf[160];
     int a, b, c;

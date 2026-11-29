@@ -6,7 +6,8 @@ Documento di proposta: niente di questo è implementato. Il firmware dello step 
 provvisoria, diversa da questa, che serve solo ad ascoltare il tono di riferimento.
 
 Principio (CLAUDE.md §7): **si suona da una schermata sola**. Le funzioni d'uso quotidiano hanno un controllo
-fisso e nessun menu; le impostazioni che si toccano di rado stanno in una pagina a parte.
+fisso e nessun menu; le impostazioni che si toccano di rado stanno in una pagina a parte, e il jawari delle corde in
+un'altra (ENV).
 
 ## Il pannello dell'FM-1
 
@@ -32,7 +33,7 @@ fisso e nessun menu; le impostazioni che si toccano di rado stanno in una pagina
 | **MASTER** | volume generale (come oggi) |
 | **SELECT** | taal: ruoti per scegliere (nome sullo schermo) |
 | **PRESETS** | Sa fine: ±1 cent per scatto |
-| **ALGORITHM** | jawari T1: 0 / 25 / 50 / 75 / 100, uno scatto per gradino; con FX cambia il jawari T2 |
+| **ENV** | menu del jawari (vedi sotto): KNOB1–4 regolano i quattro gruppi di corde del tanpura 1; ENV di nuovo passa al tanpura 2 |
 | **OCT− / OCT+** | ottava del tono di riferimento, da tre sotto a tre sopra il Sa (mandra / madhya / tar); con un tasto tenuto, sposta di ottave la nota di quel tasto |
 | **SCL + tasto** | Sa = la nota di quel tasto (i cents fini restano) |
 | **tasto da solo** | tono di riferimento sulla nota di quel tasto (F2–G4, temperamento equabile, indipendente dal Sa) finché è premuto; OCT− / OCT+ lo spostano di ottave (vedi domanda 2) |
@@ -40,7 +41,7 @@ fisso e nessun menu; le impostazioni che si toccano di rado stanno in una pagina
 | **HOME** | torna alla schermata principale |
 | **SAVE** | salva le impostazioni (vedi domanda 4) |
 | FX + un tasto (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro insieme (vedi MANUAL.it.md); con FX + SEL, un'ottava sotto |
-| ENV, LFO, GLO, REC | non usati |
+| ALGORITHM, LFO, GLO, REC | non usati |
 
 I tasti dalla nota del Sa in su si illuminano sui swara della scala (Sa e Pa più accesi), così la tastiera
 mostra dove sono gli swara rispetto al Sa scelto.
@@ -103,3 +104,21 @@ cella della matra corrente accesa.
 | **EDIT** | 23 righe: temperamento, ciclo condiviso, prime e corde aggiuntive dei due tanpura, FINE T1/T2, altri FINE condivisi, fase T2, irregolarità, pitch variation, tono, La, Bluetooth e filtro |
 
 Luci dei tasti: dal Sa in su, Sa e Pa accesi, Re Ga Ma Dha Ni tenui. Manuale d'uso: `docs/MANUAL.md`.
+
+## Menu del jawari (ENV)
+
+Il jawari è la distanza di contatto della corda sul ponticello, con il filo di cotone. Un solo menu lo regola per
+tutti e due i tanpura, un gruppo di corde per volta.
+
+| Controllo | Funzione |
+|---|---|
+| **ENV** | apre il menu sul tanpura 1; ENV di nuovo passa al tanpura 2 |
+| **KNOB1** | NOTA (prima corda) |
+| **KNOB2** | NOTA AGGIUNTIVA (la corda extra, se attiva) |
+| **KNOB3** | SA ALTO (le due corde Sa più acute, insieme) |
+| **KNOB4** | SA BASSO (la corda kharaj) |
+| **HOME** | torna alla schermata principale |
+
+Valori da 1 a 6, cioè una distanza di contatto da 4 a 9 mm; il default è 4 (7 mm) per ogni gruppo. La schermata
+principale non mostra i valori. ALGORITHM non è più usato.
+

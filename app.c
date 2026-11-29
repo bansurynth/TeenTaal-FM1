@@ -154,8 +154,14 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "tan_filter")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_FILTER);
     else if (!strcmp(what, "tan2_filter")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_FILTER);
     else if (!strcmp(what, "tan_sa")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_SA_NOW);
-    else if (!strcmp(what, "jawari")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_JAWARI);
-    else if (!strcmp(what, "tan2_jawari")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_JAWARI);
+    else if (!strcmp(what, "jawari0")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_JAWARI + 0);
+    else if (!strcmp(what, "jawari1")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_JAWARI + 1);
+    else if (!strcmp(what, "jawari2")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_JAWARI + 2);
+    else if (!strcmp(what, "jawari3")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_JAWARI + 3);
+    else if (!strcmp(what, "tan2_jawari0")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_JAWARI + 0);
+    else if (!strcmp(what, "tan2_jawari1")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_JAWARI + 1);
+    else if (!strcmp(what, "tan2_jawari2")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_JAWARI + 2);
+    else if (!strcmp(what, "tan2_jawari3")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_JAWARI + 3);
     else if (!strcmp(what, "first")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_FIRST);
     else if (!strcmp(what, "extra")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_EXTRA);
     else if (!strcmp(what, "tan2_extra")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_EXTRA);

@@ -127,34 +127,44 @@ release SEL
 wait 200
 expect sa_cents 700
 expect tan_sa 700
-# jawari on ALGORITHM, the tanpura's volume on KNOB2
-turn ALGO 10
-turn ALGO -4
+# the jawari menu (ENV): ENV opens it on TANPURA 1; K1..K4 set the four string groups, 1..6 (default 4); each further ENV press switches to TANPURA 2
+expect jawari0 4
+expect tan2_jawari3 4
+tap ENV
+wait 100
+expect page 2
+turn K1 -3
+turn K2 2
+turn K3 10
+turn K4 -1
+wait 200
+expect jawari0 1
+expect jawari1 6
+expect jawari2 6
+expect jawari3 3
+expect tan2_jawari0 4
+# K3 +10 stops at 6
+tap ENV
+wait 100
+turn K1 1
+turn K4 -2
+wait 200
+expect tan2_jawari0 5
+expect tan2_jawari3 2
+expect jawari0 1
+tap ENV
+wait 100
+turn K1 1
+wait 200
+expect jawari0 2
+expect tan2_jawari0 5
+tap HOME
+wait 100
+expect page 0
+# the tanpura's volume on KNOB2 (page 0 only)
 turn K2 -4
 wait 200
-expect jawari 0
-expect tan2_jawari 75
 expect tan_vol 80
-turn ALGO 4
-# ALGORITHM toggles the two jawari values: counter-clockwise 75, clockwise 100
-turn ALGO -1
-wait 100
-expect jawari 75
-expect tan2_jawari 75
-turn ALGO 1
-wait 100
-expect jawari 100
-press FX
-turn ALGO -3
-release FX
-wait 100
-expect jawari 100
-expect tan2_jawari 0
-press FX
-turn ALGO 4
-release FX
-wait 100
-expect tan2_jawari 100
 # the tone: ARP, its octave up
 tap ARP
 tap OCT+
@@ -278,7 +288,10 @@ turn SELECT 2
 expect tan2_extra -1
 turn PRESET 17
 expect tan2_extra 16
-expect tan2_jawari 100
+expect tan2_jawari0 5
+expect tan2_jawari1 4
+expect tan2_jawari2 4
+expect tan2_jawari3 2
 tap HOME
 # off: PLAY; the strokes ring out
 tap PLAY
@@ -424,8 +437,14 @@ expect tan2_extra 16
 expect tan2_on 0
 expect tab_vol 90
 expect sa_cents 700
-expect jawari 100
-expect tan2_jawari 100
+expect jawari0 2
+expect jawari1 6
+expect jawari2 6
+expect jawari3 3
+expect tan2_jawari0 5
+expect tan2_jawari1 4
+expect tan2_jawari2 4
+expect tan2_jawari3 2
 expect tan_on 0
 expect taal_on 0
 expect unsaved 0
@@ -465,8 +484,14 @@ expect a4_dhz 4400
 expect first 7
 expect temperament 0
 expect register 0
-expect jawari 75
-expect tan2_jawari 75
+expect jawari0 4
+expect jawari1 4
+expect jawari2 4
+expect jawari3 4
+expect tan2_jawari0 4
+expect tan2_jawari1 4
+expect tan2_jawari2 4
+expect tan2_jawari3 4
 expect cycle 50
 expect tan2_cycle 50
 expect tan_human 50

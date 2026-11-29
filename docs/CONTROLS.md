@@ -4,7 +4,7 @@ The control mapping as implemented in `ui/ui.c`. For using the instrument, read 
 of the design (the proposal of step 1 and ElectroNick's answers) is in Italian in [CONTROLS.it.md](CONTROLS.it.md).
 
 Principle: **everything is played from one screen**. Daily functions have a fixed control and no menu; rarely used
-settings live on one separate page (EDIT).
+settings live on one separate page (EDIT), and the jawari of the strings on another one (ENV).
 
 | Control | Main page | EDIT page |
 |---|---|---|
@@ -18,12 +18,12 @@ settings live on one separate page (EDIT).
 | OCT− / OCT+ | the tone's octave, from three below to three above Sa; with a key held, shifts that key's note by octaves | — |
 | SELECT | the taal (round the list); while playing, the change waits for the end of the cycle | the row |
 | PRESETS | Sa by one cent | the row's value |
-| ALGORITHM | jawari T1: 0 / 25 / 50 / 75 / 100, one step per detent; FX + ALGORITHM controls T2 | the same |
+| ENV | jawari page: KNOB1–4 set the four string groups of tanpura 1 (values 1–6); ENV again switches to tanpura 2 | — |
 | KNOB1 | tempo (SEL: ×10) | tempo |
 | KNOB2, KNOB3, KNOB4 | tanpura, tabla, tone volume | the same |
 | EDIT / HOME | to the EDIT page / back | temperament, cycle, first string, tuning, irregularity, shared tanpura low-pass cutoff (2.0-8.5 kHz), and other settings |
 | SAVE | save settings; hold SEL+SAVE for 2 s to restore TeenTaal defaults and stop playback | save settings |
-| ENV, LFO, GLO, REC | not used | |
+| ALGORITHM, LFO, GLO, REC | not used | |
 
-Lights: SEQ, ARP, PLAY (green), EDIT when their function is on; SAVE while there are unsaved changes; keys from Sa up,
-Sa and Pa bright, Re Ga Ma Dha Ni dim, a held key bright.
+Lights: SEQ, ARP, PLAY (green), EDIT or ENV when their page is open or function is on; SAVE while there are unsaved
+changes; keys from Sa up, Sa and Pa bright, Re Ga Ma Dha Ni dim, a held key bright.

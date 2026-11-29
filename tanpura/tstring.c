@@ -71,21 +71,23 @@ void tstring_coefs(tstring_coefs_t *c, const tstring_par_t *p, float fs)
         float beta = (float)(i + 1) * b1, b2 = beta * beta;
         float k = 0.5f * p->L * (p->EI * b2 * b2 + T * b2);
         float alpha = p->s0 + p->s1 * beta + p->s3 * b2 * beta;
-        float w2 = k / m - alpha * alpha, w, R, omR, s, omO, den, b;
+        float w2 = k / m - alpha * alpha, w, R, omR, h, g, den, b;
         if (w2 <= 0.0f)
             break;
         w = fm_sqrtf(w2);
         if (w >= wmax || w * dt >= FM_PI)
             break;
-        /* eq. 33 without cancellation: 1 - 2 R cos + R^2 = (1 - R)^2 + 2 R (1 - cos), 1 - cos = 2 sin^2(w dt / 2) */
-        R = fm_expf(-alpha * dt);
-        c->theta[i] = w * dt;
+        /* eq. 33 without cancellation: den = (1 - R)^2 + 2 R (1 + cos), num = (1 - R)^2 + 2 R (1 - cos), with
+         * 1 - cos = 2 h^2 and 1 + cos = 2 g^2 for h = sin(w dt / 2), g = cos(w dt / 2) = sin((pi - w dt) / 2) */
         omR = one_minus_exp_neg(alpha * dt);
-        s = sin_rel(0.5f * w * dt);
-        omO = 2.0f * s * s;
-        den = (1.0f + R) * (1.0f + R) - 2.0f * R * omO;
-        c->a[i] = (omR * omR + 2.0f * R * omO) / den;
-        b = 2.0f * omR * (1.0f + R) / den;
+        R = 1.0f - omR;
+        c->theta[i] = w * dt;
+        h = sin_rel(0.5f * w * dt);
+        g = sin_rel(0.5f * (FM_PI - w * dt));
+        den = omR * omR + 4.0f * R * g * g;
+        c->a[i] = (omR * omR + 4.0f * R * h * h) / den;
+        b = 2.0f * omR * (2.0f - omR) / den;
+        c->b[i] = b;
         c->c2j[i] = 2.0f / (1.0f + c->a[i] + b);
         c->gb[i] = gfun(beta, p->xb, p->wb);
         c->gc[i] = gfun(beta, p->xc, p->wc);
@@ -133,12 +135,12 @@ void tstring_take(tstring_t *s, const tstring_coefs_t *c)
     for (i = 0; i < TSTRING_MAXM; i++) {
         tmode_t *m = &s->m[i];
         if (i < c->k.M) {
-            m->a = c->a[i], m->c2j = c->c2j[i], m->gb = c->gb[i], m->gc = c->gc[i];
+            m->a = c->a[i], m->c2j = c->c2j[i], m->b = c->b[i], m->gb = c->gb[i], m->gc = c->gc[i];
             m->eb = c->eb[i], m->ec = c->ec[i], m->cn = c->cn[i], m->gej = c->gej[i];
             m->pad = c->theta[i];
         } else {
             m->y = m->q = m->ub = 0.0f;
-            m->a = m->c2j = m->gb = m->gc = m->eb = m->ec = m->cn = m->gej = 0.0f;
+            m->a = m->c2j = m->b = m->gb = m->gc = m->eb = m->ec = m->cn = m->gej = 0.0f;
             m->pad = 0.0f;
         }
     }
@@ -154,23 +156,22 @@ void tstring_init(tstring_t *s, const tstring_coefs_t *c)
 
 void tstring_set_pitch(tstring_t *s, float cents)
 {
-    float ratio = fm_exp2f((cents - s->pitch_cents) * (1.0f / 1200.0f));
+    float ratio = fm_exp2f(cents * (1.0f / 1200.0f));
     float thbb = 0.0f, thbc = 0.0f, thcc = 0.0f, gbe = 0.0f, gce = 0.0f, th;
     int i;
     if (fm_fabsf(cents - s->pitch_cents) < 0.001f)
         return;
     for (i = 0; i < s->c.M; i++) {
         tmode_t *m = &s->m[i];
-        float b = 2.0f / m->c2j - 1.0f - m->a;
         float theta = fm_clampf(m->pad * ratio, 1e-6f, FM_PI - 1e-6f);
-        float c = fm_cosf(theta), disc = 4.0f - b * b * (1.0f - c * c);
-        float R = (-b * c + fm_sqrtf(disc > 0.0f ? disc : 0.0f)) / (b + 2.0f);
-        float R2 = R * R, x = 1.0f - c, num = 1.0f - 2.0f * R + R2 + 2.0f * R * x;
-        float den = 1.0f + 2.0f * R + R2 - 2.0f * R * x;
-        float a = num / den, bn = 2.0f * (1.0f - R2) / den;
-        float c2j = 2.0f / (1.0f + a + bn), scale = c2j / m->c2j;
+        float h = sin_rel(0.5f * theta), g = sin_rel(0.5f * (FM_PI - theta));
+        float bh = m->b * h * g, q = bh * bh, sq = q < 1.0f ? fm_sqrtf(1.0f - q) : 0.0f;
+        float t = q < 1.0f ? 2.0f * q / (1.0f + sq) : 2.0f;
+        float omR = (2.0f * m->b * g * g + t) / (m->b + 2.0f), R = 1.0f - omR;
+        float omR2 = omR * omR, den = omR2 + 4.0f * R * g * g;
+        float a = (omR2 + 4.0f * R * h * h) / den;
+        float c2j = 2.0f / (1.0f + a + m->b), scale = c2j / m->c2j;
         m->a = a, m->c2j = c2j, m->eb *= scale, m->ec *= scale, m->gej *= scale;
-        m->pad = theta;
         thbb += m->gb * m->eb;
         thbc += m->gb * m->ec;
         thcc += m->gc * m->ec;

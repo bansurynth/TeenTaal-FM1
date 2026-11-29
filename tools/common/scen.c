@@ -95,8 +95,10 @@ int scen_parse(const char *s, scen_ev_t *ev)
             return 0;
     }
     else if (!strcmp(name, "tan.on"))    ev->target = ENG_TANPURA, ev->id = TANPURA_P_ON;
-    else if (!strcmp(name, "tan.jawari")) ev->target = ENG_TANPURA, ev->id = TANPURA_P_JAWARI;
-    else if (!strcmp(name, "tan2.jawari")) ev->target = ENG_TANPURA2, ev->id = TANPURA_P_JAWARI;
+    else if (!strncmp(name, "tan.jawari", 10) && name[10] >= '0' && name[10] <= '3' && !name[11])
+        ev->target = ENG_TANPURA, ev->id = TANPURA_P_JAWARI + (name[10] - '0');
+    else if (!strncmp(name, "tan2.jawari", 11) && name[11] >= '0' && name[11] <= '3' && !name[12])
+        ev->target = ENG_TANPURA2, ev->id = TANPURA_P_JAWARI + (name[11] - '0');
     else if (!strcmp(name, "tan.cycle")) ev->target = ENG_TANPURA, ev->id = TANPURA_P_CYCLE;
     else if (!strcmp(name, "tan.human")) ev->target = ENG_TANPURA, ev->id = TANPURA_P_HUMAN;
     else if (!strcmp(name, "tan.pitchvar")) ev->target = ENG_TANPURA, ev->id = TANPURA_P_PITCHVAR;

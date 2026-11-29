@@ -18,17 +18,17 @@ FS = 24e6 / 544
 Q, M, E = "6000,8000,8000,3000", "4000,5000,5000,2000", "3000,4000,4000,1500"
 SA = {"F#2": -1800, "A2": -1500, "D3": -1000, "A3": -300}
 SW = {"Pa": 7, "Ma": 5, "Ni": 11}
-FILES = [  # name, setting, Sa, jawari, first
-    ("01_Q_quality_saA2_Pa_jawari50", Q, "A2", 50, "Pa"),
-    ("02_M_middle_saA2_Pa_jawari50", M, "A2", 50, "Pa"),
-    ("03_E_economy_saA2_Pa_jawari50", E, "A2", 50, "Pa"),
-    ("04_Q_saA2_Ma", Q, "A2", 50, "Ma"),
-    ("05_Q_saA2_Ni", Q, "A2", 50, "Ni"),
-    ("06_Q_saF#2_Pa", Q, "F#2", 50, "Pa"),
-    ("07_Q_saD3_Pa", Q, "D3", 50, "Pa"),
-    ("08_Q_saA3_Pa", Q, "A3", 50, "Pa"),
-    ("09_Q_saA2_jawari_light_0", Q, "A2", 0, "Pa"),
-    ("10_Q_saA2_jawari_strong_100", Q, "A2", 100, "Pa"),
+FILES = [  # name, setting, Sa, jawari value (1..6), first
+    ("01_Q_quality_saA2_Pa_jawari3", Q, "A2", 3, "Pa"),
+    ("02_M_middle_saA2_Pa_jawari3", M, "A2", 3, "Pa"),
+    ("03_E_economy_saA2_Pa_jawari3", E, "A2", 3, "Pa"),
+    ("04_Q_saA2_Ma", Q, "A2", 3, "Ma"),
+    ("05_Q_saA2_Ni", Q, "A2", 3, "Ni"),
+    ("06_Q_saF#2_Pa", Q, "F#2", 3, "Pa"),
+    ("07_Q_saD3_Pa", Q, "D3", 3, "Pa"),
+    ("08_Q_saA3_Pa", Q, "A3", 3, "Pa"),
+    ("09_Q_saA2_jawari_light_1", Q, "A2", 1, "Pa"),
+    ("10_Q_saA2_jawari_strong_5", Q, "A2", 5, "Pa"),
 ]
 
 def load(p):

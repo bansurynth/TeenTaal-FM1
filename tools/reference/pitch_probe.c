@@ -50,7 +50,7 @@ int main(int argc, char **argv)
         !parse_int(argv[5], &selection) || !parse_int(argv[6], &fine) || !parse_int(argv[7], &a4) ||
         (strcmp(argv[8], "auto") && !parse_real(argv[8], &correction)) || !parse_real(argv[9], &seconds) ||
         !parse_real(argv[10], &offset) || sa < TUNING_SA_MIN || sa > TUNING_SA_MAX || reg < 0 || reg > 1 ||
-        jawari < 0 || jawari > 100 || fine < -50 || fine > 50 || a4 < TUNING_A4_DHZ_MIN ||
+        jawari < TANPURA_JAWARI_MIN || jawari > TANPURA_JAWARI_MAX || fine < -50 || fine > 50 || a4 < TUNING_A4_DHZ_MIN ||
         a4 > TUNING_A4_DHZ_MAX || seconds <= 0.0 || seconds > 60.0 || fabs(offset) > 300.0 ||
         fabs(correction) > 300.0) {
         fprintf(stderr, "pitch_probe: invalid argument or out-of-range value\n");
@@ -61,7 +61,8 @@ int main(int argc, char **argv)
     tanpura_set_param(&t, DSP_P_A4_DHZ, a4);
     tanpura_set_param(&t, DSP_P_SA_CENTS, sa);
     tanpura_set_param(&t, TANPURA_P_REGISTER, reg);
-    tanpura_set_param(&t, TANPURA_P_JAWARI, jawari);
+    for (i = 0; i < TANPURA_NGRP; i++)
+        tanpura_set_param(&t, TANPURA_P_JAWARI + i, jawari);
     tanpura_set_param(&t, TANPURA_P_HUMAN, 0);
     note = tanpura_get_param(&t, TANPURA_P_SA_NOW);
     if (!strcmp(argv[4], "first")) {

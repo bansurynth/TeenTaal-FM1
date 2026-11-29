@@ -5,7 +5,7 @@ development; 16-bit mono, 44.1 kHz. Not recorded from a real FM-1.
 
 | File | What |
 |---|---|
-| `01_tanpura_Pa_SaA2_jawari50.wav` | the tanpura: first string Pa, Sa A2, jawari 50 (step 2b, the version in the firmware) |
+| `01_tanpura_Pa_SaA2_jawari50.wav` | the tanpura: first string Pa, Sa A2, jawari 50 on the old 0–100 scale (now value 3, 6 mm). Rendered before the current loudness and silence fixes: not the current firmware |
 | `02_teentaal_160_with_tanpura.wav` | tanpura, then Teentaal at 160 matras a minute |
 | `03_ektaal_120.wav` | Ektaal at 120 |
 | `04_jhaptaal_140.wav` | Jhaptaal at 140 |

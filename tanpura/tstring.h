@@ -40,6 +40,7 @@ typedef struct {
     float a[TSTRING_MAXM];           /* a*_i (eq. 33) */
     float theta[TSTRING_MAXM];       /* modal discrete-time angle */
     float c2j[TSTRING_MAXM];         /* 2 / J_i */
+    float b[TSTRING_MAXM];           /* 2 (1 - R^2) / den: the invariant that set_pitch keeps while it retunes */
     float gej[TSTRING_MAXM];         /* xi g_e,i / J_i */
     float gb[TSTRING_MAXM], gc[TSTRING_MAXM];
     float eb[TSTRING_MAXM], ec[TSTRING_MAXM];   /* xi g / J (eq. 41) */
@@ -50,7 +51,7 @@ typedef struct {
  * (with separate arrays the pi32v2 compiler runs out of registers for their bases and rebuilds them every mode) */
 typedef struct {
     float y, q, ub;                  /* state: displacement, scaled momentum, u-bar of the next step (no pluck) */
-    float a, c2j, gb, gc, eb, ec, cn, gej, pad;
+    float a, c2j, b, gb, gc, eb, ec, cn, gej, pad;   /* pad: tuned theta, scaled by the absolute cents (no drift across retunes) */
 } tmode_t;
 
 typedef struct {

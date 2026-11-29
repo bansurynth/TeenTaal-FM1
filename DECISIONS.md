@@ -4,6 +4,33 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — JAWARI PER GRUPPO DI CORDE NEL MENU ENV, SCALA 1–6 (4–9 mm)
+- Menu ENV: ENV apre la pagina JAWARI su T1, ENV di nuovo passa a T2, HOME torna alla pagina principale. KNOB1 FIRST NOTE (corda 0), KNOB2 EXTRA NOTE (corda 4), KNOB3 SA HIGH (2 STRINGS, corde 1–2), KNOB4 SA LOW (corda 3). La schermata principale non mostra più J, e ALGORITHM non controlla più il jawari.
+- Scala: valore v = distanza di contatto (3 + v) mm, quindi 1…6 = 4…9 mm, con xc limitato a 9,1 mm. Sostituisce 0/25/50/75/100 (4–8 mm) della voce 2026-11-26. Impostazioni salvate: 0→1, 25→2, 50→3, 75→4, 100→5, con la stessa distanza fisica. Default 4 (7 mm).
+- Il 10 mm della richiesta iniziale è diventato 9 mm (ElectroNick: "fai 6 = 9 mm, ten_mm = limita xc a 9,1"). Il 100 vecchio va a 5 (8 mm), default applicato: l'alternativa 6 (9 mm) resta da confermare.
+- Compensazione di pitch: due colonne calibrate (valore 1 = 4 mm, valore 6 = 9 mm), interpolate linearmente per 2–5. Motivo: una terza colonna costa circa 5 KB di flash sul margine di 150 KB dello slot.
+- Errore misurato al valore 4 (7 mm): mediana 0,45 cent, p90 1,2, p99 2,0, massimo 4,8, con 94 % dei casi positivi. Il target di 0,25 cent NON è raggiunto. Scartati: terza colonna a 7 mm (più accurata, costa flash) e peso fisso 0,70 (stima mediana 0,17 cent, ma non ri-misurata).
+- Limite di calibrazione 0,6 cent (prima 0,31). Il floor deriva dalla finestra fissa ±80 cent in `render_pitch` e da un salto di circa 1,3 cent vicino a 52 cent, già presente in HEAD con 75/100. Causa radice non indagata. Punto peggiore +0,56 cent.
+
+### 2026-11-29 — SILENZIO DELLA CORDA A CORREZIONE ~30 CENT: COEFFICIENTI STABILI (tstring.c)
+- Causa: con θ ≈ π il termine 1+cos θ cancella in float (`fm_cosf` ha errore assoluto ~1e-6). Il denominatore va a 0, il coefficiente diventa inf, il NaN si propaga e l'uscita lo converte in 0, cioè silenzio. Esempio: Sa con correzione 29,90 cent, modo 54 della corda 0, blocco 0.
+- Fix: den = omR² + 4Rg², con h = sin(θ/2) e g = cos(θ/2). Il retune risolve (b+2)R² + 2bcR + (b−2) = 0 con un fallback limitato.
+- Verifica: 0 coefficienti non finiti (HEAD: 2 con valori accordati, 11 con retune). Errore del percorso random-walk 0,0 contro 8,4·10⁻³ di HEAD.
+- Effetto collaterale: i coefficienti a passo normale cambiano solo per modi ≥ ~10,9 kHz, vicino al Nyquist della corda (~11 kHz). Caso peggiore −19 % sul coefficiente di un modo a 11 026 Hz per f1 = 261,6 Hz, dove HEAD era nella zona di cancellazione. Cambiano tutti i 19 hash golden del tanpura. L'effetto all'ascolto non è stato giudicato.
+- Scartato: aritmetica double (vietata da CLAUDE.md).
+
+### 2026-11-29 — LIVELLO PER SA E PER GRUPPO: ASSE SA EFFETTIVO E RI-ANCORAGGIO A −23,5 dBFS
+- `LEVEL_SA` usa il Sa effettivo (nominale + offset di registro), come `level_targets` e `pitch_compensation`. Il vecchio `level_grid.py` etichettava le colonne con il Sa nominale, quindi le tabelle erano associate al Sa sbagliato.
+- `GROUP_DB` applicato per gruppo. `LEVEL_DB` ri-ancorato a −23,5 dBFS RMS al valore 4: da {3,7; 1,8; 2,1; 2,4; 3,7; 4,6} a {6,4; 4,9; 4,9; 4,0; 5,5; 11,7}.
+- Verifica tutti-gruppi, registro spento: ogni Sa effettivo entro ±0,1 dB da −23,5. Picchi −3,0…−8,1 dBFS, nessun clipping.
+- Residui aperti: (a) registro acceso, Sa nominale 700 (effettivo −500): spread 2,85 dB, causato da `high_sa` in `tanpura_string_par`, che usa il Sa nominale come nella decisione 2026-11-17 (commit 00e21c8). Con il Sa effettivo lo spread scende a 0,25 dB, ma cambia il DSP con registro acceso: decide ElectroNick. (b) Nominale −600 (effettivo −1800): valore 6 circa +1,85 dB, causa non verificata, probabilmente l'interpolazione fra i punti −1900 e −1500.
+
+### 2026-11-29 — STRUMENTI E TEST ALLA SCALA 1–6
+- `pitch_grid.py`: `JAWARI` = 1…6. La chiave `tan.jawari` senza indice non esiste (`scen.c` accetta solo `tan.jawari0..3`), quindi era un bug: ora imposta le quattro corde. Anteprima in mm: (3 + v).
+- `verify_pitch.py`: valori (1, 6), cioè le due colonne calibrate.
+- `deliver2b.py`: 50→3, 0→1, 100→5, nomi file aggiornati. Non eseguibile su macOS perché `tanpura_var.c` include `linux/perf_event.h`.
+- `tanpura_stress.c`: jawari {1, 6}. Il retune ora scorre 1–6. Il vecchio `k·37 % 101` veniva limitato a 6 e copriva solo gli estremi.
+
 ### 2026-11-26 — TANPURA PITCH VAR: variazione di pitch per pizzico, separata da IRREG.
 - Nuovo parametro `TANPURA_P_PITCHVAR` 0–100, comune a T1/T2 ma con sequenze casuali indipendenti. Default 10%:
   deviazione massima circa ±1 cent; 100%: circa ±10 cent.

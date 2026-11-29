@@ -14,7 +14,8 @@
  *   TANPURA_P_ON        0 / 1      1 starts the cycle; 0 stops plucking and fades out in 0.3 s
  *   TANPURA_P_MUTE      0 / 1      1: the output fades out in 20 ms, the strings keep plucking (the cycle stays in phase)
  *   TANPURA_P_FIRST     0..17      the first string's swara (SW_PA default; 12..17: the upper Sa .. Ma shuddha)
- * TANPURA_P_JAWARI  0..100 in steps of 25; 0/25/50/75/100 = 4/5/6/7/8 mm (default 75)
+ *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (default 4 = 7 mm); the groups
+ *                      are the first string, the extra, the two Sa strings together, and the kharaj
  *   TANPURA_P_CYCLE     25..600    the cycle in tenths of a second (default 50: 5 s; 600: 60 s)
  *   TANPURA_P_PHASE     0..100     the plucks' offset in % of the cycle (default 0; moves a running cycle too)
  *   TANPURA_P_EXTRA     -1..17     optional extra string: -1 off, otherwise SW_SA..SW_NI and upper Sa..Ma (default off)
@@ -42,9 +43,11 @@
 #define TANPURA_FIRST_MAX 17                     /* the first string: SW_SA..SW_NI, then the upper Sa .. Ma shuddha */
 #define TANPURA_OS 2                             /* the strings run at DSP_FS / TANPURA_OS */
 #define TANPURA_FS (DSP_FS / (float)TANPURA_OS)
-#define TANPURA_JAWARI_MIN 0
-#define TANPURA_JAWARI_LO 75                     /* 25 / 50 are extrapolated from the calibrated 75/100 tables */
-#define TANPURA_JAWARI_HI 100
+#define TANPURA_NGRP 4                           /* jawari groups (TANPURA_G_*) */
+#define TANPURA_JAWARI_MIN 1                     /* the contact distance is 3 mm + the value: 4 .. 9 mm */
+#define TANPURA_JAWARI_DEF 4                     /* 7 mm, as the old default (75) */
+#define TANPURA_JAWARI_MAX 6
+enum { TANPURA_G_FIRST, TANPURA_G_EXTRA, TANPURA_G_SA, TANPURA_G_KHARAJ };   /* nota, nota aggiuntiva, SA alto (strings 1, 2), SA basso (string 3) */
 #define REG_LOWEST_CENTS (-1800)                 /* the register applies while its Sa (an octave under) stays at or above this */
 #ifndef TANPURA_MAXM                             /* experiment override; the default cap is set in tanpura_default_config */
 #define TANPURA_MAXM 80
@@ -56,8 +59,8 @@
 enum {
     TANPURA_P_ON = DSP_P_MODULE,
     TANPURA_P_FIRST,
-    TANPURA_P_JAWARI,
-    TANPURA_P_CYCLE,
+    TANPURA_P_JAWARI,                            /* + group 0..3 (TANPURA_G_*) */
+    TANPURA_P_CYCLE = TANPURA_P_JAWARI + TANPURA_NGRP,
     TANPURA_P_HUMAN,
     TANPURA_P_PITCHVAR,
     TANPURA_P_FINE,                              /* + string 0..4 */
@@ -101,7 +104,8 @@ typedef struct {
 typedef struct {
     tanpura_config_t cfg;
     tuning_t tuning;
-    int32_t on, mute, first, extra, jawari, cycle, human, pitchvar, reg, phase, phase_done, filter_hz;
+    int32_t on, mute, first, extra, cycle, human, pitchvar, reg, phase, phase_done, filter_hz;
+    int32_t jawari[TANPURA_NGRP];
     int32_t fine[TANPURA_NFINE], vol[TANPURA_NSTR];
     volatile int32_t start_req, extra_silence_req; /* main-loop changes taken between render blocks */
     tstring_t str[TANPURA_NSTR];
@@ -115,10 +119,12 @@ typedef struct {
     float gain;                                  /* output fade (on/off, large retunes) */
     float f1_now[TANPURA_NSTR];                  /* each string's pitch as last staged */
     volatile int32_t restart;                    /* a retune beyond a semitone: fade, silence, start the cycle again */
-    float comp, comp_target;                     /* loudness compensation for Sa and jawari (now, wanted) */
+    float comp, comp_target;                     /* loudness compensation for Sa, on the whole output (now, wanted) */
+    float group_gain[TANPURA_NGRP], group_target[TANPURA_NGRP];   /* per jawari group, on its strings before the body (now, wanted) */
     int32_t active;                              /* the strings are being computed */
     float bw1[32], bw2[32], xd1, xn1;            /* body filter state (BODY_NSEC <= 32) */
     float fd[DSP_BLOCK / TANPURA_OS], fn[DSP_BLOCK / TANPURA_OS];
+    float sd[DSP_BLOCK / TANPURA_OS], sn[DSP_BLOCK / TANPURA_OS];   /* one source's forces, before its group's gain */
     float up[DSP_BLOCK / TANPURA_OS + 64];       /* the upsampler's input: its history, then this block's */
     float lp[2][2], lp_coef[2][5], lp_stage[2][5];
     volatile int32_t lp_stage_ready;

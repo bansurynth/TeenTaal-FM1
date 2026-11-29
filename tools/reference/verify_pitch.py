@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check tanpura pitches between the calibration grid points (Sa interpolated), with the two jawari values (75, 100).
+"""Check tanpura pitches between the calibration grid points (Sa interpolated), with the two calibrated jawari values (1 and 6).
 
 Run after building the probe: python3 tools/reference/verify_pitch.py --all-notes --jobs 4
 Reports all cases beyond the limit (0.25 cents, 0.5 for FX previews) and fails if any exceeds it.
@@ -13,7 +13,7 @@ from calibrate_pitch import render_pitch
 
 LIMIT_CENTS = 0.25
 PREVIEW_LIMIT_CENTS = 0.5  # FX plucks: the 6 s centroid mixes transients, see DECISIONS.md
-JAWARI_VALUES = (75, 100)
+JAWARI_VALUES = (1, 6)
 
 
 def limit(kind):
