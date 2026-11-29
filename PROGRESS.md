@@ -1,5 +1,55 @@
 # PROGRESS
 
+## Stato: SELECT al semitono, default tono 15 e T2 75 (2026-11-29)
+
+### Richieste
+- SEL + SELECT: passo fine di 1 cent, confermato da ElectroNick ("il cambio fine SEL + select va bene").
+- Senza SEL, SELECT va al semitono successivo, su o giù, e i cents fini spariscono.
+- Default: volume del tono 15, T2 75.
+- Build e commit sul main.
+
+### Modifiche
+- `ui/ui.c`: `ui_sa_semitones` (SELECT senza SEL); default `vol_tanpura2 = 75`, `vol_tone = 15`.
+- `reftone/reftone.c`: default del volume del tono 15 (era 70).
+- `tools/test/fw_basic.txt`: sezione Sa con 4 casi di snap da un valore con cents (da -407 su a -400; da -403 giù a -500); default `tan2_vol 75`, `volume 15`.
+- Docs e aiuto dell'emulatore: `docs/CONTROLS.md`, `docs/CONTROLS.it.md` (sezione «Knob della schermata principale (aggiornamento)»), `docs/MANUAL.md`, `docs/MANUAL.it.md`, `platform/fm1-base/web/emu/index.html` (pubblicato su Pages). Le tabelle storiche di `CONTROLS.it.md` restano invariate.
+- `DECISIONS.md`: voci 2026-11-29 «SELECT senza SEL: il Sa va al semitono» e «DEFAULT: tono 15, T2 75».
+
+### Test
+- `sh tools/fw.sh --host`: exit 0, 280 ok, 0 falliti (276 prima dei 4 casi nuovi).
+- Regressione `tools/test/run_tests.sh`: passata dopo il cambio dei default; lo snap di SELECT è solo UI, nessun DSP toccato dopo.
+- Build target `sh tools/fw.sh`: exit 0. Pacchetto `build/teentaal.fwsc` 614.938 B, identità FM-1_7700, build ID F9AA6AF6. App 445.924 B; RAM .data+.bss 67.920 B di 98.304; pool 211.916 B di 344.064. Tutti i check ok.
+
+### Device
+- Firmware non ancora caricato: il device ha la build precedente (vedi la sezione sotto). Il build ID nuovo fa scartare le impostazioni salvate al primo avvio.
+
+## Stato: SELECT = Sa, PRESETS = taal (2026-11-29)
+
+### Richieste
+- PRESETS muove il Sa di un semitono per scatto, SEL + PRESETS di un cent (passo fine).
+- Poi SELECT e PRESETS invertiti: SELECT muove il Sa (SEL + SELECT fine), PRESETS cambia il taal.
+- Aggiornare le descrizioni, anche quella dell'emulatore su GitHub Pages.
+- Dopo il lavoro: build e caricamento dell'immagine sul device (richiesta esplicita).
+
+### Modifiche
+- `ui/ui.c`: pagina principale, SELECT = Sa di un semitono (SEL: 1 cent), PRESETS = taal in tondo sulla lista. Intestazione aggiornata. La pagina EDIT non cambia (ElectroNick: "keep").
+- `tools/test/fw_basic.txt`: sezione Sa su SELECT; cambio del taal mentre il tabla suona su PRESET.
+- Docs: `docs/CONTROLS.md`, `docs/MANUAL.md`, `docs/MANUAL.it.md`, `README.md`, `docs/CONTROLS.it.md` (sezione «Knob della schermata principale (aggiornamento)»), aiuto in `platform/fm1-base/web/emu/index.html` (pubblicato su Pages). Le tabelle storiche di `CONTROLS.it.md` restano invariate.
+- `DECISIONS.md`: voce 2026-11-29 «SELECT = SA, PRESETS = TAAL».
+
+### Test
+- `sh tools/fw.sh --host` (dopo il cambio, prima del build target): exit 0, 276 ok, 0 falliti.
+- Build target `sh tools/fw.sh`: exit 0. Pacchetto `build/teentaal.fwsc` 614.938 B, identità FM-1_7700, build ID C1C9B258 (prima 1CD27076). App 445.856 B; RAM .data+.bss 67.920 B di 98.304; pool 211.916 B di 344.064. Tutti i check ok.
+
+### Device
+- Flash app-only: `"$HOME/.venvs/teentaal/bin/python" platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --no-resources --yes`, exit 0, "done: the FM-1 runs FM-1_7700".
+- Il build ID cambia, quindi le impostazioni salvate tornano ai default al primo avvio (il Sa di default è A3).
+- Da verificare sul device: SELECT muove il Sa a scatti di semitono, SEL + SELECT di un cent; PRESETS cambia il taal, e con il tabla in corso il nuovo taal parte alla fine del ciclo.
+
+### Domande aperte
+- Passo fine di 1 cent per SEL + SELECT: da confermare con ElectroNick.
+- Nessun commit: le modifiche sono nel working tree.
+
 ## Stato: volume dei knob e scritta TABLA bianca (2026-11-29)
 
 ### Richieste

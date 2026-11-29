@@ -18,8 +18,8 @@ silent; the saved settings come back as you left them.
  X       2       0       3               <- the cycle: a cell for each matra, grouped by vibhag
  # . . . . . . . # . . . . . . .
  TANPURA ON    PA V100                   <- tanpura 1: first string, volume
- TANPURA 2 ON  NI V100                   <- tanpura 2: first string, volume
- TONE    OFF   SA V70                    <- the tone's swara, octave, volume (the note's name while a key is held)
+ TANPURA 2 ON  NI V75                    <- tanpura 2: first string, volume
+ TONE    OFF   SA V15                    <- the tone's swara, octave, volume (the note's name while a key is held)
  CPU ...
 ```
 
@@ -34,8 +34,8 @@ silent; the saved settings come back as you left them.
 | **SEL + a key** | Sa becomes that key's note (the cents are kept) |
 | **FX + a key** (any of the 27 keys, F2 to G4) | with both tanpuras off, pluck a string at the key's own note, up to four at once, without changing Sa; its octave is the tone's (OCT− / OCT+), at most one octave down |
 | **SEL + OCT− / OCT+** | Sa an octave down / up |
-| **PRESETS** | Sa up or down by one cent per click |
-| **SELECT** | the taal; while the tabla play, the new taal starts **at the end of the cycle** |
+| **PRESETS** | the taal; while the tabla plays, the new taal starts **at the end of the cycle** |
+| **SELECT** | Sa to the next semitone up or down per click (the cents are dropped); **SEL + SELECT**: by a cent |
 | **ALGORITHM** | tempo, 1 matra a minute per click (**SEL + ALGORITHM**: 10) |
 | **KNOB1** | volume of tabla |
 | **KNOB2 / KNOB3** | volume of tanpura 1 / tanpura 2 |

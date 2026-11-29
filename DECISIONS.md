@@ -4,6 +4,26 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — SELECT SENZA SEL: IL SA VA AL SEMITONO (richiesta di ElectroNick)
+- Richiesta: "il cambio fine SEL + select va bene, ma fai in modo che quando non si usa il SEL ma solo il select i valori fini spariscano (si va a finire al semitono più alto o più basso a seconda della direzione del select)".
+- Scelta: in `ui_frame` (`ui/ui.c`, ~966–970) SELECT senza SEL chiama `ui_sa_semitones`. Ogni scatto porta il Sa al semitono successivo: salendo `100*floor(sa/100)+100`, scendendo `100*ceil(sa/100)-100`. Il calcolo in interi gestisce i valori negativi con un aggiustamento di segno. SEL + SELECT resta a 1 cent. Il clamp `ui_sa_clamp` (-1900..700) non rompe la griglia dei semitoni.
+- Motivo: SEL + SELECT serve ad accordare in cents; senza SEL il Sa torna sulla griglia dei semitoni, dove sta l'accordatura equabile del tanpura.
+- Scartato: arrotondare al semitono più vicino (`ui_sa_semi`). Da -350 uno scatto in giù salirebbe a -300, cioè nella direzione sbagliata.
+
+### 2026-11-29 — DEFAULT: TONO 15, T2 75 (richiesta di ElectroNick)
+- Richiesta: "il valore di default del tono mettilo a 15, quello di T2 a 75".
+- Scelta: in `ui_settings_defaults` (`ui/ui.c`, ~161) `vol_tanpura2 = 75` e `vol_tone = 15`. Il default del modulo in `reftone/reftone.c:31` passa da 70 a 15, così il tono parte da 15 anche prima che la UI applichi le impostazioni. Il default del tanpura 1 resta 100.
+- Effetto: il build ID cambia, quindi le impostazioni salvate vengono scartate al primo avvio, come per ogni build.
+- Scartato: cambiare il default del mixer (`mixer/mixer.c:15`, 100): la UI lo sovrascrive all'avvio, quindi non avrebbe effetto.
+
+### 2026-11-29 — SELECT = SA, PRESETS = TAAL (richiesta di ElectroNick)
+- Richiesta: prima "cambia il modo in cui si seleziona la nota del tampura. Con il knob preset ci si sposta di un semitono alla volta, mentre premendo SEL + knob preset ci si sposta in maniera fine"; poi "inverti i knob select e preset, in modo che select cambi la nota (SEL + select nota fine) mentre presets deve cambiare il tal". Stesso messaggio: "aggiorna anche le descrizioni, anche quelle che finiranno sull'emulatore online su github pages".
+- Scelta: in `ui_frame` (`ui/ui.c`, ~953–957) SELECT sposta il Sa di un semitono per scatto, con i cents che restano; SEL + SELECT lo sposta di 1 cent. PRESETS cambia il taal, in tondo sulla lista (`taal_count()`). La pagina EDIT resta com'è: SELECT sceglie la riga, PRESETS cambia il valore (ElectroNick: "keep").
+- Passo fine: 1 cent, lo stesso passo fine di SEL + tasto (`ui_sa_key`). Confermato da ElectroNick ("il cambio fine SEL + select va bene").
+- Descrizioni: `docs/CONTROLS.md`, `docs/MANUAL.md`, `docs/MANUAL.it.md`, `README.md` e l'aiuto di `platform/fm1-base/web/emu/index.html`, che la pagina GitHub Pages pubblica tramite `.github/workflows/emulator.yml`. In `docs/CONTROLS.it.md` la proposta dello step 1 e la tabella dello step 7 restano come storia; la sezione «Knob della schermata principale (aggiornamento)» ha le righe di SELECT e PRESETS.
+- Motivo: il Sa cambia spesso durante la pratica, e SELECT è il knob che lo muove direttamente. ElectroNick ha chiesto che SELECT regoli la nota e PRESETS il taal.
+- Scartato: lasciare il taal su SELECT e il Sa su PRESETS (versione precedente, sostituita dalla richiesta); cambiare anche la pagina EDIT (ElectroNick ha scelto di tenerla com'è).
+
 ### 2026-11-29 — KNOB DEL VOLUME: KNOB1 TABLA, KNOB2 T1, KNOB3 T2, KNOB4 TONO (richiesta di ElectroNick)
 - Richiesta: "ok, una ultima cosa prima di committare, il volume setting cambialo così: knob1 tabla, knob 2-3 T1 e T2, knob4 tono". Stesso messaggio: la scritta "TABLA Vxx" bianca, non grigia.
 - Scelta: in `ui_frame` (`ui/ui.c`, ~965–975) KNOB1 regola `MIX_TABLA`, KNOB2 `MIX_TANPURA` (T1), KNOB3 `MIX_TANPURA2` (T2), KNOB4 `REFTONE_P_VOLUME`. ALGORITHM resta sui BPM. Passi di 5 e clamp 0..100 come prima (per il tono il clamp è in `reftone/reftone.c:47`).

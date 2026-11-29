@@ -129,6 +129,8 @@ resta come storia della proposta.
 
 | Controllo | Funzione |
 |---|---|
+| **SELECT** | Sa al semitono successivo, su o giù, per scatto (i cents fini si perdono); **SEL + SELECT**: di un cent |
+| **PRESETS** | taal, in tondo sulla lista; mentre suona, il nuovo taal parte alla fine del ciclo |
 | **ALGORITHM** | tempo, 1 matra al minuto per scatto; **SEL + ALGORITHM** 10 per scatto |
 | **KNOB1** | volume dei tabla |
 | **KNOB2** | volume del tanpura 1 |

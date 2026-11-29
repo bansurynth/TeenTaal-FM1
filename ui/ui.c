@@ -6,7 +6,7 @@
  *   PLAY       tabla (the taal) on / off          SELECT     the row
  *   SEQ        both, T1, T2, off                  PRESETS    its value
  *   ARP        reference tone on / off            HOME       back to the main page
- *   SELECT     the taal (while playing: from the  rows: temperament (EQUAL, JUST 5, JUST PYTH), pluck cycle (both tanpuras), first string, extra string, the cents
+ *   PRESETS    the taal (while playing: from the  rows: temperament (EQUAL, JUST 5, JUST PYTH), pluck cycle (both tanpuras), first string, extra string, the cents
  *              end of the cycle; ElectroNick, step 6)        of each string (FINE), the same for the 2ND tanpura,
  *                                                            tanpura and tabla irregularity, tone swara, A reference,
  *                                                            bluetooth, tanpura filter
@@ -15,7 +15,7 @@
  *   SEL + key  Sa = that key's note (cents kept)
  *   FX + key   with both tanpuras off, pluck the key's note, F2..G4 (up to 4 at once), in the tone's octave
  *   SEL + OCT-/+  Sa an octave down / up
- *   PRESETS    Sa by a cent
+ *   SELECT     Sa to the next semitone up / down (the cents dropped); SEL + SELECT: by a cent
  *   ENV        the JAWARI menu: KNOB1..4 the jawari of the four string groups of T1 (1 .. 6); ENV again: T2;
  *              HOME or EDIT leaves it
  *   KNOB1      tabla volume, KNOB2 tanpura 1 volume, KNOB3 tanpura 2 volume, KNOB4 tone volume
@@ -158,7 +158,7 @@ static void ui_settings_defaults(ui_settings_t *p)
     p->tan2 = (int16_t)(0x8000u | ((uint32_t)ENGINE_TAN2_FIRST << 7) | ENGINE_TAN2_PHASE);
     p->taal = 0, p->mpm = 120;
     p->tone_swara = SW_SA, p->tone_oct = 0;
-    p->vol_tanpura = p->vol_tanpura2 = 100, p->vol_tabla = 100, p->vol_tone = 70;
+    p->vol_tanpura = 100, p->vol_tanpura2 = 75, p->vol_tabla = 100, p->vol_tone = 15;
     p->extra = p->extra2 = -1;
     p->temperament = TUNING_TEMPERAMENT_EQUAL;
     p->tan_filter_hz = TANPURA_FILTER_MAX_HZ;
@@ -734,6 +734,17 @@ static int32_t ui_sa_semi(void)
     return (sa >= 0 ? sa + 50 : sa - 49) / 100;
 }
 
+/* a turn of SELECT alone: each detent moves Sa to the next semitone up or down (the cents above it are dropped) */
+static void ui_sa_semitones(int32_t d)
+{
+    int32_t i, dir = d > 0 ? 1 : -1, n = d > 0 ? d : -d;
+    for (i = 0; i < n; i++) {
+        int32_t sa = ui_get(ENG_ALL, DSP_P_SA_CENTS);
+        ui_set(ENG_ALL, DSP_P_SA_CENTS, ui_sa_clamp(dir > 0 ? 100 * ((sa >= 0 ? sa : sa - 99) / 100) + 100
+                                                             : 100 * ((sa <= 0 ? sa : sa + 99) / 100) - 100));
+    }
+}
+
 /* a key alone: the tone on that key's note while it is held (the octave is the one set with OCT); then the tone as it was */
 static void ui_key_tone(int k)
 {
@@ -951,10 +962,14 @@ static void ui_frame(void)
         if (dpre)
             ui_edit_step(ui_row, dpre);
     } else if (ui_page == 0) {
-        if (dsel)                               /* the taal, round the list */
-            ui_set(ENG_TAAL, TAAL_P_TAAL, ((ui_get(ENG_TAAL, TAAL_P_TAAL) + dsel) % taal_count() + taal_count()) % taal_count());
-        if (dpre)
-            ui_set(ENG_ALL, DSP_P_SA_CENTS, ui_sa_clamp(ui_get(ENG_ALL, DSP_P_SA_CENTS) + dpre));
+        if (dsel) {                             /* a semitone (the cents dropped), or a cent with SEL */
+            if (sel)
+                ui_set(ENG_ALL, DSP_P_SA_CENTS, ui_sa_clamp(ui_get(ENG_ALL, DSP_P_SA_CENTS) + dsel));
+            else
+                ui_sa_semitones(dsel);
+        }
+        if (dpre)                               /* the taal, round the list */
+            ui_set(ENG_TAAL, TAAL_P_TAAL, ((ui_get(ENG_TAAL, TAAL_P_TAAL) + dpre) % taal_count() + taal_count()) % taal_count());
     }
     if (ui_page == 2) {                         /* the jawari menu: K1..K4 are the four string groups */
         ui_jawari_knob(TANPURA_G_FIRST, dk1);

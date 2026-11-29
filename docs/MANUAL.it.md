@@ -17,8 +17,8 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
  X       2       0       3                 ← il ciclo: una casella per matra, divise in vibhag
  ■ □ □ □ □ □ □ □ ■ □ □ □ □ □ □ □
  TANPURA ON     PA V100                    ← tanpura 1: prima corda, volume
- TANPURA 2 ON   NI V100                    ← tanpura 2: prima corda, volume
- TONE    OFF    SA V70                     ← swara del tono, ottava, volume (con un tasto tenuto: nome della nota)
+ TANPURA 2 ON   NI V75                     ← tanpura 2: prima corda, volume
+ TONE    OFF    SA V15                     ← swara del tono, ottava, volume (con un tasto tenuto: nome della nota)
  CPU …
 ```
 
@@ -33,8 +33,8 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **SEL + un tasto** | imposta Sa alla nota (i cents restano) |
 | **FX + un tasto** (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro note insieme, senza cambiare Sa. L'ottava del pizzico è quella del tono (OCT− / OCT+), al massimo un'ottava sotto |
 | **SEL + OCT− / OCT+** | il Sa un'ottava sotto / sopra |
-| **PRESETS** | il Sa di un cent per scatto |
-| **SELECT** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
+| **PRESETS** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
+| **SELECT** | il Sa al semitono successivo, su o giù, per scatto (i cents fini si perdono); **SEL + SELECT**: di un cent |
 | **ALGORITHM** | il tempo, 1 matra al minuto per scatto (**SEL + ALGORITHM**: 10) |
 | **KNOB1** | volume dei tabla |
 | **KNOB2 / KNOB3** | volume del tanpura 1 / del tanpura 2 |
