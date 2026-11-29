@@ -191,9 +191,9 @@ expect tan2_jawari0 5
 tap HOME
 wait 100
 expect page 0
-# the tanpura 1's volume on KNOB1, the tanpura 2's on KNOB2 (page 0 only)
-turn K1 -4
-turn K2 -2
+# the tanpura 1's volume on KNOB2, the tanpura 2's on KNOB3 (page 0 only)
+turn K2 -4
+turn K3 -2
 wait 200
 expect tan_vol 80
 expect tan2_vol 90
@@ -260,14 +260,14 @@ wait 1200
 expect taal_on 1
 expect peak >100000
 shot main_tabla_on.png
-# tempo on ALGO (SEL+ALGO by tens), the tabla's volume on KNOB3
+# tempo on ALGO (SEL+ALGO by tens), the tabla's volume on KNOB1
 turn ALGO 5
 press SEL
 turn ALGO 3
 release SEL
 wait 100
 expect mpm 155
-turn K3 -2
+turn K1 -2
 wait 100
 expect tab_vol 90
 # the taal on SELECT while playing: Ektaal waits for the end of the cycle (16 matras at 155: 6.2 s)

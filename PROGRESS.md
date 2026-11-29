@@ -1,6 +1,32 @@
 # PROGRESS
 
-## Stato: ottava del pizzico FX segue OCT, help FX separato da ARP (2026-11-29)
+## Stato: volume dei knob e scritta TABLA bianca (2026-11-29)
+
+### Richieste
+- Mappatura del volume prima del commit: knob1 tabla, knob 2-3 T1 e T2, knob4 tono.
+- Scritta "TABLA Vxx" bianca, non grigia.
+
+### Modifiche
+- `ui/ui.c`: KNOB1 `MIX_TABLA`, KNOB2 `MIX_TANPURA`, KNOB3 `MIX_TANPURA2`, KNOB4 `REFTONE_P_VOLUME`. Commento di intestazione aggiornato. `TABLA V` in `C_WHITE` (~364).
+- Docs: `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.md`, `docs/CONTROLS.it.md` (sezione corrente), help in `platform/fm1-base/web/emu/index.html`.
+- `tools/test/fw_basic.txt`: T1 su K2 (`tan_vol 80`), T2 su K3 (`tan2_vol 90`), tabla su K1 (`tab_vol 90`).
+- `DECISIONS.md`: voce 2026-11-29 sul volume dei knob.
+
+### Test
+- `sh tools/fw.sh --host` (venv in PATH): exit 0, 0 falliti. Screenshot `build/host/main_tabla_on.png`: il massimo dei pixel di `TABLA V100` è (255,255,255), come `120 /MIN`. Prima la scritta era `C_GRAY`.
+- `sh tools/test/run_tests.sh` (regress): 0 falliti, costo peggiore 79,68 % di un core.
+- Build target `sh tools/fw.sh`: exit 0. Pacchetto `build/teentaal.fwsc` 614.938 B, identità FM-1_7700, build ID 1CD27076 (prima 3B1C48DA).
+
+### Device
+- Flash app-only: `"$HOME/.venvs/teentaal/bin/python" platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --no-resources --yes`, exit 0, "the FM-1 runs FM-1_7700".
+- `--info`: `FM-1_7700 [running]`, porta `TEENTAAL FM-1`.
+- Le impostazioni salvate vengono scartate al primo avvio, perché il build ID cambia.
+- Da verificare sul device: volume dei knob e colore della scritta.
+
+### Domande aperte
+- Le stesse del punto precedente: G5 sul pizzico, layout dei tasti F2–G4 o F3–G5, `CONTACT_BLEND`, ascolto del pizzico con OCT sul device.
+
+## Stato precedente: ottava del pizzico FX segue OCT, help FX separato da ARP (2026-11-29)
 
 ### Richieste
 - Help dell'emulatore: "FX + a key" separato da ARP.

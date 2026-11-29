@@ -18,7 +18,7 @@
  *   PRESETS    Sa by a cent
  *   ENV        the JAWARI menu: KNOB1..4 the jawari of the four string groups of T1 (1 .. 6); ENV again: T2;
  *              HOME or EDIT leaves it
- *   KNOB1      tanpura 1 volume, KNOB2 tanpura 2 volume, KNOB3 tabla volume, KNOB4 tone volume
+ *   KNOB1      tabla volume, KNOB2 tanpura 1 volume, KNOB3 tanpura 2 volume, KNOB4 tone volume
  *   OCT- / OCT+  the tone's octave, and the pluck's (at most one octave down)
  *   EDIT       the EDIT page
  *   SAVE       keep settings; SEL + SAVE (2 s, HOME) restores defaults
@@ -361,7 +361,7 @@ static void ui_taal(void)
     t[0] = 0; ui_num(t, ui_get(ENG_TAAL, TAAL_P_MPM), 0); ui_cat(t, " /MIN");
     cv_text(178, 2, &FONT_S, t, C_WHITE);
     t[0] = 0; ui_cat(t, "TABLA V"); ui_num(u, ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA), 0); ui_cat(t, u);
-    cv_text(178, 18, &FONT_XS, t, C_GRAY);
+    cv_text(178, 18, &FONT_XS, t, C_WHITE);
     /* the matra now: big, with "/16", SAM or KHALI */
     for (k = 0; k <= (mt < 0 ? 0 : mt); k++)        /* the vibhag holding matra mt */
         if (taal_mark(tl, k))
@@ -963,15 +963,15 @@ static void ui_frame(void)
         ui_jawari_knob(TANPURA_G_KHARAJ, dk4);
     } else {
         if (dk1)
-            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA) + 5 * dk1, 0, 100));
+            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA) + 5 * dk1, 0, 100));
         if (dk2)
-            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2) + 5 * dk2, 0, 100));
+            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA) + 5 * dk2, 0, 100));
+        if (dk3)
+            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2) + 5 * dk3, 0, 100));
         if (dk4)
             ui_set(ENG_REFTONE, REFTONE_P_VOLUME, ui_get(ENG_REFTONE, REFTONE_P_VOLUME) + 5 * dk4);
         if (dalg)
             ui_set(ENG_TAAL, TAAL_P_MPM, ui_get(ENG_TAAL, TAAL_P_MPM) + (sel ? 10 : 1) * dalg);
-        if (dk3)
-            ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TABLA) + 5 * dk3, 0, 100));
     }
     {
         ui_settings_t now;

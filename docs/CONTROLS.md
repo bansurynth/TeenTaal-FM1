@@ -20,8 +20,9 @@ settings live on one separate page (EDIT), and the jawari of the strings on anot
 | PRESETS | Sa by one cent | the row's value |
 | ENV | jawari page: KNOB1–4 set the four string groups of tanpura 1 (values 1–6); ENV again switches to tanpura 2 | — |
 | ALGORITHM | tempo (SEL: ×10) | tempo |
-| KNOB1, KNOB2 | volume of tanpura 1, tanpura 2 | the same |
-| KNOB3, KNOB4 | volume of tabla, tone | the same |
+| KNOB1 | volume of tabla | the same |
+| KNOB2, KNOB3 | volume of tanpura 1, tanpura 2 | the same |
+| KNOB4 | volume of tone | the same |
 | EDIT / HOME | to the EDIT page / back | temperament, cycle, first string, tuning, irregularity, shared tanpura low-pass cutoff (2.0-8.5 kHz), and other settings |
 | SAVE | save settings; hold SEL+SAVE for 2 s to restore TeenTaal defaults and stop playback | save settings |
 | LFO, GLO, REC | not used | |

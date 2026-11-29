@@ -130,9 +130,9 @@ resta come storia della proposta.
 | Controllo | Funzione |
 |---|---|
 | **ALGORITHM** | tempo, 1 matra al minuto per scatto; **SEL + ALGORITHM** 10 per scatto |
-| **KNOB1** | volume del tanpura 1 |
-| **KNOB2** | volume del tanpura 2 |
-| **KNOB3** | volume dei tabla |
+| **KNOB1** | volume dei tabla |
+| **KNOB2** | volume del tanpura 1 |
+| **KNOB3** | volume del tanpura 2 |
 | **KNOB4** | volume del tono di riferimento |
 
 

@@ -4,6 +4,14 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — KNOB DEL VOLUME: KNOB1 TABLA, KNOB2 T1, KNOB3 T2, KNOB4 TONO (richiesta di ElectroNick)
+- Richiesta: "ok, una ultima cosa prima di committare, il volume setting cambialo così: knob1 tabla, knob 2-3 T1 e T2, knob4 tono". Stesso messaggio: la scritta "TABLA Vxx" bianca, non grigia.
+- Scelta: in `ui_frame` (`ui/ui.c`, ~965–975) KNOB1 regola `MIX_TABLA`, KNOB2 `MIX_TANPURA` (T1), KNOB3 `MIX_TANPURA2` (T2), KNOB4 `REFTONE_P_VOLUME`. ALGORITHM resta sui BPM. Passi di 5 e clamp 0..100 come prima (per il tono il clamp è in `reftone/reftone.c:47`).
+- Prima: KNOB1 T1, KNOB2 T2, KNOB3 tabla, KNOB4 tono.
+- Scritta: `TABLA V<n>` in `C_WHITE` (`ui/ui.c` ~364), come la riga dei BPM sopra. Prima era `C_GRAY`, un grigio neutro che il firmware usa per le etichette secondarie.
+- Conseguenza: il build ID cambia, quindi le impostazioni salvate tornano ai default al primo avvio dopo il flash.
+- Scartato: tenere la tabella su KNOB3, che è in contrasto con la richiesta; tenere `C_GRAY` per la scritta, che è in contrasto con "la voglio bianca".
+
 ### 2026-11-29 — PIZZICO FX: L'OTTAVA SEGUE OCT, SEL NON LO SPOSTA PIÙ (richiesta di ElectroNick)
 - Richiesta: prima "FX + SEL fa uscire la nota bassa", poi "usa lo stesso approccio del tono": OCT− / OCT+ cambia l'ottava, con la precisazione "con oct viene cambiata sia l'ottava del tono che quella del pizzico".
 - Scelta: OCT− / OCT+ cambia l'ottava del tono e quella del pizzico FX. SEL con FX non sposta più il pizzico: `UI_FX_SEL_CENTS` è rimosso da `ui/ui.c`. Il pizzico usa `ui_pluck_cents()`, cioè `clamp(1200 · ottava, −1200, 0)`.

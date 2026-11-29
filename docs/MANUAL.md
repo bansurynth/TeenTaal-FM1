@@ -37,8 +37,9 @@ silent; the saved settings come back as you left them.
 | **PRESETS** | Sa up or down by one cent per click |
 | **SELECT** | the taal; while the tabla play, the new taal starts **at the end of the cycle** |
 | **ALGORITHM** | tempo, 1 matra a minute per click (**SEL + ALGORITHM**: 10) |
-| **KNOB1 / KNOB2** | volume of tanpura 1 / tanpura 2 |
-| **KNOB3 / KNOB4** | volume of tabla / tone |
+| **KNOB1** | volume of tabla |
+| **KNOB2 / KNOB3** | volume of tanpura 1 / tanpura 2 |
+| **KNOB4** | volume of tone |
 | **ENV** | the jawari menu (below): KNOB1–4 set the four string groups of tanpura 1; ENV again switches to tanpura 2 |
 | **OCT− / OCT+** | the tone's octave, from three below to three above Sa (mandra, madhya, tar); with a key held, it shifts that key's note by octaves; it sets the FX pluck's octave too (see FX + a key) |
 | **MASTER** | overall volume |

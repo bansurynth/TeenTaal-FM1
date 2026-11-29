@@ -36,8 +36,9 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **PRESETS** | il Sa di un cent per scatto |
 | **SELECT** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
 | **ALGORITHM** | il tempo, 1 matra al minuto per scatto (**SEL + ALGORITHM**: 10) |
-| **KNOB1 / KNOB2** | volume del tanpura 1 / del tanpura 2 |
-| **KNOB3 / KNOB4** | volume dei tabla / del tono |
+| **KNOB1** | volume dei tabla |
+| **KNOB2 / KNOB3** | volume del tanpura 1 / del tanpura 2 |
+| **KNOB4** | volume del tono |
 | **ENV** | il menu del jawari (sotto): KNOB1–4 regolano i quattro gruppi di corde del tanpura 1; ENV di nuovo passa al tanpura 2 |
 | **OCT− / OCT+** | l'ottava del tono, da tre sotto a tre sopra il Sa (mandra, madhya, tar); con un tasto tenuto, sposta di ottave la nota di quel tasto; sposta anche l'ottava del pizzico FX (vedi FX + un tasto) |
 | **MASTER** | volume generale |
