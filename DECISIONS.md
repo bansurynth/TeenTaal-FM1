@@ -4,6 +4,11 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — FONT DI DEFAULT BARLOW PER IL BUILD TARGET
+- Il build target usa il font di default di `platform/fm1-base/tools/gen_font.py` (`X0X_FONTSET=barlow`). Serve libraqm (Homebrew) e Pillow con raqm. Il wheel PyPI 11.3.0 non include raqm, quindi Pillow è stato ricompilato da sorgente nel venv `~/.venvs/teentaal`.
+- Il primo flash (F4B7CC09) è stato fatto con `X0X_FONTSET=terminus` per assenza di libraqm. È stato sostituito con il reflash barlow, autorizzato da ElectroNick.
+- Alternativa scartata: terminus (bitmap, dimensioni 12/16/24/32). Resta disponibile solo come override di `X0X_FONTSET`.
+
 ### 2026-11-29 — JAWARI PER GRUPPO DI CORDE NEL MENU ENV, SCALA 1–6 (4–9 mm)
 - Menu ENV: ENV apre la pagina JAWARI su T1, ENV di nuovo passa a T2, HOME torna alla pagina principale. KNOB1 FIRST NOTE (corda 0), KNOB2 EXTRA NOTE (corda 4), KNOB3 SA HIGH (2 STRINGS, corde 1–2), KNOB4 SA LOW (corda 3). La schermata principale non mostra più J, e ALGORITHM non controlla più il jawari.
 - Scala: valore v = distanza di contatto (3 + v) mm, quindi 1…6 = 4…9 mm, con xc limitato a 9,1 mm. Sostituisce 0/25/50/75/100 (4–8 mm) della voce 2026-11-26. Impostazioni salvate: 0→1, 25→2, 50→3, 75→4, 100→5, con la stessa distanza fisica. Default 4 (7 mm).

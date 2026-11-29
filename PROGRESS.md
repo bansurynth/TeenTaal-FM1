@@ -14,11 +14,14 @@
 - `sh tools/test/run_tests.sh`: un solo FAIL, `tan_preview_G4_large` (+6,88 cent, tolleranza 5; baseline +6,96), già noto. Costo peggiore 79,68 % contro budget 85 %. Pitch check per i valori 4 e 5: massimo +3,8 cent.
 - `build-host/tanpura_stress quick`: `stress ok (0 failed)`.
 - Errore di intonazione al valore 4 (7 mm), interpolazione a due colonne: mediana 0,45 cent, p99 2,0, massimo 4,8. Target 0,25 NON raggiunto.
-- Build target `sh tools/fw.sh` con `X0X_FONTSET=terminus`: exit 0. `build/teentaal.fwsc` 614 938 B, sha256 `3115885811c5…207bb`, build `F4B7CC09` (rigenerato dopo il solo commento in `tanpura.c:12`). Image 431 456 B; `.data+.bss` 67 920 / 98 304 B; pool 211 660 / 344 064 B. Margine slot 150 108 B (146,6 KiB): ambiguo rispetto a "≥150 KB" di CLAUDE.md, da confermare.
+- Build target `sh tools/fw.sh` con font di default `barlow` (libraqm): exit 0. `build/teentaal.fwsc` 614 938 B, sha256 `4d3c44e3c0dd…4a24d7`, build `F4B7CC09`. Image 431 148 B; `.data+.bss` 67 920 / 98 304 B; pool 211 660 / 344 064 B. Margine slot 150 416 B (146,9 KiB): ambiguo rispetto a "≥150 KB" di CLAUDE.md, da confermare. Test `sh tools/test/run_tests.sh`: stesso unico FAIL noto `tan_preview_G4_large`, costo 79,68 %.
+- Il build ID `F4B7CC09` non dipende dal font: barlow e terminus hanno lo stesso ID ma sha diverso. Il log crash non distingue i due font.
+- Build precedente con `X0X_FONTSET=terminus` (sha `3115885811c5…207bb`, image 431 456 B): solo workaround locale, senza libraqm.
 - Render: `renders/tanpura-jawari-v2-2026-11-29/`, sette WAV da 20 s. Gitignored, non ancora ascoltati.
 
 ### Dispositivo
-- Flash del build `F4B7CC09` (2026-11-29) con `platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --yes`: exit 0, "done: the FM-1 runs FM-1_7700". Verifica con `--info`: `FM-1_7700 [running]`, porta TEENTAAL FM-1.
+- Flash del build `F4B7CC09` con font terminus (2026-11-29, primo flash): exit 0, verificato `FM-1_7700 [running]`.
+- Reflash del build `F4B7CC09` con font barlow (2026-11-29, sha `4d3c44e3c0dd…`) con `platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --yes`, senza `--force`: exit 0, "done: the FM-1 runs FM-1_7700". Verifica con `--info`: `FM-1_7700 [running]`, porta TEENTAAL FM-1. Il device ora ha il font di default.
 - Il pacchetto è stato installato con il loader di aggiornamento standard. L'installer ha caricato il loader nell'area di staging 0xE0000–0xE4FFF, fuori da app e dati. CLAUDE.md §3 lo vieta in linea generale. Il flash è stato eseguito dopo la conferma esplicita di ElectroNick. Bootloader, SPL e intestazione 0–0x4000 non sono stati scritti.
 - Il build precedente era `0A914A31` del 2026-11-26 (sezione sotto).
 
@@ -30,7 +33,7 @@
 5. Sa alto con registro acceso: mantenere la decisione 2026-11-17 (default) o usare il Sa effettivo (spread 0,25 dB, cambia il DSP).
 6. Il registro entra nella compensazione di livello e di jawari (ora sì): confermare.
 7. Etichette del menu ENV (default: FIRST NOTE / EXTRA NOTE / SA HIGH (2 STRINGS) / SA LOW).
-8. Font: il build di ascolto usa terminus. `barlow` richiede libraqm, non disponibile qui. Per una release serve libraqm, oppure si accetta terminus.
+8. Font: CHIUSO. Il build sul device usa barlow (default di `gen_font.py`), con libraqm 0.11.0 da Homebrew e Pillow 11.3.0 ricompilato da sorgente nel venv per avere raqm. Il primo flash con terminus era solo un workaround locale, non una scelta di progetto.
 9. Margine slot 150 108 B rispetto alla regola "≥150 KB".
 10. Approvazione dell'effetto del fix del silenzio sui modi ≥ ~10,9 kHz e del cambio di tutti i golden del tanpura.
 11. Ascolto sul device: il firmware F4B7CC09 è installato. Da provare il menu ENV (ENV → T1, ENV → T2, KNOB1–4) e il suono del tanpura.
