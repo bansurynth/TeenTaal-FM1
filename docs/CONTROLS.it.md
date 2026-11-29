@@ -34,13 +34,13 @@ un'altra (ENV).
 | **SELECT** | taal: ruoti per scegliere (nome sullo schermo) |
 | **PRESETS** | Sa fine: ±1 cent per scatto |
 | **ENV** | menu del jawari (vedi sotto): KNOB1–4 regolano i quattro gruppi di corde del tanpura 1; ENV di nuovo passa al tanpura 2 |
-| **OCT− / OCT+** | ottava del tono di riferimento, da tre sotto a tre sopra il Sa (mandra / madhya / tar); con un tasto tenuto, sposta di ottave la nota di quel tasto |
+| **OCT− / OCT+** | ottava del tono di riferimento, da tre sotto a tre sopra il Sa (mandra / madhya / tar); con un tasto tenuto, sposta di ottave la nota di quel tasto; sposta anche l'ottava del pizzico FX (al massimo un'ottava sotto la nota del tasto) |
 | **SCL + tasto** | Sa = la nota di quel tasto (i cents fini restano) |
 | **tasto da solo** | tono di riferimento sulla nota di quel tasto (F2–G4, temperamento equabile, indipendente dal Sa) finché è premuto; OCT− / OCT+ lo spostano di ottave (vedi domanda 2) |
 | **EDIT** | pagina delle impostazioni (sotto) |
 | **HOME** | torna alla schermata principale |
 | **SAVE** | salva le impostazioni (vedi domanda 4) |
-| FX + un tasto (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro insieme (vedi MANUAL.it.md); con FX + SEL, un'ottava sotto |
+| FX + un tasto (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro insieme (vedi MANUAL.it.md); l'ottava è quella del tono (OCT), al massimo un'ottava sotto |
 | ALGORITHM, LFO, GLO, REC | non usati |
 
 I tasti dalla nota del Sa in su si illuminano sui swara della scala (Sa e Pa più accesi), così la tastiera

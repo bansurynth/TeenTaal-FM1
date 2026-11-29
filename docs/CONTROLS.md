@@ -13,9 +13,9 @@ settings live on one separate page (EDIT), and the jawari of the strings on anot
 | ARP | reference tone on / off | — |
 | key | the tone on that key's note (F2 to G4, equal temperament, independent of Sa) while held; OCT− / OCT+ shift it by octaves (the last key pressed wins) | — |
 | SEL + key | Sa = that key's note, cents kept | — |
-| FX + a key (all 27 keys, F2 to G4) | with both tanpuras off, pluck the key's note (up to four at once) without changing Sa; with FX + SEL, one octave lower | — |
+| FX + a key (all 27 keys, F2 to G4) | with both tanpuras off, pluck the key's note (up to four at once) without changing Sa; the octave is the tone's (OCT), at most one octave down | — |
 | SEL + OCT− / OCT+ | Sa an octave down / up | — |
-| OCT− / OCT+ | the tone's octave, from three below to three above Sa; with a key held, shifts that key's note by octaves | — |
+| OCT− / OCT+ | the tone's octave, from three below to three above Sa; with a key held, shifts that key's note by octaves; also sets the FX pluck's octave (at most one octave down) | — |
 | SELECT | the taal (round the list); while playing, the change waits for the end of the cycle | the row |
 | PRESETS | Sa by one cent | the row's value |
 | ENV | jawari page: KNOB1–4 set the four string groups of tanpura 1 (values 1–6); ENV again switches to tanpura 2 | — |

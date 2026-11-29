@@ -1,6 +1,37 @@
 # PROGRESS
 
-## Stato: knob della home, volume T2, help comandi nell'emulatore (2026-11-29)
+## Stato: ottava del pizzico FX segue OCT, help FX separato da ARP (2026-11-29)
+
+### Richieste
+- Help dell'emulatore: "FX + a key" separato da ARP.
+- FX + SEL: prima una a un'ottava sotto, poi "con oct viene cambiata sia l'ottava del tone che quella del pizzico". FX + SEL non sposta più il pizzico.
+- "puoi arrivare fino a G5?"
+
+### Modifiche
+- `ui/ui.c`: `UI_FX_SEL_CENTS` rimosso. `ui_pluck_cents()` = `clamp(1200 * ottava tone, -1200, 0)`: il pizzico FX segue OCT, con al massimo un'ottava sotto la nota del tasto.
+- `docs/CONTROLS.md`, `docs/CONTROLS.it.md`, `docs/MANUAL.md`, `docs/MANUAL.it.md`, help in `platform/fm1-base/web/emu/index.html`: testo aggiornato, riga FX + SEL rimossa.
+- `tools/test/fw_basic.txt`: blocco FX + SEL riscritto sul comportamento OCT.
+- `tools/reference/calibrate_pitch.py`: solo commento.
+- `DECISIONS.md`: voce 2026-11-29 (il pizzico segue OCT). La voce FX + SEL del 2026-11-26 è marcata superata.
+
+### Test
+- `sh tools/test/run_tests.sh` (regress): 0 falliti, costo peggiore 79,68 % di un core.
+- `sh tools/fw.sh --host` (`fw_basic`): exit 0, tutti i check ok (`octave -1/-2/1/0`, `tan_preview_cents -1200/0`, `sa_cents -1200` invariato).
+- Build target `sh tools/fw.sh`: exit 0. Pacchetto `build/teentaal.fwsc` 614.938 B, identità FM-1_7700, build ID 3B1C48DA (prima 10FFB555). Immagine 445.760 B.
+
+### Device
+- Flash app-only eseguito: `"$HOME/.venvs/teentaal/bin/python" platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --no-resources --yes`, exit 0, "the FM-1 runs FM-1_7700".
+- Verifica con `--info`: `FM-1_7700 [running]`, porta `TEENTAAL FM-1`.
+- Le impostazioni salvate vengono scartate al primo avvio, perché il build ID cambia. Da verificare sul device.
+- Il push non è stato fatto: non richiesto in questo turno.
+
+### Domande aperte
+- G5 sul pizzico: accettare il limite attuale (il pizzico arriva a G4, il tone arriva a G5 via OCT+), oppure estendere la tabella con `tools/reference/calibrate_pitch.py --upper`?
+- Layout dei tasti: F2–G4 (firmware e manuali) oppure F3–G5 (`platform/fm1-base/include/plat.h:53`, CLAUDE.md §4)? Se sono F3–G5, ogni nota risulta un'ottava più alta.
+- Blend di contatto disattivato in `tanpura/tstring.c`: rimuoverlo o tenerlo?
+- Ascolto sul device del pizzico con OCT (non ancora verificato all'orecchio).
+
+## Stato superato: knob della home, volume T2, help comandi nell'emulatore (2026-11-29)
 
 ### Richieste
 - "il knob algorithm, ora non usato, cambiasse i bpm mentre il knob1 il volume del t1 e knob2 il volume di t2"

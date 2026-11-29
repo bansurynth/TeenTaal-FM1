@@ -13,21 +13,20 @@
  *   ALGORITHM  tempo, 1 matra/min a step (SEL+ALGORITHM: 10)
  *   key        the reference tone on that key's swara while held (its octave is the one set with OCT-/+)
  *   SEL + key  Sa = that key's note (cents kept)
- *   FX + key   with both tanpuras off, pluck the key's note, F2..G4 (up to 4 at once)
+ *   FX + key   with both tanpuras off, pluck the key's note, F2..G4 (up to 4 at once), in the tone's octave
  *   SEL + OCT-/+  Sa an octave down / up
  *   PRESETS    Sa by a cent
  *   ENV        the JAWARI menu: KNOB1..4 the jawari of the four string groups of T1 (1 .. 6); ENV again: T2;
  *              HOME or EDIT leaves it
  *   KNOB1      tanpura 1 volume, KNOB2 tanpura 2 volume, KNOB3 tabla volume, KNOB4 tone volume
- *   OCT- / OCT+  the tone's octave
+ *   OCT- / OCT+  the tone's octave, and the pluck's (at most one octave down)
  *   EDIT       the EDIT page
  *   SAVE       keep settings; SEL + SAVE (2 s, HOME) restores defaults
  * The keys light from Sa up: Sa and Pa bright, the other shuddha swaras dim. */
 #include <stddef.h>
 
 enum { UI_KEY_C4 = 19 };                /* keys 0..26 are F2 .. G4, one semitone each: C4 is key 19 */
-enum { UI_FX_KEY_LO = 0, UI_FX_KEY_HI = 26 };   /* FX plucks F2 .. G4; with SEL, keys 0..11 reach F1 .. E2 (PITCH_PREVIEW rows from -3100 cents) */
-enum { UI_FX_SEL_CENTS = -1200 };       /* FX + SEL: the pluck an octave lower */
+enum { UI_FX_KEY_LO = 0, UI_FX_KEY_HI = 26 };   /* FX plucks F2 .. G4 */
 
 static const char *const UI_SWARA[TANPURA_FIRST_MAX + 1] = {"SA", "RE KOMAL", "RE", "GA KOMAL", "GA", "MA", "MA TIVRA", "PA",
                                            "DHA KOMAL", "DHA", "NI KOMAL", "NI", "SA'", "RE KOMAL'", "RE'",
@@ -713,6 +712,13 @@ static int ui_preview_keys(uint32_t keys)
     return 0;
 }
 
+/* the pluck's octave, in cents: the tone's octave (OCT). PITCH_PREVIEW covers -3100 .. +700 cents from C4, so the pluck
+ * of F2 .. G4 stays inside it only from one octave down (-1200) up to C4 (0); beyond that the tone moves and the pluck does not */
+static int32_t ui_pluck_cents(void)
+{
+    return clamp(1200 * ui_get(ENG_REFTONE, REFTONE_P_OCTAVE), -1200, 0);
+}
+
 /* SEL + key: Sa = the key's note, F2 .. G4, the cents above the semitone kept (inside Sa's range) */
 static void ui_sa_key(int k)
 {
@@ -918,7 +924,7 @@ static void ui_frame(void)
                 break;
             }
     } else if (preview_chord) {
-        int32_t oct = sel ? UI_FX_SEL_CENTS : 0;
+        int32_t oct = ui_pluck_cents();
         for (k = UI_FX_KEY_LO; k <= UI_FX_KEY_HI; k++)
             if ((kp >> k & 1u) && !ui_get(ENG_TANPURA, TANPURA_P_ON) && !ui_get(ENG_TANPURA2, TANPURA_P_ON))
                 engine_tanpura_preview(ui_eng, (k - UI_KEY_C4) * 100 + oct);

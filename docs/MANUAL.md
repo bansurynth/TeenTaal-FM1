@@ -32,7 +32,7 @@ silent; the saved settings come back as you left them.
 | **ARP** | reference tone on / off |
 | **a key** | the tone on that key's note (F2 to G4, equal temperament, independent of Sa) **while you hold it** (like an harmonium); OCT− / OCT+ shift it by octaves |
 | **SEL + a key** | Sa becomes that key's note (the cents are kept) |
-| **FX + a key** (any of the 27 keys, F2 to G4) | with both tanpuras off, pluck a string at the key's own note, up to four at once, without changing Sa |
+| **FX + a key** (any of the 27 keys, F2 to G4) | with both tanpuras off, pluck a string at the key's own note, up to four at once, without changing Sa; its octave is the tone's (OCT− / OCT+), at most one octave down |
 | **SEL + OCT− / OCT+** | Sa an octave down / up |
 | **PRESETS** | Sa up or down by one cent per click |
 | **SELECT** | the taal; while the tabla play, the new taal starts **at the end of the cycle** |
@@ -40,7 +40,7 @@ silent; the saved settings come back as you left them.
 | **KNOB1 / KNOB2** | volume of tanpura 1 / tanpura 2 |
 | **KNOB3 / KNOB4** | volume of tabla / tone |
 | **ENV** | the jawari menu (below): KNOB1–4 set the four string groups of tanpura 1; ENV again switches to tanpura 2 |
-| **OCT− / OCT+** | the tone's octave, from three below to three above Sa (mandra, madhya, tar); with a key held, it shifts that key's note by octaves |
+| **OCT− / OCT+** | the tone's octave, from three below to three above Sa (mandra, madhya, tar); with a key held, it shifts that key's note by octaves; it sets the FX pluck's octave too (see FX + a key) |
 | **MASTER** | overall volume |
 | **EDIT** | the settings page (below); **HOME** goes back |
 | **SAVE** | saves the settings (UNSAVED disappears) |
@@ -56,8 +56,8 @@ The default Sa is **A3 (220 Hz)**, for a bansuri in A (the flute's Sa is an octa
 With both tanpuras off, hold FX and press any of the 27 keys (F2 to G4) to pluck a string on the first tanpura at
 that key's note, without changing Sa. Up to four notes sound together; a fifth press replaces the oldest. Each note
 holds about 5 seconds, then fades out over 0.3 seconds. If either tanpura is on, the FX chord does not pluck and the
-keys stay silent; SEL + key always sets Sa. Holding FX and SEL together, the key pluck sounds one octave lower (and Sa
-does not change).
+keys stay silent; SEL + key always sets Sa. The pluck's octave follows OCT− / OCT+, but stays between the key's note and one octave below: OCT− drops it one
+octave (no further), and OCT+ does not raise it above the key's note. SEL does not change the pluck.
 
 The default tanpura cycle (5 seconds) plucks its first string, Sa, Sa and the lower kharaj at 0, 1.0, 1.75 and 2.5 seconds,
 then pauses. With EXTRA STRING enabled, it plucks after the first string; the two Sa strings and kharaj follow at 1.75,

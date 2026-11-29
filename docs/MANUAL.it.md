@@ -31,7 +31,7 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **ARP** | tono di riferimento acceso / spento |
 | **un tasto** | il tono sulla nota di quel tasto (da F2 a G4, temperamento equabile, indipendente dal Sa) **finché lo tieni premuto** (come un harmonium); OCT− / OCT+ lo spostano di ottave |
 | **SEL + un tasto** | imposta Sa alla nota (i cents restano) |
-| **FX + un tasto** (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro note insieme, senza cambiare Sa. Con FX e SEL insieme, un'ottava sotto |
+| **FX + un tasto** (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro note insieme, senza cambiare Sa. L'ottava del pizzico è quella del tono (OCT− / OCT+), al massimo un'ottava sotto |
 | **SEL + OCT− / OCT+** | il Sa un'ottava sotto / sopra |
 | **PRESETS** | il Sa di un cent per scatto |
 | **SELECT** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
@@ -39,7 +39,7 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **KNOB1 / KNOB2** | volume del tanpura 1 / del tanpura 2 |
 | **KNOB3 / KNOB4** | volume dei tabla / del tono |
 | **ENV** | il menu del jawari (sotto): KNOB1–4 regolano i quattro gruppi di corde del tanpura 1; ENV di nuovo passa al tanpura 2 |
-| **OCT− / OCT+** | l'ottava del tono, da tre sotto a tre sopra il Sa (mandra, madhya, tar); con un tasto tenuto, sposta di ottave la nota di quel tasto |
+| **OCT− / OCT+** | l'ottava del tono, da tre sotto a tre sopra il Sa (mandra, madhya, tar); con un tasto tenuto, sposta di ottave la nota di quel tasto; sposta anche l'ottava del pizzico FX (vedi FX + un tasto) |
 | **MASTER** | volume generale |
 | **EDIT** | le impostazioni (sotto); **HOME** torna indietro |
 | **SAVE** | salva le impostazioni (scompare UNSAVED) |
@@ -55,8 +55,9 @@ in Sol: **SEL + il tasto del Sol3** (196 Hz). I 27 tasti danno da F2 a G4, una n
 Con entrambi i tanpura spenti, tieni premuto FX e premi uno dei 27 tasti, da F2 a G4: parte una corda del primo
 tanpura sulla nota del tasto, senza cambiare Sa. Suonano insieme fino a quattro note; la quinta sostituisce la più
 vecchia. Ogni nota dura circa 5 secondi, poi sfuma in 0,3 secondi. Se uno dei tanpura è acceso, la combinazione FX non
-pizzica e i tasti restano muti; SEL + un tasto imposta sempre Sa. Tenendo premuti insieme FX e SEL, il pizzico del
-tasto suona un'ottava sotto (e Sa non cambia).
+pizzica e i tasti restano muti; SEL + un tasto imposta sempre Sa. L'ottava del pizzico segue OCT− / OCT+, ma resta fra la
+nota del tasto e un'ottava sotto: OCT− la abbassa di un'ottava (non di più), OCT+ non la alza sopra la nota del tasto.
+SEL non cambia il pizzico.
 
 Il ciclo predefinito del tanpura (5 secondi) pizzica la prima corda, Sa, Sa e la kharaj grave a 0, 1,0, 1,75 e 2,5 secondi,
 poi fa una pausa. Con EXTRA STRING attiva, la corda aggiuntiva viene pizzicata dopo la prima; le due corde Sa e la kharaj

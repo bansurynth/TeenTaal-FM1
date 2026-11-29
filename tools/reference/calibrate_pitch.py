@@ -32,7 +32,7 @@ STANDARD_SA = (-1900, -1800, -1700, -1600, -1500, -1400, -1300, -1200, -1100, -1
                -600, -500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500, 600, 700)
 JAWARI = (1, 2, 3, 4, 5, 6)  # 4..9 mm, each calibrated on its own; the firmware indexes the columns directly
 SHIFTS = (-200, 0, 200)
-PREVIEW_NOTES = tuple(range(-3100, 701, 100))  # FX + SEL plucks F2..E3 one octave down, from -3100 cents
+PREVIEW_NOTES = tuple(range(-3100, 701, 100))  # the FX pluck: F2..G4 at offsets -1200..0 (ui_pluck_cents), within these rows
 UPPER_SWARAS = tuple(range(11, 18))
 TABLES = (
     ("PITCH_FIRST", "first", tuple(range(18))),

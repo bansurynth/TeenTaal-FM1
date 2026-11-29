@@ -4,6 +4,14 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — PIZZICO FX: L'OTTAVA SEGUE OCT, SEL NON LO SPOSTA PIÙ (richiesta di ElectroNick)
+- Richiesta: prima "FX + SEL fa uscire la nota bassa", poi "usa lo stesso approccio del tono": OCT− / OCT+ cambia l'ottava, con la precisazione "con oct viene cambiata sia l'ottava del tono che quella del pizzico".
+- Scelta: OCT− / OCT+ cambia l'ottava del tono e quella del pizzico FX. SEL con FX non sposta più il pizzico: `UI_FX_SEL_CENTS` è rimosso da `ui/ui.c`. Il pizzico usa `ui_pluck_cents()`, cioè `clamp(1200 · ottava, −1200, 0)`.
+- Motivo dei limiti: `PITCH_PREVIEW` copre −3100..+700 cent rispetto a C4 (`tanpura/pitch_coefs.h`, 39 righe). Con offset 0 i tasti F2..G4 stanno in −1900..+700; con offset −1200 stanno in −3100..−500. Il limite superiore è 0 perché un offset positivo porterebbe G4 sopra +700. Così ogni tasto resta dentro la tabella: nessuna lettura fuori tabella.
+- Effetto: con OCT+ il tono sale mentre il pizzico resta sulla nota del tasto. Il tono di riferimento arriva a G5 con OCT+ (non usa la tabella). Il pizzico non arriva a G5 senza estendere la tabella (`tools/reference/calibrate_pitch.py --upper`).
+- Da confermare con ElectroNick: il clamp. La domanda (clamp oppure estendere la tabella) non ha avuto risposta; scelto il clamp.
+- Alternativa rimandata: estendere la tabella verso l'alto (più flash e una nuova calibrazione). Scartata: FX + SEL che abbassa il pizzico, sostituito dalla richiesta di ElectroNick.
+
 ### 2026-11-29 — JAWARI 6 = 9 MM CONFERMATO
 - Motivo: ElectroNick ha confermato "per il punto 3 va bene così con 9", cioè il valore 6 del jawari resta a 9 mm e non passa a 10 mm.
 - Scelta: nessuna modifica al firmware. Il valore 6 = 9 mm è già in `tanpura/tanpura.h` (`TANPURA_JAWARI_MIN` / `ten_mm` limita `xc` a 9,1 mm in `tanpura/tanpura.c`), nelle tabelle `tanpura/pitch_coefs.h` e `tanpura/pitch_upper_coefs.h`, e in `docs/MANUAL.md` e `docs/CONTROLS.it.md`.
@@ -167,6 +175,7 @@ Formato: data — decisione — motivazione — alternative scartate.
 - Alternative scartate: 0,5 cent come limite generale (ElectroNick ha chiesto 0,25). Griglia a 10 cent: non valutata sul budget flash.
 
 ### 2026-11-26 — Estensione di PITCH_PREVIEW a −3100..+700: FX + SEL sui tasti 0–11 (richiesta di ElectroNick)
+- Nota del 2026-11-29: il motivo "FX + SEL" è superato (vedi la voce in cima), ma l'estensione resta necessaria: con il pizzico che segue OCT, i tasti 0–11 a offset −1200 cadono in −3100..−1900.
 - Con FX + SEL i tasti 0–11 (F2–E3) cadono a −3100..−2000 cent rispetto a C4 (F1..E2, 43,65–82,41 Hz). La tabella
   copriva −1900..+700 e `pitch_compensation` si fermava al bordo: quelle note non erano misurate.
 - `PITCH_PREVIEW` e `PITCH_PREVIEW_LARGE` passano da 27 a 39 righe. Le 27 righe precedenti sono invariate (offset 12).
@@ -204,7 +213,8 @@ Formato: data — decisione — motivazione — alternative scartate.
 - Alternative scartate: tono relativo al Sa (la versione precedente, udibile solo sulle 12 note centrali); clamp di OCT
   alle ottave del tasto (l'ottava resta un'azione esplicita).
 
-### 2026-11-26 — FX + SEL: pizzico di un'ottava sotto, Sa invariato
+### 2026-11-26 — FX + SEL: pizzico di un'ottava sotto, Sa invariato (SUPERATA il 2026-11-29)
+- **Superata**: FX + SEL non sposta più il pizzico; la sua ottava è quella di OCT (vedi la voce del 2026-11-29 in cima).
 - Con FX e SEL insieme il pizzico FX suona un'ottava sotto (`UI_FX_SEL_CENTS = −1200`). Il pizzico non cambia Sa.
   SEL premuto con un tasto continua a impostare Sa.
 - Ipotesi da confermare con ElectroNick: Sa invariato con FX + SEL.
