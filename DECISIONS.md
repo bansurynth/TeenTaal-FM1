@@ -4,6 +4,68 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-29 — DEFAULT: T1 SU PA, T2 SU NI, FASE DI T2 AL 40%
+- Motivo: ElectroNick: "rimetti default PA T1 e NI T2, e cambia 2ND PHASE default a 50%", poi corretto in "anzi 2N PHASE a 40%".
+- Scelta: T1 parte da Pa (`m->first = SW_PA` in `tanpura_init`, `tanpura/tanpura.c`; `p->first = SW_PA` in `ui_settings_defaults`, `ui/ui.c`). T2 parte da Ni con fase 40% (`ENGINE_TAN2_FIRST SW_NI` e `ENGINE_TAN2_PHASE 40` in `mixer/engine.h`).
+- Test: 17 golden di `tools/test/golden.txt` cambiano. Sono tutti gli scenari che si affidano al default di T1 o di T2 (es. `tan_single_A2`, `tan_Fs2_j4_Ma`, `taal_teentaal_tanpura`). Gli scenari con first e phase espliciti, o con T2 spento (es. `tan_A3_Ga_alto_sustain`), non cambiano. Regress: 0 falliti. `fw_basic`: 0 falliti.
+- Scartato: fase 50%, sostituita dalla correzione di ElectroNick.
+
+### 2026-11-29 — INDAGINE SUL BATTIMENTO NI/PA: MISURE, NESSUN CAMBIO DI SUONO
+- Motivo: ElectroNick sente il battimento tra NI e PA in EQUAL e in JUST 5, e chiede la causa.
+- Scelta: nessuna modifica al DSP. CLAUDE.md richiede approvazione all'ascolto prima di cambiare il suono.
+- Misure: EQUAL, 4° parziale di NI contro 5° di PA, 14 cent e circa 4,4 Hz (statico, dal temperamento). JUST 5, differenza media circa 0,2 Hz, con deriva ±0,5 Hz legata all'ampiezza del pizzico. Dettagli in `PROGRESS.md`.
+- Scartato come causa: il jitter (la deriva resta con `human=0 pitchvar=0`) e un salto dei rami di contatto (la traccia è continua).
+- Alternative da decidere con ElectroNick: (a) JUST 5 come default, che elimina il battimento statico; (b) ridurre la deriva ampiezza-dipendente nel modello di contatto (rischio: l'opzione A è fallita); (c) accettare la deriva come ombreggiatura naturale del jawari. Spostare NI o PA di circa 14 cent in EQUAL è scartato: falserebbe il temperamento.
+
+### 2026-11-29 — ROLLBACK DELL'OPZIONE A (CONTACT_BLEND 0) E CHIAVE `temperament=` PER IL RENDER
+- Motivo: ElectroNick: "vai di rollback, il battimento c'è sempre e con le note basse il dsp non ce la fa".
+- Scelta: `CONTACT_BLEND` a 0.0f in `tanpura/tstring.c`. Il codice del blend resta nel sorgente disattivato, la rimozione è da decidere. Build E908B8F3 flashato, non A6B504C3: il build ID cambia con il sorgente.
+- Scartato: ricompilare esattamente A6B504C3. Richiederebbe di rimuovere il blend, e ElectroNick non ha chiesto questo.
+- Chiave `temperament=equal|just5|justpyth` (o 0..2) in `tools/common/scen.c`, che imposta `DSP_P_TEMPERAMENT` su `ENG_ALL`. Scartato: un parametro per modulo, perché il motore applica già il temperamento a tutti i moduli.
+- Default invariato: EQUAL.
+- Verifica: il render EQUAL con la nuova chiave è identico bit per bit al render precedente. Il render JUST 5 non ha gate di precisione, perché il gate esiste solo per EQUAL. Le frequenze a singola corda confermano lo spostamento della terza NI (−5,6 Hz). Non confermano una riduzione del battimento.
+
+### 2026-11-29 — OPZIONE A (CONTATTO): PROVA A ε=0,02 FLASHATA, MISURE NEGATIVE
+- Motivo: ElectroNick ha scelto l'opzione A ("voglio la A) Regolarizzare la selezione del contatto...") e poi ha chiesto di flashare la prova a ε=0.02.
+- Implementazione: transizione smoothstep di larghezza ε·sig attorno ai confini dei quattro rami di contatto in `tanpura/tstring.c` (`CONTACT_BLEND`, `contact_ramp`, `contact_blend`). Con ε=0 il codice è bit-identico alla base (`cmp`).
+- Misure rispetto alla base (host):
+  - residuo sulla griglia (max su 24 celle, gate 0,1 cent): base 0,049; ε=0,005 0,236; ε=0,01 0,383; ε=0,02 0,311; ε=0,05 1,370; ε=0,2 24,8.
+  - jitter (std della seconda differenza su sweep di 0,01 cent), celle Sa 410 jw1 / Sa 410 jw6 / Sa −800 jw1: base 0,031 / 0,017 / 0,006; ε=0,02 0,050 / 0,006 / 0,012; ε=0,05 0,355 / 0,010 / 0,065; ε=0,2 40 / 42 / 29.
+  - ε=0,02 cambia la forma d'onda (differenza RMS sul canale sinistro 0,07–0,7 relativa, da ε=0,02 a 0,05). A ε=0,2 il segnale arriva a fondo scala: il blend immette energia.
+- Esito: l'opzione A NON stabilizza il contatto. Peggiora il residuo di griglia e il jitter in due celle su tre. Causa probabile: il blend interpola `sb` e `Fb` separatamente, quindi rompe `Fb = f(sb)` dentro la banda. Sulle celle sensibili la traiettoria è caotica e ogni perturbazione cambia il centroide.
+- Flash (su richiesta esplicita): build B44D94EF (ε=0,02), app 446 128 B, `fm1_install.py build/teentaal.fwsc --yes` exit 0, `--info`: `FM-1_7700 [running]`. Il device ora gira la prova, non A6B504C3.
+- Rollback: `CONTACT_BLEND` a 0.0f e ricompilare. Il build ID risultante va verificato: A6B504C3 non è stato ricompilato da questo albero.
+- Test: `sh tools/test/run_tests.sh` exit 1, 19 golden di tanpura falliti, attesi perché il suono cambia. `golden.txt` NON riscritto: resta sulla base A6B504C3.
+- Gate `verify_pitch.py --jobs 4` sulla prova (tabelle NON rigenerate): exit 1. Griglia, prima corda max 4,87 cent (1876 casi sopra 0,1), Sa 1,76 (118/162 sopra 0,1), kharaj 1,49 (47/162), PREVIEW 4,32 (565 sopra 0,5). Base A6B504C3: 0,10 / 0,05 / 0,05 / 0,46. La prova NON passa il gate.
+- Alternative aperte: tenere ε=0,02 (le misure lo sconsigliano), tornare a ε=0 (base misurata meglio) o opzione C (nessun cambio di suono, 0,1 cent sui soli punti di griglia). Decide ElectroNick dopo l'ascolto.
+
+### 2026-11-29 — RIGENERAZIONE DEL SA DI DEFAULT (A3) PER IL TANPURA SU E/F
+- Motivo: richieste "vorrei avere un tampura precisissimo per E e F" e "rigenera". La diagnosi in `PROGRESS.md` mostra che E e F sono già sotto 0,06 cent con la metrica ufficiale (centroide su 4 s). Le tabelle rigenerate non cambiano E e F, ma correggono le righe Sa −400, −300, −200 (G#3, A3, A#3) per le swara 6, 7, 8, 11, 12, più le superiori +11/+12.
+- Effetto: sul Sa di default A3 le tabelle precedenti erano fuori fino a 1,13 cent (swara 6–8 circa +0,7 cent, swara 11–12 circa −0,7…−0,9 cent). Quelle applicate: massimo 0,05 cent. Misura con il probe e la metrica di `calibrate_pitch.py`, script `/tmp/regen/old_vs_new.py` (scratch).
+- Gate: `verify_pitch.py --jobs 4` exit 0 sulle tabelle applicate. Griglia: prima corda 0,10 cent, Sa 0,05, kharaj 0,05, PREVIEW 0,46. Fuori griglia restano i limiti già dichiarati (prima 4,31, Sa 2,46, kharaj 1,05, PREVIEW 3,35 cent).
+- Golden: cambiati solo `tan_extra_strings` (sa=A3) e `taal_teentaal_tanpura`. Il suono non è ancora stato ascoltato. Flashato su richiesta esplicita ("intanto flasha il nuovo build") come build A6B504C3: pacchetto 614 938 B, app 445 436 B, `fm1_install.py build/teentaal.fwsc --yes` exit 0, `--info`: `FM-1_7700 [running]`. Il build ID cambia, quindi i settings salvati possono essere scartati.
+- Finestra di misura: 4 s mantenuta, perché scelta esplicita di ElectroNick. Alternative scartate: finestra 0,5–2,5 s (rumorosa, con differenze di 1,3–2,9 cent a jawari bassi) e centroide sostenuto (da definire, in attesa della sua decisione).
+- Makefile: `build-host/pitch_probe` dipende ora dai header di tabella. Prima dopo ogni rigenerazione serviva `make -B`, altrimenti il probe usava tabelle vecchie.
+- Discrepanza chiarita: il device aveva B16E46EE, costruita prima di questa rigenerazione, quindi con le tabelle vecchie. Il gate di «STATO CORRENTE» si riferisce alle tabelle di 422004E9. Perché quel gate non ha colto l'errore di 1,13 cent non è verificato.
+
+### 2026-11-29 — STATO CORRENTE: TABELLE RIGENERATE, GOLDEN RISCRITTI, BUILD 422004E9 SUL DEVICE
+- Registro: rimosso il registro grande (un'ottava sotto, attivo solo con Sa ≥ F#3). Sul device era già spento (`reg = 0` forzato all'init), quindi il suono ascoltato non cambia. Scelta di ElectroNick: "scelgo 1" (solo il registro normale). Impostazioni `ui_settings_t` alla versione 12: i record precedenti vengono scartati e si parte dai default.
+- Percorso float della calibrazione: `firmware_correction()` in `tools/reference/calibrate_pitch.py` (riga 68) passa al probe la correzione come la calcola il firmware (float32 di 0,01·n). Prima il generatore usava un valore double diverso. Effetto sulle tabelle: PITCH_FIRST[17][22][0] da 6058 a 6075. Dopo ogni rigenerazione il probe va ricompilato (`make -B build-host/pitch_probe`): `verify_pitch.py` usa la correzione `auto` del probe, che legge le tabelle compilate in esso.
+- Tabelle rigenerate: standard (`--generate --jobs 12`, 10 206 job) e superiori (`--generate --upper --jobs 12`, 2 268 job). Gate di griglia (`verify_pitch.py`) con exit 0: prima corda massimo 0,10 cent (0 sopra 0,1), Sa 0,05, kharaj 0,05, PREVIEW 0,46 (0 sopra 0,5).
+- Fuori griglia (limiti dichiarati, non gated): prima corda massimo 4,31 cent (979 casi su 2444 sopra 0,1), Sa 2,46 (91 su 200), kharaj 1,05 (43 su 200), PREVIEW 3,35 (16 su 200 sopra 0,5). Il target di 0,1 cent NON è raggiunto fuori dai punti di griglia.
+- Contatto (richiesta "stabilizza il contatto"): NON modificato in quella build, perché cambiava il suono e la scelta spettava a ElectroNick. Superato dalla voce «OPZIONE A (CONTATTO)» di questa data: la prova ε=0,02 è stata flashata, con misure negative. Diagnosi: il ramo fuori contatto (`sb` in `tanpura/tstring.c`) non causa il jitter in float. La forma stabile coincide con l'originale entro 0,01 cent in float e a 2·10⁻⁵ relativo in double a 4 s. Le traiettorie in double divergono da perturbazioni di 1e-10 in circa 1 s (esponente di Lyapunov ~8/s). In float32 compaiono gradini di 0,1–0,2 cent. Meccanismo non identificato.
+- Misura: finestra di 4 s (`MEASURE_SECONDS = 4.0`). Su una stessa cella la correzione cambia molto con la finestra: −1,04 cent a 2,5 s, +0,51 a 4 s, +0,006 a 6 s.
+- Golden: riscritti con `GOLDEN_UPDATE=1 sh tools/test/run_tests.sh` dopo la rigenerazione, su richiesta esplicita. Esito: 0 failed, costo peggiore 79,68 % (budget 85 %). I golden riflettono un suono non ancora ascoltato.
+- Test `tan_G4_modes`: soglia 220 → 125 modi. Al Sa alto il modello ora suona l'ottava normale, mentre il registro grande dava oltre 220 modi.
+- Build 422004E9: app 445 436 B, pacchetto 614 938 B, sha256 `7426d436…2097`, margine slot 136 128 B (sopra il limite di 100 KB). Flash con `fm1_install.py build/teentaal.fwsc --yes` dal venv `~/.venvs/teentaal`: exit 0, `FM-1_7700 [running]`.
+- Alternative aperte (decide ElectroNick): A) regolarizzare la selezione del contatto (cambia il suono, serve ascolto); B) isteresi sulle transizioni di contatto (cambia il suono, serve ascolto); C) mantenere la fisica, accettare 0,1 cent solo sui punti di griglia e dichiarare i limiti fuori griglia (stato attuale, nessun cambio di suono); D) cambiare la misura, finestra o stimatore (cambia la definizione di intonazione).
+
+### 2026-11-29 — MARGINE DI FLASH DELLO SLOT: LIMITE A 100 KB
+- Il margine libero minimo dell'immagine nello slot app passa da 150 KB a 100 KB, su richiesta di ElectroNick. Le voci precedenti che citano 150 KB sono superate da questa.
+- Il build non verifica il margine: `platform/fm1-base/tools/build.py` controlla solo che l'immagine stia nello slot (`APP_SLOT`, 581 564 B). Il limite è una regola di progetto, scritta in `CLAUDE.md`, `docs/DEVELOPMENT.md` e `PROGRESS.md`.
+- Motivo: una terza colonna di compensazione di pitch (circa 5 KB) con 150 KB di regola avrebbe portato il margine barlow (150 416 B) sotto il limite (circa 145 KB). Con 100 KB la colonna entra senza deroga.
+- Alternativa scartata: mantenere 150 KB e chiedere una deroga per ogni colonna in più.
+
 ### 2026-11-29 — FONT DI DEFAULT BARLOW PER IL BUILD TARGET
 - Il build target usa il font di default di `platform/fm1-base/tools/gen_font.py` (`X0X_FONTSET=barlow`). Serve libraqm (Homebrew) e Pillow con raqm. Il wheel PyPI 11.3.0 non include raqm, quindi Pillow è stato ricompilato da sorgente nel venv `~/.venvs/teentaal`.
 - Il primo flash (F4B7CC09) è stato fatto con `X0X_FONTSET=terminus` per assenza di libraqm. È stato sostituito con il reflash barlow, autorizzato da ElectroNick.
@@ -15,7 +77,16 @@ Formato: data — decisione — motivazione — alternative scartate.
 - Il 10 mm della richiesta iniziale è diventato 9 mm (ElectroNick: "fai 6 = 9 mm, ten_mm = limita xc a 9,1"). Il 100 vecchio va a 5 (8 mm), default applicato: l'alternativa 6 (9 mm) resta da confermare.
 - Compensazione di pitch: due colonne calibrate (valore 1 = 4 mm, valore 6 = 9 mm), interpolate linearmente per 2–5. Motivo: una terza colonna costa circa 5 KB di flash sul margine di 150 KB dello slot.
 - Errore misurato al valore 4 (7 mm): mediana 0,45 cent, p90 1,2, p99 2,0, massimo 4,8, con 94 % dei casi positivi. Il target di 0,25 cent NON è raggiunto. Scartati: terza colonna a 7 mm (più accurata, costa flash) e peso fisso 0,70 (stima mediana 0,17 cent, ma non ri-misurata).
-- Limite di calibrazione 0,6 cent (prima 0,31). Il floor deriva dalla finestra fissa ±80 cent in `render_pitch` e da un salto di circa 1,3 cent vicino a 52 cent, già presente in HEAD con 75/100. Causa radice non indagata. Punto peggiore +0,56 cent.
+- Calibrazione del pitch: il limite di 0,6 cent è stato respinto da ElectroNick ("non approvo"). Target per le corde: 0,1 cent. Per le celle PREVIEW il gate resta 0,5 cent (approvato).
+  - Causa del salto di circa −1,3 cent: il cutoff della serie di modi in `tstring_coefs` a fmax = 6 kHz (corda 0). Rimedio approvato: taper di 200 Hz su fmax (`TAPER_HZ` in `tanpura/tstring.c`). Effetto all'ascolto: fino a −11,8 dB tra 5,5 e 6,5 kHz su alcune celle a Sa basso.
+  - Tabelle a 0,01 cent (`TABLE_SCALE = 100`), scansione locale ±0,3 cent più fallback ±1,5 cent. Verifica fuori griglia: FALLISCE (1516 casi su 4388 sopra 0,1 cent sulla prima corda, massimo 1,95).
+  - Misura: il suono udibile di ogni pluck dura circa 2,5 s (l'rms oltre i 2 s è silenzio, e le finestre lì danno valori spuri). Sulla prima pluck (0–2,5 s), a correzione 38,10, centroide +3,4…+3,9 cent e picco +4,0 cent. Il centroide su 6 s dà +0,1 cent perché mescola le due pluck (la seconda a circa 5–6 s) con la finestra di Hann su 6 s. Le tabelle sono calibrate su quel valore 6 s, quindi la prima pluck risulterebbe circa 3,5 cent sopra il target. Nello sweep di correzione la riga dominante della prima pluck scende di circa 1 cent per cent di correzione (da +7 a +3 su 34,5–38,5), ma le finestre da 0,5 s hanno risoluzione di circa 10 cent, quindi non dimostrano il jitter.
+  - Causa del jitter non isolata. In double la risposta è sensibile a 1e-5 cent (divergenza a circa 14 ms), quindi non è un arrotondamento float32, né fastmath (il build double usa libm esatta). Ipotesi da verificare: il jitter del valore a 6 s deriva dal mescolamento delle due pluck, non da una deriva del suono. Sospetto secondario: contatto ponte non lineare in `tstring_run`.
+  - Criterio di misura: ElectroNick ha prima approvato la finestra di 6 s ("centroide 6 secondi va bene"), poi l'ha sostituita con 4 s, senza mescolare due pluck ("anzi metti lo stimatore su 4 secondi, senza ovviamente mescolare due pluck"). `MEASURE_SECONDS = 4.0` in `tools/reference/calibrate_pitch.py`. Il 4 s copre solo la prima pluck (il suono dura circa 2,5 s), quindi il valore di 6 s, che mescolava le due pluck, non è più il criterio.
+  - Risultato con le tabelle a 4 s: sui punti esatti della tabella le corde passano 0,1 cent per costruzione; le PREVIEW passano 0,5 (massimo sul punto 0,49). Verifica fuori griglia FALLITA (`verify_pitch.py`): prima corda 1410 su 4388 casi sopra 0,1 cent (massimo 4,31); Sa 84 su 200; kharaj 42 su 200; preview 22 su 200 sopra 0,5 (massimo 2,62). Sulla griglia di semitoni la prima corda ha 2 casi su 5832 sopra 0,1 (massimo 0,33, swara 16 e 17, dove il blend FLAT/SHARP è lineare tra i passi di shift).
+  - Diagnosi: l'interpolazione lineare della correzione tra i punti Sa non è liscia, con salti di 1–5 cent tra Sa vicini. Float32 e double danno correzioni diverse allo stesso valore (+1,306 contro +0,679 a 38,22), quindi la sensibilità non è solo arrotondamento.
+  - Test dei rami di contatto (copia scratch con contatore, sweep di 0,32 cent): i cambi di ramo sono frequenti in tutte le celle (30k–53k), quindi il conteggio non distingue le celle caotiche. L'ipotesi dei rami di contatto in `tstring_run` come causa resta non confermata e non esclusa. Il caos dipende dal Sa: a Sa 410, jitter (deviazione standard della seconda differenza) 0,65 cent con jawari 1 e 0,32 con jawari 4, pendenza −0,2 e −0,5 cent/cent. A Sa −1600, jitter 0,002–0,009 con jawari 1 e 4, pendenza −1,01. Causa del caso Sa 410 non trovata.
+  - Alternative aperte: i numeri fuori griglia di questa voce sono superati. Vedi la voce 2026-11-29 «STATO CORRENTE», sopra.
 
 ### 2026-11-29 — SILENZIO DELLA CORDA A CORREZIONE ~30 CENT: COEFFICIENTI STABILI (tstring.c)
 - Causa: con θ ≈ π il termine 1+cos θ cancella in float (`fm_cosf` ha errore assoluto ~1e-6). Il denominatore va a 0, il coefficiente diventa inf, il NaN si propaga e l'uscita lo converte in 0, cioè silenzio. Esempio: Sa con correzione 29,90 cent, modo 54 della corda 0, blocco 0.

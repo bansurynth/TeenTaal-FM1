@@ -58,9 +58,10 @@ The same DSP sources build for the host (gcc) and the FM-1 (JieLi clang), with n
 **Tanpura.** The model of van Walstijn, Bridges and Mehes (DAFx-16): each string is a sum of modes with stiffness and
 frequency-dependent damping (σ0, σ1, σ3); the bridge contact (jawari) is solved in closed form each step; the cotton
 thread is a spring-damper whose position is the "jawari" control. Reduced for the FM-1: strings at half rate
-(22 kHz) then a half-band upsampler, modes truncated per string (6/8/8/3 kHz), the body as 24 parallel IIR sections
-fitted to the paper's response, an 8.5 kHz low-pass against aliasing, loudness compensation over Sa and jawari, the
-geometry following Sa. It runs on the second core: about 58 % of it at 360 MHz (estimated from the emulator).
+(22 kHz) then a half-band upsampler, modes truncated per string (6/8/8/3 kHz) with a 200 Hz taper below the cutoff, the
+body as 24 parallel IIR sections fitted to the paper's response, an 8.5 kHz low-pass against aliasing, loudness
+compensation over Sa and jawari, the geometry following Sa. It runs on the second core: estimated 26–80 % of it at
+360 MHz depending on Sa and jawari (worst case 79.68 %, budget 85 %; emulator instruction count).
 The full reference model is in `tools/reference/tanpura_ref.c` (host only).
 
 **Tabla.** 23 takes of 12 strokes from the Freesound pack "tabla bols" by mmiron (CC0), trimmed to about 1 s, stored
@@ -109,11 +110,11 @@ python3 tools/reference/calibrate_pitch.py --generate --upper --jobs 4
 make build-host/pitch_probe build-host/regress
 python3 tools/reference/calibrate_pitch.py
 tools/test/run_tests.sh
-python3 tools/reference/verify_pitch.py --all-notes --jobs 4   # optional, all semitone Sa values and off-grid cases
+python3 tools/reference/verify_pitch.py --jobs 4   # calibration grid (gate) and off-grid cases (declared limits)
 ```
 
 `--cache PATH` can resume a long generation with the same probe binary and NumPy version; use separate cache files
-for each header. The measurement is the power centroid near the fundamental 0.5–2.5 s after a pluck. It is not a
+for each header. The measurement is the power centroid near the fundamental over the first 4 s after a pluck (`MEASURE_SECONDS` in `calibrate_pitch.py`, which covers the first pluck only). It is not a
 substitute for listening, especially when jawari splits the fundamental. Regenerate the golden hashes only after
 checking that any change to the sound is intended.
 
@@ -125,7 +126,7 @@ Measured in fm1-emu in realistic mode, which runs at 240 MHz; the FM-1 runs at 3
 |---|---|---|---|
 | First core: tabla, taal, tone, mixer | 5 % | ~3.3 % | 35 % |
 | Second core: tanpura | 87–89 % | ~58–59 % | 85 % |
-| Application image | 331 KB of 581 KB | | ≥ 150 KB free |
+| Application image | 331 KB of 581 KB | | ≥ 100 KB free |
 | RAM `.data+.bss` | 71.4 KB of 96 KB | | ≥ 25 % free |
 
 Settings are saved in an fm1-base store object at flash offset 0xDA000/0xDB000, in the application's data area.

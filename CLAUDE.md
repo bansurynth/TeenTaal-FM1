@@ -135,7 +135,7 @@ void mod_render(mod_t *m, int32_t *out, int n_samples);  /* somma in out: mono, 
 | Tabla | 30% | ~2450 | 64 KB + **campioni registrati** nell'area dati, ~160 KB (deciso da ElectroNick allo step 4: vedi `DECISIONS.md`) | 48 KB |
 | Taal, reftone, mixer | 5% | ~410 | 32 KB | 8 KB |
 | UI e sistema | resto, con almeno il 20% di margine | | UI 100 KB; piattaforma ~79 KB | |
-| Margine | | | ≥ 150 KB dello slot app | ≥ 25% di `.data+.bss` e pool |
+| Margine | | | ≥ 100 KB dello slot app | ≥ 25% di `.data+.bss` e pool |
 
 Le percentuali CPU sono stime finché non c'è una misura `plat_cpu_pct()` sul dispositivo (l'emulatore conta istruzioni, non cicli). Il secondo core è dedicato al tanpura (ElectroNick, step 2b): le altre percentuali restano riferite al primo core. Budget di flash e RAM proposti allo step 0, da confermare.
 

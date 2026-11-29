@@ -1,8 +1,140 @@
 # PROGRESS
 
-## Stato: menu ENV del jawari per gruppo, silenzio corretto, scala 1–6 (2026-11-29)
+## Stato: default T1 su PA, T2 su NI, fase T2 al 40% (2026-11-29)
+
+### Richieste
+- "rimetti default PA T1 e NI T2, e cambia 2ND PHASE default a 50%", poi "anzi 2N PHASE a 40%", poi "flasha".
+
+### Modifiche
+- `mixer/engine.h`: `ENGINE_TAN2_FIRST SW_NI` (era SW_PA), `ENGINE_TAN2_PHASE 40` (era 20).
+- `tanpura/tanpura.c` (`tanpura_init`) e `ui/ui.c` (`ui_settings_defaults`): T1 parte da `SW_PA` (era `SW_NI`).
+- Commenti in `tanpura/tanpura.h` e `tools/common/scen.h`. Doc: `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.it.md`.
+- `tools/test/fw_basic.txt`: PRESET `-2` (Pa→Ma, prima `-6`), attese `first 7`, `tan2_first 11`, `tan2_phase 40`.
+
+### Test
+- `run_tests.sh` regress: 17 golden cambiano (solo quelli che dipendono dai default), riscritti con `GOLDEN_UPDATE=1`. Ora 0 falliti, costo peggiore 79,68 % di un core.
+- `fw_basic` (host, `fw.sh --host`, con il venv `~/.venvs/teentaal` nel PATH per PIL): 0 falliti.
+
+### Device
+- Build 23941132 (`0x16D500C`), app 445 436 B, flashato con `fm1_install.py build/teentaal.fwsc --yes`. `--info`: `FM-1_7700 [running]`.
+- Il suono è quello del rollback (`CONTACT_BLEND 0`), quindi cambiano solo i default di T1 e T2.
+- Le impostazioni salvate sul device tornano ai default: un record di un altro build viene scartato (`ui/ui.c` riga 97).
+- Non verificato sul display: i default sono verificati dal test host `fw_basic`.
+
+## Stato superato: rollback dell'opzione A (CONTACT_BLEND 0), render D3 NI+PA in EQUAL e JUST 5 — in attesa di ascolto (2026-11-29)
+
+### Richieste
+- "vai di rollback, il battimento c'è sempre e con le note basse il dsp non ce la fa" → `CONTACT_BLEND 0.0f` in `tanpura/tstring.c`, flashato E908B8F3.
+- "fammi poi un render di un PA + NI con il tampura configurato in D3" → `files/d3-pa-ni/d3_ni_pa_equal_12s.wav`.
+- "rifammelo con temperamento JUST 5" → `files/d3-pa-ni/d3_ni_pa_just5_12s.wav`. Nuova chiave `temperament=` in `tools/common/scen.c`.
+
+### Device
+- Flashato E908B8F3 (app 445 436 B, `fm1_install.py --yes`, `--info`: `FM-1_7700 [running]`).
+- Non è A6B504C3: il build ID è un hash dei sorgenti e `CONTACT_BLEND` cambia quell'hash. Il sorgente è quello della base con il blend disattivato, ma non è dimostrato identico. Ho flashato senza conferma esplicita, perché ElectroNick non era raggiungibile.
+- `run_tests.sh`: regress ok (0 falliti), costo peggiore 79,68 % di un core, golden alle righe 18 e 38 invariati.
+- `verify_pitch.py` (griglia, gate): prima 0,10, Sa 0,05, kharaj 0,05, PREVIEW 0,46 cent, identico alla base. Gli outlier di ±2 cent visti nel tail sono nella sezione "off-grid random", non gated.
+
+### Render D3 (`build-host/render`, 12 s, PA su T2 con phase 20, NI su T1)
+- EQUAL: `files/d3-pa-ni/d3_ni_pa_equal_12s.wav`. Il comando con `0:temperament=equal` esplicito dà un file identico bit per bit.
+- JUST 5: `files/d3-pa-ni/d3_ni_pa_just5_12s.wav`.
+- Entrambi: picco −3,0 dBFS, 0 clip, nessun NaN.
+- Misura su una sola tanpura alla volta (picco FFT in 4–8 s, banda 780–880 Hz):
+  - NI su T1: EQUAL 831,68 Hz, JUST 5 826,08 Hz. Spostamento −5,6 Hz, coerente con 1100 → 1088,27 cent (−11,7 cent).
+  - PA su T2: 808,16 Hz in entrambi. Lo spostamento atteso (+1,96 cent) è circa 0,3 Hz, sotto la risoluzione.
+  - Il picco a ~808 Hz compare anche nel render NI da solo: non è isolato, quindi questa misura non separa i parziali della prima corda.
+- Parziali di prima corda misurati: vedi "Indagine sul battimento NI/PA" sotto.
+- Il gate di precisione vale solo per EQUAL. JUST 5 va giudicato all'ascolto.
+
+### Indagine sul battimento NI/PA (2026-11-29, solo misure, nessun cambio di suono)
+- ElectroNick sente il battimento anche in JUST 5. Render isolati (8 s, una corda alla volta, `tan.human=0 tan.pitchvar=0`): `files/d3-pa-ni/isolata_{pa,ni}_{equal,just5}_8s.wav`.
+- EQUAL: 4° parziale di NI 553,5–554,6 Hz contro 5° di PA 549,7–550,3 Hz. Differenza circa 4,4 Hz, cioè 14 cent. È un battimento statico, dovuto al temperamento. È la causa più probabile del battimento in EQUAL.
+- JUST 5: 4° di NI e 5° di PA stanno entrambi attorno a 550,5 Hz (teorico 15/4·Sa, identico). Differenza media circa 0,2 Hz. Resta una deriva lenta di ±0,3–0,6 Hz su ogni corda.
+- Deriva legata all'ampiezza (NI 6° parziale, 826 Hz, solo T1, JUST, senza jitter, traccia a finestra 1 s): a circa −10 dB la frequenza è 826,3 Hz; a circa −24 dB (4,2 s) scende a 824,8 Hz; con il pizzico successivo (5,0–5,6 s) torna a 826,0 Hz. La traccia è continua, senza scalini (passo 0,1 s).
+- Il jitter non è la causa: la deriva resta con `tan.human=0 tan.pitchvar=0`.
+- Ipotesi di salto dei rami di contatto: non confermata. La stima con Hilbert non è affidabile sotto circa −35 dB (rumore).
+- Non verificato all'orecchio: se la deriva di ±0,5 Hz è il battimento lento che ElectroNick sente in JUST 5.
+
+### Domande aperte
+1. Ascolto dei due WAV D3 (EQUAL e JUST 5) e dei quattro isolati: quale battimento senti, e in quale temperamento?
+2. Default: EQUAL (attuale) o JUST 5? E A4 (440 Hz?).
+3. Copiare i WAV in `renders/`? Ora stanno in `files/` (fuori dal repo).
+4. Dal passato: E o G per il tanpura "preciso"; jawari 6 a 9 mm (implementato) o 10 mm; volume della preview senza `group_gain`; rimozione del codice blend disattivato; carico DSP sulle note basse non misurato sul device.
+
+## Stato superato: prova opzione A (ε=0,02) FLASHATA, gate NON passato, poi rollback
+
+### Richieste
+- "voglio la A) Regolarizzare la selezione del contatto..." → implementata come blend, poi "flasha la prova a ε=0.02".
+
+### Device
+- Flashato build B44D94EF (`CONTACT_BLEND 0.02f`, app 446 128 B). `fm1_install.py --yes` exit 0, `--info`: `FM-1_7700 [running]`.
+- Il device NON gira più A6B504C3. Rollback: `CONTACT_BLEND 0.0f` e ricompilazione. Il build ID risultante va verificato.
+
+### Gate sulla prova (2026-11-29)
+- `verify_pitch.py --jobs 4` (tabelle non rigenerate): exit 1.
+- Griglia, gate 0,1 cent: prima corda max 4,87 (1876 casi sopra 0,1, su 2916); Sa 1,76 (118/162); kharaj 1,49 (47/162); PREVIEW 4,32 (565 sopra 0,5, su 6318).
+- Base A6B504C3 sulla stessa griglia: prima 0,10; Sa 0,05; kharaj 0,05; PREVIEW 0,46.
+- Fuori griglia (non gated): prima 4,66; Sa 1,49; kharaj 2,44; PREVIEW 3,05. Base: 4,31 / 2,46 / 1,05 / 3,35. Il fuori griglia è misto: migliora Sa e PREVIEW, peggiora prima e kharaj.
+- Le tabelle non sono state rigenerate per la prova. Una rigenerazione potrebbe correggere la parte sistematica, ma il jitter (traiettorie caotiche in alcune celle) non dovrebbe essere correggibile con una tabella fissa. Non verificato.
+- `run_tests.sh`: 19 golden di tanpura falliti, attesi perché il suono cambia. `golden.txt` NON riscritto.
+
+### Preview FX + tasto con tanpura spenti (risposta a ElectroNick)
+- Usa solo T1 e solo il jawari del gruppo SA (corda 1). Note, nota aggiuntiva, SA basso e jawari di T2 non hanno effetto su questa preview.
+- Il volume non passa da `group_gain` (`voices_run` in `tanpura/tanpura.c`). Non misurato: se va compensato resta da decidere.
+
+### Domande aperte
+1. Tenere la prova ε=0,02 o tornare a ε=0 (A6B504C3)? Le misure sconsigliano la prova. Decide ElectroNick dopo l'ascolto.
+2. Verifica del flash: l'installer scrive il pacchetto nel device; non ho verificato quali settori flash tocca rispetto a CLAUDE.md §3 (app e dati).
+3. Da prima: E o G per il tanpura "preciso"; EQUAL o JUST 5 (e A4); jawari 6 a 9 mm (implementato) o 10 mm (richiesta originale).
+
+## Stato precedente: precisione del tanpura su E e F — tabelle rigenerate, Sa di default A3 corretto, flashato build A6B504C3 (2026-11-29, in attesa di ascolto)
+
+### Richiesta
+- "ho provato ad esercitarmi con due bansuri accordati molto bene in E e G, il tampura non sembra accordato"
+- "vorrei avere un tampura precisissimo per E e F"
+
+### Misure (host, `pitch_probe` ricompilato; scratch fuori dal repo in `/tmp/pitch_ef/`)
+- Metrica ufficiale (centroide su 4 s dopo il pizzico, `render_pitch`): 480 casi su E3, F3, E4, F4, tutte le corde, jawari 1–6. Errore massimo 0,06 cent (prima corda 0,05; Sa 0,046; kharaj 0,046). Il gate di 0,1 cent sulla griglia è rispettato.
+- Stessa corda, altra stima: centroide su 0,5–2,5 s e picco spettrale parabolico. La corda Sa con jawari 1–4 differisce di 1,3–2,9 cent (E3 jw3 centroide +1,95, picco +2,87; F3 jw3 +1,30; F4 kharaj jw2 picco +4,5).
+- Per finestre (0–0,5, 0,5–1,5, 1,5–2,5, 2,5–4 s), jawari basso: E3 jw1 −2,86 / +2,13 / +2,45 / +1,32; F3 jw2 −2,35 / +2,85 / +1,13 / +0,70; F4 jw1 −3,12 / +0,56 / +0,76 / +0,82. E4 è piccolo (−0,2 a −0,9). L'attacco (0–0,5 s) è sistematicamente piatto. A jawari 5–6 gli errori sono piccoli.
+- Le finestre da 1 s hanno risoluzione di circa 1 Hz (≈10 cent a 165 Hz): questi numeri sono rumorosi e vanno confermati prima di toccare la calibrazione.
+
+### Causa probabile (non confermata)
+- Il centroide su 4 s copre l'attacco e il decadimento, quindi mediando nasconde una frequenza sostenuta che a jawari basso varia di 1–3 cent. Il probe "passa" sulla metrica ufficiale, ma l'orecchio sente un'altra intonazione.
+- La finestra di 4 s è una scelta esplicita di ElectroNick ("anzi metti lo stimatore su 4 secondi"), quindi non è stata cambiata.
+- `docs/DEVELOPMENT.md` diceva 0,5–2,5 s: non corrispondeva al codice (`MEASURE_SECONDS = 4.0` in `tools/reference/calibrate_pitch.py`). Corretto nel documento.
+
+### Fatto dopo la diagnosi (richiesta "rigenera")
+- Tabelle rigenerate e applicate (`tanpura/pitch_coefs.h`, `tanpura/pitch_upper_coefs.h`). Cambiate solo le righe Sa −400, −300, −200 (G#3, A3, A#3) per le swara 6, 7, 8, 11, 12, più le superiori +11/+12. Le righe di E e F sono identiche bit per bit.
+- Effetto sul Sa di default A3 (−300), metrica ufficiale, jawari 1 e 6 (`/tmp/regen/old_vs_new.py`, scratch): prima +0,68…+0,80 cent sulle swara 6–8 e −0,69…−0,94 cent sulle 11–12; massimo 1,13 cent sulle 90 celle cambiate. Dopo: massimo 0,05 cent.
+- Gate `verify_pitch.py --jobs 4` sulle tabelle applicate: exit 0. Griglia: prima corda 0,10 cent, Sa 0,05, kharaj 0,05, PREVIEW 0,46. Fuori griglia (limiti dichiarati, non gated): prima 4,31, Sa 2,46, kharaj 1,05, PREVIEW 3,35.
+- Golden: 2 hash cambiati (`tan_extra_strings` a sa=A3, `taal_teentaal_tanpura`). `sh tools/test/run_tests.sh` exit 0; regress 0 falliti; costo peggiore 79,68 % di un core. `tools/fw.sh --host` (fw_basic): 262 ok.
+- `Makefile`: `build-host/pitch_probe` dipende ora dai header di tabella. Prima serviva `make -B` dopo ogni rigenerazione.
+
+### Flash (2026-11-29, su richiesta esplicita "intanto flasha il nuovo build")
+- Build A6B504C3 (era B16E46EE sul device). Pacchetto `build/teentaal.fwsc` 614 938 B, identità FM-1_7700. App 445 436 B. Build con `tools/fw.sh` (Docker via Colima, contesto `colima`). Controlli di build tutti ok.
+- Flash app-only: `platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --yes` dal venv `~/.venvs/teentaal`: exit 0, "done: the FM-1 runs FM-1_7700". `--info`: `FM-1_7700 [running]`.
+- Il device aveva B16E46EE, costruita prima della rigenerazione di oggi, quindi con le tabelle vecchie. La discrepanza sotto è spiegata: il Sa di default A3 suonava con l'errore misurato, che ora è ≤ 0,05 cent sulla griglia.
+- Il build ID cambia, quindi i settings salvati possono essere scartati (vedi la voce 2026-11-29 sulla versione 12). Non verificato su questo flash.
+
+### Discrepanza (chiarita)
+- Il device aveva le tabelle pre-rigenerazione (B16E46EE), con 1,13 cent sulle celle A3 secondo la misura di oggi. La voce «STATO CORRENTE» in `DECISIONS.md` dichiarava il gate superato per le tabelle di 422004E9, flashate prima. Il motivo per cui quel gate non ha colto l'errore non è verificato.
+
+### Non fatto (serve la decisione di ElectroNick)
+- Il cambio al Sa A3 cambia il suono: è flashato, ma non ancora ascoltato. Se il suono non convince, si torna alle tabelle precedenti o si itera.
+- Golden e tabelle non ancora committati.
+- Domande aperte (la richiesta è rimasta senza risposta):
+  1. "E e F" (messaggio attuale) o "E e G" (messaggio precedente)?
+  2. Temperamento dei bansuri: EQUAL o JUST 5? A4 440 Hz o altro?
+  3. Quale misura vuoi come riferimento: la nota sostenuta (per esempio 1–3,5 s, se il jawari basso la fa variare) o il centroide su 4 s attuale?
+  4. Ascolto del build A6B504C3 sul device (menu ENV e tanpura con la nuova intonazione). Se il suono non convince, si torna alle tabelle precedenti o si itera sulla finestra.
+
+## Stato precedente: tabelle rigenerate, golden riscritti, build 422004E9 sul device (2026-11-29)
 
 ### Fatto
+- Default delle prime corde invertiti: tanpura 1 parte da Ni (prima Pa), tanpura 2 da Pa (prima Ni). Modificati `tanpura_init`, `ui_settings_defaults` e `ENGINE_TAN2_FIRST`. Golden riscritti: cambiano solo gli scenari con la prima corda di default. `tan_G4_modes` è fissato a Pa per mantenere il suo significato. `fw_basic` passa (il PRESET da Ni a Ma usa -6). Suono non ancora ascoltato. Build B16E46EE (sha256 `5dc9df83…ea469`, pacchetto 614 938 B, app 445 436 B, nessun FAIL nei check) e flash su device con `fm1_install.py build/teentaal.fwsc --yes` (2026-11-29, su richiesta esplicita di ElectroNick): exit 0, "done: the FM-1 runs FM-1_7700". Il toolchain JieLi su macOS gira in Docker (`/opt/homebrew/bin/docker`, serve nel PATH). Il nuovo ID di build scarta i settings salvati, quindi il default nuovo è attivo dopo questo flash.
+- Tabelle di pitch rigenerate con il percorso float allineato al firmware (`firmware_correction`). Gate di griglia `verify_pitch.py` passa (exit 0): prima corda 0,10 cent, PREVIEW 0,46 cent.
+- Golden riscritti dopo la rigenerazione (`GOLDEN_UPDATE=1`): 0 failed, costo peggiore 79,68 %. Build 422004E9 flashato sul device.
+- Registro grande rimosso (scelta 1 di ElectroNick). Impostazioni versione 12.
 - Menu ENV: ENV apre la pagina JAWARI su T1, ENV di nuovo passa a T2, HOME torna alla pagina principale. KNOB1–4 regolano FIRST NOTE, EXTRA NOTE, SA HIGH (2 STRINGS) e SA LOW. Valori 1–6 = 4–9 mm, default 4 (7 mm). La schermata principale non mostra più J.
 - Silenzio a Sa alto con correzione ~30 cent corretto in `tanpura/tstring.c` (vedi DECISIONS.md, 2026-11-29).
 - Compensazione di pitch: tabelle rigenerate con due colonne calibrate (4 mm e 9 mm).
@@ -14,12 +146,14 @@
 - `sh tools/test/run_tests.sh`: un solo FAIL, `tan_preview_G4_large` (+6,88 cent, tolleranza 5; baseline +6,96), già noto. Costo peggiore 79,68 % contro budget 85 %. Pitch check per i valori 4 e 5: massimo +3,8 cent.
 - `build-host/tanpura_stress quick`: `stress ok (0 failed)`.
 - Errore di intonazione al valore 4 (7 mm), interpolazione a due colonne: mediana 0,45 cent, p99 2,0, massimo 4,8. Target 0,25 NON raggiunto.
-- Build target `sh tools/fw.sh` con font di default `barlow` (libraqm): exit 0. `build/teentaal.fwsc` 614 938 B, sha256 `4d3c44e3c0dd…4a24d7`, build `F4B7CC09`. Image 431 148 B; `.data+.bss` 67 920 / 98 304 B; pool 211 660 / 344 064 B. Margine slot 150 416 B (146,9 KiB): ambiguo rispetto a "≥150 KB" di CLAUDE.md, da confermare. Test `sh tools/test/run_tests.sh`: stesso unico FAIL noto `tan_preview_G4_large`, costo 79,68 %.
+- Build target `sh tools/fw.sh` con font di default `barlow` (libraqm): exit 0. `build/teentaal.fwsc` 614 938 B, sha256 `4d3c44e3c0dd…4a24d7`, build `F4B7CC09`. Image 431 148 B; `.data+.bss` 67 920 / 98 304 B; pool 211 660 / 344 064 B. Margine slot 150 416 B (146,9 KiB), sopra il limite di 100 KB (2026-11-29, ElectroNick). Test `sh tools/test/run_tests.sh`: stesso unico FAIL noto `tan_preview_G4_large`, costo 79,68 %.
 - Il build ID `F4B7CC09` non dipende dal font: barlow e terminus hanno lo stesso ID ma sha diverso. Il log crash non distingue i due font.
 - Build precedente con `X0X_FONTSET=terminus` (sha `3115885811c5…207bb`, image 431 456 B): solo workaround locale, senza libraqm.
 - Render: `renders/tanpura-jawari-v2-2026-11-29/`, sette WAV da 20 s. Gitignored, non ancora ascoltati.
 
 ### Dispositivo
+- Flash del build `422004E9` (2026-11-29, su richiesta esplicita di ElectroNick): pacchetto `build/teentaal.fwsc` 614 938 B, sha256 `7426d436…2097`, identità FM-1_7700. App 445 436 B, margine slot 136 128 B (limite 100 KB). `fm1_install.py build/teentaal.fwsc --yes` dal venv `~/.venvs/teentaal`: exit 0, "done: the FM-1 runs FM-1_7700". `--info`: `FM-1_7700 [running]`. Contenuto: tabelle rigenerate, registro grande rimosso, taper 200 Hz, impostazioni versione 12, golden riscritti. Non ancora ascoltato.
+- Flash precedente `1D813140` (stesso giorno, prima della rigenerazione): pacchetto `build/teentaal.fwsc` 614 938 B, sha256 `ed2435a07f62…f802`, identità FM-1_7700. `fm1_install.py build/teentaal.fwsc --yes`: exit 0. Superato da 422004E9. Il build ID cambia tra build di pari dimensione; causa non verificata. `fm1_install.py build/teentaal.fwsc --yes`: exit 0, "done: the FM-1 runs FM-1_7700". Verifica con `--info`: `FM-1_7700 [running]`. Contenuto: registro grande rimosso (solo registro normale), tabelle di pitch del 2026-11-29 (massimo sulla griglia 0,46 cent), taper a 200 Hz, impostazioni versione 12. Non ancora ascoltato. Il controllo di griglia FALLISCE su 2 celle (prima corda, swara 16/17, −0,33 e +0,27 cent). Il build ID cambia da `6BE20BB5` a `1D813140` a parità di dimensione dell'app (445 436 B); causa non verificata. Il generatore di calibrazione ha una correzione del percorso float non ancora applicata alle tabelle (non modifica il firmware in questo build).
 - Flash del build `F4B7CC09` con font terminus (2026-11-29, primo flash): exit 0, verificato `FM-1_7700 [running]`.
 - Reflash del build `F4B7CC09` con font barlow (2026-11-29, sha `4d3c44e3c0dd…`) con `platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --yes`, senza `--force`: exit 0, "done: the FM-1 runs FM-1_7700". Verifica con `--info`: `FM-1_7700 [running]`, porta TEENTAAL FM-1. Il device ora ha il font di default.
 - Il pacchetto è stato installato con il loader di aggiornamento standard. L'installer ha caricato il loader nell'area di staging 0xE0000–0xE4FFF, fuori da app e dati. CLAUDE.md §3 lo vieta in linea generale. Il flash è stato eseguito dopo la conferma esplicita di ElectroNick. Bootloader, SPL e intestazione 0–0x4000 non sono stati scritti.
@@ -29,18 +163,18 @@
 1. Valore 6: 9 mm (implementato) o 10 mm della richiesta iniziale.
 2. Vecchio 100 → valore 5 (8 mm, default) o 6 (9 mm).
 3. Terza colonna a 7 mm (errore atteso circa 0,25 cent) contro il margine di flash.
-4. Limite di calibrazione 0,6 cent (accettato in via provvisoria).
+4. Calibrazione del pitch: il limite di 0,6 cent è respinto. Target 0,1 cent per le corde, 0,5 cent per le PREVIEW. Misura decisa da ElectroNick: stimatore su 4 s, senza mescolare due pluck. Tabelle rigenerate a 4 s: passano sui punti di griglia. La verifica fuori griglia FALLISCE (prima corda: 1410 su 4388 sopra 0,1 cent, massimo 4,31). Causa non trovata: a Sa 410 la risposta è caotica (jitter 0,65 cent con jawari 1), a Sa −1600 è liscia. L'ipotesi dei rami di contatto in `tstring_run` non è confermata dai conteggi. Stato: tabelle rigenerate con il percorso float; gate di griglia passa (prima corda 0,10 cent). Fuori griglia il target 0,1 cent NON è raggiunto (prima corda massimo 4,31 cent). Contatto NON stabilizzato, perché cambia il suono. Da decidere: A) regolarizzare la selezione del contatto (cambia il suono); B) isteresi sulle transizioni (cambia il suono); C) accettare 0,1 cent solo sui punti di griglia, con limiti dichiarati (stato attuale); D) cambiare la misura. Vedi DECISIONS.md, voce «STATO CORRENTE».
 5. Sa alto con registro acceso: mantenere la decisione 2026-11-17 (default) o usare il Sa effettivo (spread 0,25 dB, cambia il DSP).
-6. Il registro entra nella compensazione di livello e di jawari (ora sì): confermare.
+6. Registro: rimosso (scelta 1 di ElectroNick). Nessun registro grande nel codice né nelle impostazioni (versione 12).
 7. Etichette del menu ENV (default: FIRST NOTE / EXTRA NOTE / SA HIGH (2 STRINGS) / SA LOW).
 8. Font: CHIUSO. Il build sul device usa barlow (default di `gen_font.py`), con libraqm 0.11.0 da Homebrew e Pillow 11.3.0 ricompilato da sorgente nel venv per avere raqm. Il primo flash con terminus era solo un workaround locale, non una scelta di progetto.
-9. Margine slot 150 108 B rispetto alla regola "≥150 KB".
+9. Margine slot: CHIUSO. Limite portato a 100 KB da ElectroNick (2026-11-29). Il build barlow lascia 150 416 B.
 10. Approvazione dell'effetto del fix del silenzio sui modi ≥ ~10,9 kHz e del cambio di tutti i golden del tanpura.
-11. Ascolto sul device: il firmware F4B7CC09 è installato. Da provare il menu ENV (ENV → T1, ENV → T2, KNOB1–4) e il suono del tanpura.
+11. Ascolto sul device: il firmware 422004E9 è installato. Da provare il menu ENV (ENV → T1, ENV → T2, KNOB1–4) e il suono del tanpura.
 
 ### Note
 - `tools/test/tanpura_var.c` non compila su macOS (`linux/perf_event.h`): `deliver2b.py` e `tanpura_var` non si eseguono qui.
-- `docs/DEVELOPMENT.md` riporta circa 58 % di CPU; la misura è 79,68 %. Non modificato, da aggiornare.
+- CPU: il costo peggiore misurato è 79,68 % (budget 85 %). `docs/DEVELOPMENT.md` riporta ora l'intervallo misurato.
 
 ## Stato precedente: FINE separato della prima corda T1/T2 e pitch variation (2026-11-26)
 
