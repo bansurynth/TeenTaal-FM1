@@ -30,7 +30,7 @@ Formato: data — decisione — motivazione — alternative scartate.
 - Scelta: in `ui/ui.c` i nomi (`UI_SWARA`) non hanno la parola KOMAL. `UI_KOMAL` indica i komal (RE, GA, DHA, NI e le ottave alte RE', GA'). `ui_swara` disegna una riga di 1 px sotto il nome. Le note dell'ottava alta hanno l'apostrofo (SA', RE', GA', MA'). Vale per la home e per la pagina EDIT.
 - Motivo: la sottolineatura basta a indicare il komal e lascia spazio alle corde extra sulla riga.
 - Effetto: il DSP non cambia. `dsp/tuning.c` (`SWARA_NAME`) e il commento di `dsp/tuning.h:38` restano come sono, perché render e test usano quei nomi. I nomi degli swara non passano dal lettore dello schermo, quindi `words.tsv` non cambia.
-- Da confermare: "MA TIVRA" resta il nome della Ma tivra sullo schermo (nessun apostrofo). Nel commento di `dsp/tuning.h:38` "Ma'" è la tivra: le due notazioni non coincidono.
+- Confermato da ElectroNick (2026-11-30): "MA TIVRA" resta il nome della Ma tivra sullo schermo (nessun apostrofo). Nel commento di `dsp/tuning.h:38` "Ma'" è la tivra: le due notazioni non coincidono, e il testo a schermo non cambia.
 
 ### 2026-11-29 — SEL + TASTO: IL TONO SUONA ANCHE CON SEL (scelta di ElectroNick)
 - Domanda: con SEL premuto, un tasto deve suonare o restare muto? Risposta di ElectroNick: "sel_silent = no, ignora semplicemente il SEL".

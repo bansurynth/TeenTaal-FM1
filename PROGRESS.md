@@ -1,6 +1,6 @@
 # PROGRESS
 
-## Stato: 2ND DELAY, build 1937766A flashato, in attesa di ascolto (2026-11-30)
+## Stato: 2ND DELAY, build 1937766A flashato, chiuso da ElectroNick (2026-11-30)
 
 Build flashato su FM-1 (app-only, `fm1_install.py --no-resources`): "done: the FM-1 runs FM-1_7700", al primo tentativo.
 
@@ -33,7 +33,8 @@ Build flashato su FM-1 (app-only, `fm1_install.py --no-resources`): "done: the F
 
 ### Domande aperte
 - Il ritardo allunga la pausa prima di ogni ciclo di T2, e il pattern dentro il ciclo resta uguale. Va bene così, o vuoi che si allunghi anche il pattern dentro il ciclo?
-- Restano aperte le domande precedenti: "MA TIVRA" sullo schermo contro "Ma'" in `dsp/tuning.h:38`, il separatore " + ", e la sottolineatura dei komal nella pagina EDIT.
+- "MA TIVRA" sullo schermo resta così: confermato da ElectroNick (2026-11-30). Il commento di `dsp/tuning.h:38` usa "Ma'" per la tivra, ma il testo a schermo non cambia.
+- Separatore " + " e sottolineatura dei komal nella pagina EDIT: controllati da ElectroNick ("è tutto ok, ho controllato tutto").
 
 ## Stato precedente: SELECT tempo, ALGORITHM Sa (2026-11-30)
 
