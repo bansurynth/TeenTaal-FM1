@@ -1,6 +1,70 @@
 # PROGRESS
 
-## Stato: chiuso, SEL ignorato per il tono del tasto (2026-11-29)
+## Stato: SELECT tempo, ALGORITHM Sa, in attesa di controllo (2026-11-30)
+
+Batch costruito, verificato su host e target, e flashato su device (app-only, `fm1_install.py --no-resources`, build 409885AD). Non è ancora committato: attende il via di ElectroNick.
+
+### Richieste
+- Invertiti SELECT e ALGORITHM sulla schermata principale: SELECT cambia il tempo (1 matra/min per scatto; SEL + SELECT 10 per scatto); ALGORITHM cambia il Sa (semitono per scatto; SEL + ALGORITHM di un cent).
+- "Tono" letto come Sa (la funzione che aveva SELECT). Da confermare.
+- Documentazione e aiuto dell'emulatore aggiornati.
+
+### Modifiche
+- `ui/ui.c`: blocco degli encoder (~973–1006). `dsel` agisce su `TAAL_P_MPM` (×10 con SEL). `dalg` agisce su `ui_sa_semitones`, e con SEL su `ui_sa_clamp` (cents). Vale per le pagine 0 e 1. Aggiornati il commento di intestazione e quello di `ui_sa_semitones`.
+- `tools/test/fw_basic.txt`: comandi Sa su ALGORITHM; tempo su SELECT in home; controllo EDIT in fondo allo scenario (ALGORITHM giù e su, Sa da -300 a -400 e ritorno a -300).
+- Docs: `README.md`, `docs/MANUAL.md`, `docs/MANUAL.it.md`, `docs/CONTROLS.md`, `docs/CONTROLS.it.md`. Aiuto dell'emulatore: `platform/fm1-base/web/emu/index.html`.
+- DSP invariato.
+
+### Test
+- `sh tools/fw.sh --host`: ok.
+- `tools/test/fw_basic.txt`: 0 fail, 288 expect ok.
+- `sh tools/test/run_tests.sh`: `regress ok (0 failed)`, hash golden invariati, costo peggiore 79,68 % di un core.
+- `sh tools/fw.sh` (target): exit 0. Build ID 409885AD, app 445.424 B, RAM .data+.bss 67.920 B di 98.304, pool 211.916 B di 344.064.
+- Flash app-only su FM-1 riuscito: "done: the FM-1 runs FM-1_7700". Il primo tentativo è fallito per un errore CoreMIDI (-304) all'avvio, prima di scrivere; il secondo è andato a buon fine.
+
+### Domande aperte
+- "Tono" = Sa: è corretto?
+- Su EDIT ALGORITHM cambia il Sa, quindi il tempo si cambia solo dalla home. Va bene, o preferisci il tempo anche su EDIT?
+- Flash app-only per il controllo sul device: lo faccio?
+- Restano aperte le domande precedenti: "MA TIVRA" sullo schermo contro "Ma'" in `dsp/tuning.h:38`; il separatore " + "; la sottolineatura dei komal nella pagina EDIT da verificare sul device.
+
+## Stato precedente: in attesa di controllo sul device, corde extra in home e notazione (2026-11-30)
+
+Batch costruito e caricato sul device (solo app). Non è ancora committato: ElectroNick controlla sul device prima.
+
+### Richieste
+- Le corde extra del tanpura compaiono in home, sulla stessa riga della prima: `PA + MA'`. Nessuna riga in più per il tanpura.
+- La riga CPU va in fondo alla schermata.
+- Komal sottolineato; apostrofo per l'ottava alta (SA', MA'). La parola KOMAL sparisce dai nomi.
+- Build e flash app-only per il controllo sul device.
+
+### Modifiche
+- `ui/ui.c`:
+  - `UI_SWARA` senza la parola KOMAL; `UI_KOMAL` segna i komal; `ui_swara` disegna una sottolineatura di 1 px sotto il nome.
+  - `ui_main_tan`: nome, stato, prima corda, poi " + " e la corda extra quando è attiva, poi il volume a destra.
+  - `ui_main`: tanpura a y=162 (46 px), TONE a y=30, CPU a y=226 (14 px).
+  - Pagina EDIT: le righe degli swara usano `ui_swara` (sottolineatura anche lì); `ui_row_value` non disegna più i nomi degli swara.
+- `docs/MANUAL.md`, `docs/MANUAL.it.md`: schermata con la corda extra e nota sulla notazione.
+- `docs/CONTROLS.md`, `docs/CONTROLS.it.md`: nota sulla notazione e sulla riga extra.
+- DSP invariato: `dsp/tuning.c` e `dsp/tuning.h` non cambiano (render e test usano quei nomi).
+- Lettore dello schermo: i nomi degli swara non passano da `app_say`/`ann_say`, quindi `words.tsv` non cambia.
+
+### Test
+- `sh tools/fw.sh --host` con `tools/test/fw_basic.txt`: 0 fail.
+- Screenshot host nel caso peggiore: `MA TIVRA + MA'` sta prima del volume `V100` con un margine piccolo.
+- `sh tools/test/run_tests.sh`: `regress ok (0 failed)`, hash golden invariati, costo peggiore 79,68 % di un core.
+
+### Device
+- `sh tools/fw.sh`: exit 0. Build ID B1D2FAE6, app 445.464 B, RAM .data+.bss 67.920 B di 98.304, pool 211.916 B di 344.064.
+- Flash app-only (`fm1_install.py build/teentaal.fwsc --no-resources --yes`): "done: the FM-1 runs FM-1_7700". Bootloader, SPL e OTA non toccati.
+- Il build ID nuovo fa scartare le impostazioni salvate al primo avvio (come per le build precedenti).
+
+### Domande aperte
+- Ma tivra: sullo schermo è "MA TIVRA"; in `dsp/tuning.h:38` "Ma'" indica la tivra, mentre sullo schermo "MA'" è l'ottava alta. Quale notazione tenere?
+- Separatore " + " tra la prima corda e la corda extra: va bene?
+- Sottolineatura dei komal nella pagina EDIT: da verificare sul device.
+
+## Stato precedente: SEL ignorato per il tono del tasto (2026-11-29)
 
 Step chiuso da ElectroNick: il tono del tasto con SEL premuto è approvato.
 

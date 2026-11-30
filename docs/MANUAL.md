@@ -17,11 +17,15 @@ silent; the saved settings come back as you left them.
  9 /16         KHALI                     <- the matra playing now: red on sam, blue in khali
  X       2       0       3               <- the cycle: a cell for each matra, grouped by vibhag
  # . . . . . . . # . . . . . . .
- TANPURA ON    PA V100                   <- tanpura 1: first string, volume
+ TANPURA ON    PA + MA' V100             <- tanpura 1: first string, extra string after + (when on), volume
  TANPURA 2 ON  NI V75                    <- tanpura 2: first string, volume
  TONE    OFF   SA V15                    <- the tone's swara, octave, volume (the note's name while a key is held)
  CPU ...
 ```
+
+Swara names use the Indian notation: a **komal** swara (RE, GA, DHA, NI) is underlined on the screen; the apostrophe
+marks the upper octave (SA', MA'); MA TIVRA is the sharp Ma. The extra string, set with EXTRA STRING (off by default),
+follows the first one after ` + `.
 
 ## Controls
 
@@ -34,8 +38,8 @@ silent; the saved settings come back as you left them.
 | **FX + a key** (any of the 27 keys, F2 to G4) | with both tanpuras off, pluck a string at the key's own note, up to four at once, without changing Sa; its octave is the tone's (OCT− / OCT+), at most one octave down |
 | **SEL + OCT− / OCT+** | Sa an octave down / up |
 | **PRESETS** | the taal; while the tabla plays, the new taal starts **at the end of the cycle** |
-| **SELECT** | Sa to the next semitone up or down per click (the cents are dropped); **SEL + SELECT**: by a cent |
-| **ALGORITHM** | tempo, 1 matra a minute per click (**SEL + ALGORITHM**: 10) |
+| **SELECT** | tempo, 1 matra a minute per click (**SEL + SELECT**: 10) |
+| **ALGORITHM** | Sa to the next semitone up or down per click (the cents are dropped); **SEL + ALGORITHM**: by a cent |
 | **KNOB1** | volume of tabla |
 | **KNOB2 / KNOB3** | volume of tanpura 1 / tanpura 2 |
 | **KNOB4** | volume of tone |
@@ -51,12 +55,12 @@ keyboard shows where the swaras are for the Sa you chose.
 ## Sa
 
 The default Sa is **A3 (220 Hz)**, for a bansuri in A (the flute's Sa is an octave higher). For a bansuri in G: turn
-**SELECT** down two clicks, from A3 to G3 (196 Hz). The 27 keys play F2 to G4, one note each. SEL + OCT− / OCT+ moves Sa by an octave; the cents are kept. The tanpura plays at the note shown (default A3). The dayan of the tabla tunes itself to Sa (to the octave between 190 and 380 Hz).
+**ALGORITHM** down two clicks, from A3 to G3 (196 Hz). The 27 keys play F2 to G4, one note each. SEL + OCT− / OCT+ moves Sa by an octave; the cents are kept. The tanpura plays at the note shown (default A3). The dayan of the tabla tunes itself to Sa (to the octave between 190 and 380 Hz).
 
 With both tanpuras off, hold FX and press any of the 27 keys (F2 to G4) to pluck a string on the first tanpura at
 that key's note, without changing Sa. Up to four notes sound together; a fifth press replaces the oldest. Each note
 holds about 5 seconds, then fades out over 0.3 seconds. If either tanpura is on, the FX chord does not pluck and the
-keys stay silent; Sa is set only with SELECT (SEL + a key does not set it). The pluck's octave follows OCT− / OCT+, but stays between the key's note and one octave below: OCT− drops it one
+keys stay silent; Sa is set only with ALGORITHM (SEL + a key does not set it). The pluck's octave follows OCT− / OCT+, but stays between the key's note and one octave below: OCT− drops it one
 octave (no further), and OCT+ does not raise it above the key's note. SEL does not change the pluck.
 
 The default tanpura cycle (5 seconds) plucks its first string, Sa, Sa and the lower kharaj at 0, 1.0, 1.75 and 2.5 seconds,
@@ -73,7 +77,7 @@ default is 4 (7 mm). **HOME** goes back. The main screen does not show the jawar
 
 ## Settings (EDIT)
 
-SELECT picks the row, PRESETS changes the value, HOME goes back. The dots at the bottom show where you are in the list.
+SELECT picks the row, PRESETS changes the value, ALGORITHM sets Sa, HOME goes back. The dots at the bottom show where you are in the list.
 
 | Row | What it sets |
 |---|---|

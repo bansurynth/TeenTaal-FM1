@@ -10,11 +10,11 @@
  *              end of the cycle; ElectroNick, step 6)        of each string (FINE), the same for the 2ND tanpura,
  *                                                            tanpura and tabla irregularity, tone swara, A reference,
  *                                                            bluetooth, tanpura filter
- *   ALGORITHM  tempo, 1 matra/min a step (SEL+ALGORITHM: 10)
+ *   ALGORITHM  Sa to the next semitone up / down (the cents dropped); SEL + ALGORITHM: by a cent
  *   key        the reference tone on that key's swara while held (its octave is the one set with OCT-/+)
  *   FX + key   with both tanpuras off, pluck the key's note, F2..G4 (up to 4 at once), in the tone's octave
  *   SEL + OCT-/+  Sa an octave down / up
- *   SELECT     Sa to the next semitone up / down (the cents dropped); SEL + SELECT: by a cent
+ *   SELECT     tempo, 1 matra/min a step (SEL + SELECT: 10)
  *   ENV        the JAWARI menu: KNOB1..4 the jawari of the four string groups of T1 (1 .. 6); ENV again: T2;
  *              HOME or EDIT leaves it
  *   KNOB1      tabla volume, KNOB2 tanpura 1 volume, KNOB3 tanpura 2 volume, KNOB4 tone volume
@@ -27,9 +27,11 @@
 enum { UI_KEY_C4 = 19 };                /* keys 0..26 are F2 .. G4, one semitone each: C4 is key 19 */
 enum { UI_FX_KEY_LO = 0, UI_FX_KEY_HI = 26 };   /* FX plucks F2 .. G4 */
 
-static const char *const UI_SWARA[TANPURA_FIRST_MAX + 1] = {"SA", "RE KOMAL", "RE", "GA KOMAL", "GA", "MA", "MA TIVRA", "PA",
-                                           "DHA KOMAL", "DHA", "NI KOMAL", "NI", "SA'", "RE KOMAL'", "RE'",
-                                           "GA KOMAL'", "GA'", "MA'"};
+static const char *const UI_SWARA[TANPURA_FIRST_MAX + 1] = {"SA", "RE", "RE", "GA", "GA", "MA", "MA TIVRA", "PA",
+                                           "DHA", "DHA", "NI", "NI", "SA'", "RE'", "RE'",
+                                           "GA'", "GA'", "MA'"};
+/* the komal swaras: their names are underlined (the shuddha ones are not), see ui_swara */
+static const uint8_t UI_KOMAL[TANPURA_FIRST_MAX + 1] = {0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0};
 enum { ROW_TEMPERAMENT, ROW_CYCLE, ROW_FIRST, ROW_EXTRA, ROW_TAN2_FIRST, ROW_TAN2_EXTRA, ROW_FINE0, ROW_TAN2_FINE0,
        ROW_FINE1, ROW_FINE2,
        ROW_FINE3, ROW_FINE4, ROW_TAN2_PHASE, ROW_HUMAN, ROW_TABLA_HUMAN, ROW_TONE, ROW_A4, ROW_BT, ROW_BT_DEV, ROW_BT_LINK,
@@ -304,6 +306,15 @@ static void ui_note(char *b, int32_t c, int cents)
     }
 }
 
+/* a swara's name in a font, underlined when komal; returns the end x */
+static int32_t ui_swara(int32_t x, int y, const felucca_font_t *f, int sw, uint16_t c)
+{
+    int32_t x1 = cv_text(x, y, f, UI_SWARA[sw], c);
+    if (UI_KOMAL[sw])
+        cv_rect(x, y + f->h, x1 - x, 1, c);
+    return x1;
+}
+
 static void ui_say(const char *a, const char *b)
 {
     ui_msg[0][0] = ui_msg[1][0] = 0;
@@ -406,12 +417,34 @@ static void ui_taal(void)
     ui_drawn_matra = mt, ui_drawn_taal = tl * 64 + next;
 }
 
+/* a line's volume, "V80", right-aligned at x=230 */
+static void ui_vol_right(int y, int32_t v)
+{
+    char t[12], u[12];
+    t[0] = 0;
+    ui_cat(t, "V"); ui_num(u, v, 0); ui_cat(t, u);
+    cv_text(230 - text_w(&FONT_XS, t), y, &FONT_XS, t, C_WHITE);
+}
+
+/* a tanpura's line: its state, its first string, then its extra string when on, and its volume */
+static void ui_main_tan(int y, const char *name, int target, int mix)
+{
+    int32_t on = ui_get(target, TANPURA_P_ON), mute = ui_get(target, TANPURA_P_MUTE);
+    int32_t extra = ui_get(target, TANPURA_P_EXTRA), x;
+    cv_text(10, y, &FONT_XS, name, C_GRAY);
+    cv_text(84, y, &FONT_XS, on ? (mute ? "MUTE" : "ON") : "OFF", on && !mute ? C_HI : on ? C_GRAY : C_DIM);
+    x = ui_swara(120, y, &FONT_XS, ui_get(target, TANPURA_P_FIRST), C_WHITE);
+    if (extra >= 0) {
+        x = cv_text(x, y, &FONT_XS, " + ", C_WHITE);
+        ui_swara(x, y, &FONT_XS, extra, C_WHITE);
+    }
+    ui_vol_right(y, ui_get(ENG_MIXER, MIX_P_LEVEL + mix));
+}
+
 static void ui_main(void)
 {
-    char t[48], u[24];
+    char t[48];
     int32_t tsa = ui_get(ENG_TANPURA, TANPURA_P_SA_NOW);
-    int32_t ton = ui_get(ENG_TANPURA, TANPURA_P_ON);
-    int32_t mute = ui_get(ENG_TANPURA, TANPURA_P_MUTE);
     int32_t on = ui_get(ENG_REFTONE, REFTONE_P_ON), sw = ui_get(ENG_REFTONE, REFTONE_P_SWARA);
     int32_t oct = ui_get(ENG_REFTONE, REFTONE_P_OCTAVE), x;
     /* Sa */
@@ -421,37 +454,25 @@ static void ui_main(void)
     cv_text(x + 6, 0, &FONT_B, t, C_HI);
     cv_blit(0, 32);
     ui_taal();
-    /* the tanpura, the tone, the tabla's volume: a line each */
+    /* the two tanpuras and the tone: a line each, the volume at the right */
     cv_begin(240, 46, C_BLACK);
-    cv_text(10, 0, &FONT_XS, "TANPURA", C_GRAY);
-    cv_text(84, 0, &FONT_XS, ton ? (mute ? "MUTE" : "ON") : "OFF", ton && !mute ? C_HI : ton ? C_GRAY : C_DIM);
-    t[0] = 0;
-    ui_cat(t, UI_SWARA[ui_get(ENG_TANPURA, TANPURA_P_FIRST)]);
-    ui_cat(t, "  V"); ui_num(u, ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA), 0); ui_cat(t, u);
-    cv_text(120, 0, &FONT_XS, t, C_WHITE);
-    cv_text(10, 15, &FONT_XS, "TANPURA 2", C_GRAY);
-    ton = ui_get(ENG_TANPURA2, TANPURA_P_ON), mute = ui_get(ENG_TANPURA2, TANPURA_P_MUTE);
-    cv_text(84, 15, &FONT_XS, ton ? (mute ? "MUTE" : "ON") : "OFF", ton && !mute ? C_HI : ton ? C_GRAY : C_DIM);
-    t[0] = 0;
-    ui_cat(t, UI_SWARA[ui_get(ENG_TANPURA2, TANPURA_P_FIRST)]);
-    ui_cat(t, "  V"); ui_num(u, ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2), 0); ui_cat(t, u);
-    cv_text(120, 15, &FONT_XS, t, C_WHITE);
+    ui_main_tan(0, "TANPURA", ENG_TANPURA, MIX_TANPURA);
+    ui_main_tan(15, "TANPURA 2", ENG_TANPURA2, MIX_TANPURA2);
     cv_text(10, 30, &FONT_XS, "TONE", C_GRAY);
     cv_text(84, 30, &FONT_XS, on ? "ON" : "OFF", on ? C_HI : C_DIM);
-    t[0] = 0;
     if (ui_kt_key >= 0) {                   /* a key sounds its own note: the name, the octave in the number */
         ui_note(t, (ui_kt_key - UI_KEY_C4) * 100 + 1200 * oct, 0);
+        cv_text(120, 30, &FONT_XS, t, C_WHITE);
     } else {
-        ui_cat(t, UI_SWARA[sw < 0 || sw >= SW_N ? 0 : sw]);
-        ui_cat(t, oct < 0 ? " MANDRA" : oct > 0 ? " TAR" : "");
+        x = ui_swara(120, 30, &FONT_XS, sw < 0 || sw >= SW_N ? 0 : sw, C_WHITE);
+        cv_text(x, 30, &FONT_XS, oct < 0 ? " MANDRA" : oct > 0 ? " TAR" : "", C_WHITE);
     }
-    ui_cat(t, "  V"); ui_num(u, ui_get(ENG_REFTONE, REFTONE_P_VOLUME), 0); ui_cat(t, u);
-    cv_text(120, 30, &FONT_XS, t, C_WHITE);
+    ui_vol_right(30, ui_get(ENG_REFTONE, REFTONE_P_VOLUME));
     cv_blit(0, 162);
-    cv_begin(240, 30, C_BLACK);
+    cv_begin(240, 14, C_BLACK);
     ui_cpu(t);
-    cv_text(10, 2, &FONT_XS, t, C_GRAY);
-    cv_blit(0, 210);
+    cv_text(10, 0, &FONT_XS, t, C_GRAY);
+    cv_blit(0, 226);
 }
 
 /* Bluetooth audio (the platform's A2DP source): ui_bt_on, the picked speaker (the remembered ones first, then the ones
@@ -533,30 +554,36 @@ static void ui_bt_step(int row, int32_t d)
     }
 }
 
+/* the swara a row shows by name (komal underlined, see ui_swara); -1: a value row, or an extra string that is OFF */
+static int ui_row_swara(int row)
+{
+    switch (row) {
+    case ROW_FIRST:      return ui_get(ENG_TANPURA, TANPURA_P_FIRST);
+    case ROW_EXTRA:      return ui_get(ENG_TANPURA, TANPURA_P_EXTRA);
+    case ROW_TAN2_FIRST: return ui_get(ENG_TANPURA2, TANPURA_P_FIRST);
+    case ROW_TAN2_EXTRA: return ui_get(ENG_TANPURA2, TANPURA_P_EXTRA);
+    case ROW_TONE:       return ui_get(ENG_REFTONE, REFTONE_P_SWARA);
+    default:             return -1;
+    }
+}
+
 static void ui_row_value(char *t, int row)
 {
     char u[16];
     t[0] = 0;
     switch (row) {
     case ROW_TEMPERAMENT: ui_cat(t, UI_TEMPERAMENT[ui_get(ENG_ALL, DSP_P_TEMPERAMENT)]); break;
-    case ROW_FIRST:    ui_cat(t, UI_SWARA[ui_get(ENG_TANPURA, TANPURA_P_FIRST)]); break;
     case ROW_A4:       ui_dec1(t, ui_get(ENG_ALL, DSP_P_A4_DHZ)); ui_cat(t, " HZ"); break;
     case ROW_CYCLE:
         ui_dec1(t, ui_get(ENG_TANPURA, TANPURA_P_CYCLE)); ui_cat(t, " S"); break;
-    case ROW_TAN2_FIRST: ui_cat(t, UI_SWARA[ui_get(ENG_TANPURA2, TANPURA_P_FIRST)]); break;
     case ROW_TAN2_PHASE: ui_num(u, ui_get(ENG_TANPURA2, TANPURA_P_PHASE), 0); ui_cat(t, u); ui_cat(t, " %"); break;
     case ROW_HUMAN:    ui_num(u, ui_get(ENG_TANPURA, TANPURA_P_HUMAN), 0); ui_cat(t, u); ui_cat(t, " %"); break;
     case ROW_PITCHVAR: ui_num(u, ui_get(ENG_TANPURA, TANPURA_P_PITCHVAR), 0); ui_cat(t, u); ui_cat(t, " %"); break;
-    case ROW_TONE:     ui_cat(t, UI_SWARA[ui_get(ENG_REFTONE, REFTONE_P_SWARA)]); break;
     case ROW_BT:       ui_cat(t, ui_bt_on ? "ON" : "OFF"); break;
     case ROW_BT_DEV:   ui_bt_name(t, ui_bt_dev); break;
     case ROW_BT_LINK:  ui_bt_state(t); break;
     case ROW_BT_OUT:   ui_cat(t, plat_bta_out_device() ? "SPEAKER" : "FM-1"); break;
-    case ROW_EXTRA: case ROW_TAN2_EXTRA: {
-        int32_t swara = ui_get(row == ROW_EXTRA ? ENG_TANPURA : ENG_TANPURA2, TANPURA_P_EXTRA);
-        ui_cat(t, swara < 0 ? "OFF" : UI_SWARA[swara]);
-        break;
-    }
+    case ROW_EXTRA: case ROW_TAN2_EXTRA: ui_cat(t, "OFF"); break;   /* (on: ui_row_swara) */
     case ROW_FILTER:
         ui_dec1(t, ui_get(ENG_TANPURA, TANPURA_P_FILTER) / 100);
         ui_cat(t, " KHZ");
@@ -579,12 +606,16 @@ static void ui_edit(void)
         int r0 = top + (part ? half : 0), r1 = top + (part ? UI_ROWS_SHOWN : half);
         cv_begin(240, (uint32_t)(24 * (r1 - r0)), C_BLACK);
         for (r = r0; r < r1; r++) {
-            int sel = r == ui_row, y = (r - r0) * 24;
+            int sel = r == ui_row, y = (r - r0) * 24, sw = ui_row_swara(r);
             if (sel)
                 cv_rect(4, y, 232, 22, C_DIM);
             cv_text(10, y + 4, &FONT_S, ROW_NAME[r], sel ? C_WHITE : C_GRAY);
-            ui_row_value(t, r);
-            cv_text(150, y + 4, &FONT_S, t, sel ? C_HI : C_WHITE);
+            if (sw >= 0) {
+                ui_swara(150, y + 4, &FONT_S, sw, sel ? C_HI : C_WHITE);
+            } else {
+                ui_row_value(t, r);
+                cv_text(150, y + 4, &FONT_S, t, sel ? C_HI : C_WHITE);
+            }
         }
         cv_blit(0, (uint32_t)(34 + 24 * (r0 - top)));
     }
@@ -725,7 +756,7 @@ static int32_t ui_sa_semi(void)
     return (sa >= 0 ? sa + 50 : sa - 49) / 100;
 }
 
-/* a turn of SELECT alone: each detent moves Sa to the next semitone up or down (the cents above it are dropped) */
+/* a turn of ALGORITHM alone: each detent moves Sa to the next semitone up or down (the cents above it are dropped) */
 static void ui_sa_semitones(int32_t d)
 {
     int32_t i, dir = d > 0 ? 1 : -1, n = d > 0 ? d : -d;
@@ -947,12 +978,8 @@ static void ui_frame(void)
         if (dpre)
             ui_edit_step(ui_row, dpre);
     } else if (ui_page == 0) {
-        if (dsel) {                             /* a semitone (the cents dropped), or a cent with SEL */
-            if (sel)
-                ui_set(ENG_ALL, DSP_P_SA_CENTS, ui_sa_clamp(ui_get(ENG_ALL, DSP_P_SA_CENTS) + dsel));
-            else
-                ui_sa_semitones(dsel);
-        }
+        if (dsel)
+            ui_set(ENG_TAAL, TAAL_P_MPM, ui_get(ENG_TAAL, TAAL_P_MPM) + (sel ? 10 : 1) * dsel);
         if (dpre)                               /* the taal, round the list */
             ui_set(ENG_TAAL, TAAL_P_TAAL, ((ui_get(ENG_TAAL, TAAL_P_TAAL) + dpre) % taal_count() + taal_count()) % taal_count());
     }
@@ -970,8 +997,12 @@ static void ui_frame(void)
             ui_set(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2, clamp(ui_get(ENG_MIXER, MIX_P_LEVEL + MIX_TANPURA2) + 5 * dk3, 0, 100));
         if (dk4)
             ui_set(ENG_REFTONE, REFTONE_P_VOLUME, ui_get(ENG_REFTONE, REFTONE_P_VOLUME) + 5 * dk4);
-        if (dalg)
-            ui_set(ENG_TAAL, TAAL_P_MPM, ui_get(ENG_TAAL, TAAL_P_MPM) + (sel ? 10 : 1) * dalg);
+        if (dalg) {                             /* Sa, on EDIT too (there SELECT moves the rows) */
+            if (sel)
+                ui_set(ENG_ALL, DSP_P_SA_CENTS, ui_sa_clamp(ui_get(ENG_ALL, DSP_P_SA_CENTS) + dalg));
+            else
+                ui_sa_semitones(dalg);
+        }
     }
     {
         ui_settings_t now;

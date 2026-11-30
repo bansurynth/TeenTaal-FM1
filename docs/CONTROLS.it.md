@@ -128,12 +128,16 @@ resta come storia della proposta.
 
 | Controllo | Funzione |
 |---|---|
-| **SELECT** | Sa al semitono successivo, su o giù, per scatto (i cents fini si perdono); **SEL + SELECT**: di un cent |
+| **SELECT** | tempo, 1 matra al minuto per scatto; **SEL + SELECT** 10 per scatto (20–600) |
 | **PRESETS** | taal, in tondo sulla lista; mentre suona, il nuovo taal parte alla fine del ciclo |
-| **ALGORITHM** | tempo, 1 matra al minuto per scatto; **SEL + ALGORITHM** 10 per scatto |
+| **ALGORITHM** | Sa al semitono successivo, su o giù, per scatto (i cents fini si perdono); **SEL + ALGORITHM**: di un cent |
 | **KNOB1** | volume dei tabla |
 | **KNOB2** | volume del tanpura 1 |
 | **KNOB3** | volume del tanpura 2 |
 | **KNOB4** | volume del tono di riferimento |
+
+Schermata principale e pagina EDIT (aggiornamento): la riga di ogni tanpura mostra la prima corda e, se attiva, la corda
+extra dopo ` + ` (EXTRA STRING, OFF di default), sulla stessa riga. Gli swara usano la notazione indiana: komal
+sottolineato, apostrofo per l'ottava alta (SA', MA'), MA TIVRA per la Ma tivra.
 
 

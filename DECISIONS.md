@@ -4,6 +4,27 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-30 — SELECT CAMBIA IL TEMPO, ALGORITHM IL SA (richiesta di ElectroNick)
+- Richiesta: "grazie, ora inverti i knob select e algorithm, voglio che select cambi i bpm e che algorithm cambi il tono".
+- Scelta: in home SELECT cambia il tempo (1 matra al minuto per scatto; SEL + SELECT 10 per scatto). ALGORITHM cambia il Sa (semitono per scatto, come prima faceva SELECT; SEL + ALGORITHM di un cent). In `ui/ui.c` il ramo degli encoder usa `dsel` per `TAAL_P_MPM` e `dalg` per `ui_sa_semitones` (con SEL, `ui_sa_clamp`).
+- "Tono" letto come Sa: il Sa era la funzione di SELECT, e la richiesta scambia le due funzioni. Il volume del tono (KNOB4) e lo swara del tono di riferimento non cambiano. Da confermare con ElectroNick.
+- Pagina EDIT: ALGORITHM cambia il Sa anche lì, perché il ramo è condiviso con la home (pagine 0 e 1). SELECT resta la navigazione delle righe. Il tempo si cambia quindi solo dalla home.
+- Alternativa non fatta: tenere ALGORITHM sul tempo anche su EDIT (serve un controllo di pagina in più). Da confermare.
+- Effetto: DSP invariato (`taal/taal.c` clamp 20–600 e `ui_sa_clamp` -1900..700 restano). `tools/test/fw_basic.txt` aggiornato: comandi Sa su ALGORITHM, tempo su SELECT in home, controllo EDIT in fondo allo scenario. Docs e aiuto dell'emulatore aggiornati.
+
+### 2026-11-30 — CORDE EXTRA IN HOME SULLA STESSA RIGA, CPU IN FONDO (richiesta di ElectroNick)
+- Richiesta: "mi sono accorto che le extra note dei tampura non appiaono nella schermata home. aggiungile"; "e sposta la linea in basso con il consumo di risorse più in basso (in fondo)"; "non serve avere una riga in più per il tampura, dvrebbe starci tutto".
+- Scelta: `ui_main_tan` in `ui/ui.c` scrive la prima corda, poi " + " e la corda extra sulla stessa riga (quando è attiva), e infine il volume allineato a destra a x=230. La riga CPU va a y=226, sotto il blocco del tanpura (y=162, 46 px).
+- Motivo: la riga nuova non serve; la corda extra entra nella riga già presente e il caso più lungo (`MA TIVRA + MA'`) sta nei 240 px.
+- Scartato: una riga in più per la corda extra a y=30, provata e tolta su richiesta di ElectroNick.
+
+### 2026-11-30 — KOMAL SOTTOLINEATO, APOSTROFO PER L'OTTAVA ALTA (richiesta di ElectroNick)
+- Richiesta: "indica con sottolineato una nota komal e con un apostrofo la nota alt".
+- Scelta: in `ui/ui.c` i nomi (`UI_SWARA`) non hanno la parola KOMAL. `UI_KOMAL` indica i komal (RE, GA, DHA, NI e le ottave alte RE', GA'). `ui_swara` disegna una riga di 1 px sotto il nome. Le note dell'ottava alta hanno l'apostrofo (SA', RE', GA', MA'). Vale per la home e per la pagina EDIT.
+- Motivo: la sottolineatura basta a indicare il komal e lascia spazio alle corde extra sulla riga.
+- Effetto: il DSP non cambia. `dsp/tuning.c` (`SWARA_NAME`) e il commento di `dsp/tuning.h:38` restano come sono, perché render e test usano quei nomi. I nomi degli swara non passano dal lettore dello schermo, quindi `words.tsv` non cambia.
+- Da confermare: "MA TIVRA" resta il nome della Ma tivra sullo schermo (nessun apostrofo). Nel commento di `dsp/tuning.h:38` "Ma'" è la tivra: le due notazioni non coincidono.
+
 ### 2026-11-29 — SEL + TASTO: IL TONO SUONA ANCHE CON SEL (scelta di ElectroNick)
 - Domanda: con SEL premuto, un tasto deve suonare o restare muto? Risposta di ElectroNick: "sel_silent = no, ignora semplicemente il SEL".
 - Scelta: SEL viene ignorato. Con SEL premuto un tasto suona il suo tono come senza SEL, finché è tenuto. In `ui_frame` (`ui/ui.c`, ~928) la condizione è `kp && !preview_chord`; prima c'era anche `!sel`.

@@ -6,7 +6,7 @@ expect tan_sa -300
 expect tan_on 0
 expect tan2_on 0
 expect peak 0
-# Sa is set by SELECT, not by a key: SEL + a key leaves Sa alone, but the key's tone still sounds (keys 0..26 = F2..G4, C4 = key 19). FX + any key from F2 to G4 (keys 0..26) plucks that key's own pitch, up to 4 at once, while both tanpuras are off
+# Sa is set by ALGORITHM, not by a key: SEL + a key leaves Sa alone, but the key's tone still sounds (keys 0..26 = F2..G4, C4 = key 19). FX + any key from F2 to G4 (keys 0..26) plucks that key's own pitch, up to 4 at once, while both tanpuras are off
 peakreset
 press SEL
 key 6 down
@@ -21,7 +21,7 @@ expect kt_key -1
 expect sa_cents -300
 expect tan_preview 0
 expect peak 0
-turn SELECT -9
+turn ALGO -9
 wait 100
 expect sa_cents -1200
 expect tan_preview 0
@@ -143,44 +143,44 @@ release FX
 wait 100
 expect sa_cents -1200
 expect tan_preview 0
-# Sa: SELECT moves it a semitone per click (C3 to G3 here: -1200 to -500); SEL + SELECT moves it a cent
-turn SELECT 7
+# Sa: ALGORITHM moves it a semitone per click (C3 to G3 here: -1200 to -500); SEL + ALGORITHM moves it a cent
+turn ALGO 7
 wait 200
 expect sa_cents -500
 expect tan_sa -500
-turn SELECT 1
+turn ALGO 1
 wait 100
 expect sa_cents -400
 expect tan_sa -400
-turn SELECT -2
+turn ALGO -2
 wait 100
 expect sa_cents -600
-turn SELECT 2
+turn ALGO 2
 wait 100
 expect sa_cents -400
 press SEL
-turn SELECT -7
+turn ALGO -7
 wait 100
 expect sa_cents -407
-turn SELECT 7
+turn ALGO 7
 release SEL
 wait 100
 expect sa_cents -400
-# plain SELECT from a value with cents: it goes to the next semitone up or down, the cents dropped
+# plain ALGORITHM from a value with cents: it goes to the next semitone up or down, the cents dropped
 press SEL
-turn SELECT -7
+turn ALGO -7
 release SEL
 wait 100
 expect sa_cents -407
-turn SELECT 1
+turn ALGO 1
 wait 100
 expect sa_cents -400
 press SEL
-turn SELECT -3
+turn ALGO -3
 release SEL
 wait 100
 expect sa_cents -403
-turn SELECT -1
+turn ALGO -1
 wait 100
 expect sa_cents -500
 # SEL + OCT+: Sa an octave up (G4: the tanpura then at G3)
@@ -293,10 +293,10 @@ wait 1200
 expect taal_on 1
 expect peak >100000
 shot main_tabla_on.png
-# tempo on ALGO (SEL+ALGO by tens), the tabla's volume on KNOB1
-turn ALGO 5
+# tempo on SELECT (SEL+SELECT by tens), the tabla's volume on KNOB1
+turn SELECT 5
 press SEL
-turn ALGO 3
+turn SELECT 3
 release SEL
 wait 100
 expect mpm 155
@@ -477,7 +477,7 @@ wait 1500
 expect tan_on 0
 expect tan2_on 0
 expect unsaved 0
-turn ALGO 3
+turn SELECT 3
 wait 100
 expect mpm 158
 expect unsaved 1
@@ -512,7 +512,7 @@ expect taal_on 0
 expect unsaved 0
 shot after_power.png
 # a short SEL+SAVE hold cancels; the long hold restores defaults and stops every source
-turn ALGO 5
+turn SELECT 5
 tap SEQ
 tap PLAY
 tap ARP
@@ -603,3 +603,14 @@ expect taal_on 0
 expect ref_on 0
 expect unsaved 0
 expect peak 0
+# ALGORITHM sets Sa on EDIT too (SELECT moves the rows there): a semitone down, then back
+tap EDIT
+expect page 1
+turn ALGO -1
+wait 100
+expect sa_cents -400
+turn ALGO 1
+wait 100
+expect sa_cents -300
+tap HOME
+expect page 0

@@ -15,10 +15,10 @@ settings live on one separate page (EDIT), and the jawari of the strings on anot
 | FX + a key (all 27 keys, F2 to G4) | with both tanpuras off, pluck the key's note (up to four at once) without changing Sa; the octave is the tone's (OCT), at most one octave down | — |
 | SEL + OCT− / OCT+ | Sa an octave down / up | — |
 | OCT− / OCT+ | the tone's octave, from three below to three above Sa; with a key held, shifts that key's note by octaves; also sets the FX pluck's octave (at most one octave down) | — |
-| SELECT | Sa to the next semitone up or down per click (the cents are dropped); SEL + SELECT: by a cent | the row |
+| SELECT | tempo, 1 matra a minute per click (SEL + SELECT: 10) | the row |
 | PRESETS | the taal (round the list); while playing, the change waits for the end of the cycle | the row's value |
 | ENV | jawari page: KNOB1–4 set the four string groups of tanpura 1 (values 1–6); ENV again switches to tanpura 2 | — |
-| ALGORITHM | tempo (SEL: ×10) | tempo |
+| ALGORITHM | Sa to the next semitone up or down per click (the cents are dropped); SEL + ALGORITHM: by a cent | the same |
 | KNOB1 | volume of tabla | the same |
 | KNOB2, KNOB3 | volume of tanpura 1, tanpura 2 | the same |
 | KNOB4 | volume of tone | the same |
@@ -28,3 +28,6 @@ settings live on one separate page (EDIT), and the jawari of the strings on anot
 
 Lights: SEQ, ARP, PLAY (green), EDIT or ENV when their page is open or function is on; SAVE while there are unsaved
 changes; keys from Sa up, Sa and Pa bright, Re Ga Ma Dha Ni dim, a held key bright.
+
+Swara names on the screen (home and EDIT): komal underlined, an apostrophe for the upper octave (SA', MA'), MA TIVRA
+for the sharp Ma. A tanpura's extra string follows its first string after ` + ` on the same line.

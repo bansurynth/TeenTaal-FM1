@@ -16,11 +16,15 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
  9 /16          KHALI                      ← la matra che suona ora: rossa sul sam, blu nel khali
  X       2       0       3                 ← il ciclo: una casella per matra, divise in vibhag
  ■ □ □ □ □ □ □ □ ■ □ □ □ □ □ □ □
- TANPURA ON     PA V100                    ← tanpura 1: prima corda, volume
+ TANPURA ON     PA + MA' V100              ← tanpura 1: prima corda, corda extra dopo + (se attiva), volume
  TANPURA 2 ON   NI V75                     ← tanpura 2: prima corda, volume
  TONE    OFF    SA V15                     ← swara del tono, ottava, volume (con un tasto tenuto: nome della nota)
  CPU …
 ```
+
+La notazione degli swara è quella indiana: uno swara **komal** (RE, GA, DHA, NI) è sottolineato sullo schermo; l'apostrofo
+indica l'ottava alta (SA', MA'); MA TIVRA è la Ma tivra. La corda extra, impostata con EXTRA STRING (OFF di default), segue
+la prima dopo ` + `.
 
 ## I comandi
 
@@ -33,8 +37,8 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
 | **FX + un tasto** (tutti i 27 tasti, da F2 a G4) | con entrambi i tanpura spenti, pizzica una corda sulla nota del tasto, fino a quattro note insieme, senza cambiare Sa. L'ottava del pizzico è quella del tono (OCT− / OCT+), al massimo un'ottava sotto |
 | **SEL + OCT− / OCT+** | il Sa un'ottava sotto / sopra |
 | **PRESETS** | il taal; se i tabla suonano, il nuovo taal parte **alla fine del ciclo** |
-| **SELECT** | il Sa al semitono successivo, su o giù, per scatto (i cents fini si perdono); **SEL + SELECT**: di un cent |
-| **ALGORITHM** | il tempo, 1 matra al minuto per scatto (**SEL + ALGORITHM**: 10) |
+| **SELECT** | il tempo, 1 matra al minuto per scatto (**SEL + SELECT**: 10) |
+| **ALGORITHM** | il Sa al semitono successivo, su o giù, per scatto (i cents fini si perdono); **SEL + ALGORITHM**: di un cent |
 | **KNOB1** | volume dei tabla |
 | **KNOB2 / KNOB3** | volume del tanpura 1 / del tanpura 2 |
 | **KNOB4** | volume del tono |
@@ -50,12 +54,12 @@ la tastiera mostra dove sono gli swara rispetto al Sa scelto.
 ## Il Sa
 
 Il Sa di default è **La3 (220 Hz)**, adatto a un bansuri in La (il Sa del flauto è un'ottava sopra). Per un bansuri
-in Sol: con **SELECT** scendi di due scatti dal La3 al Sol3 (196 Hz). I 27 tasti danno da F2 a G4, una nota per tasto; SEL + OCT− / OCT+ sposta il Sa di un'ottava. Il tanpura suona sulla nota del Sa che vedi (di default La3). Il dayan dei tabla si accorda da solo sul Sa.
+in Sol: con **ALGORITHM** scendi di due scatti dal La3 al Sol3 (196 Hz). I 27 tasti danno da F2 a G4, una nota per tasto; SEL + OCT− / OCT+ sposta il Sa di un'ottava. Il tanpura suona sulla nota del Sa che vedi (di default La3). Il dayan dei tabla si accorda da solo sul Sa.
 
 Con entrambi i tanpura spenti, tieni premuto FX e premi uno dei 27 tasti, da F2 a G4: parte una corda del primo
 tanpura sulla nota del tasto, senza cambiare Sa. Suonano insieme fino a quattro note; la quinta sostituisce la più
 vecchia. Ogni nota dura circa 5 secondi, poi sfuma in 0,3 secondi. Se uno dei tanpura è acceso, la combinazione FX non
-pizzica e i tasti restano muti; Sa si imposta solo con SELECT (SEL + un tasto non lo cambia). L'ottava del pizzico segue OCT− / OCT+, ma resta fra la
+pizzica e i tasti restano muti; Sa si imposta solo con ALGORITHM (SEL + un tasto non lo cambia). L'ottava del pizzico segue OCT− / OCT+, ma resta fra la
 nota del tasto e un'ottava sotto: OCT− la abbassa di un'ottava (non di più), OCT+ non la alza sopra la nota del tasto.
 SEL non cambia il pizzico.
 
@@ -74,7 +78,7 @@ acute, regolate insieme) e **KNOB4** SA BASSO. Ogni valore va da 1 a 6, cioè la
 
 ## Le impostazioni (EDIT)
 
-SELECT sceglie la riga, PRESETS cambia il valore, HOME torna alla schermata principale. I puntini in basso mostrano
+SELECT sceglie la riga, PRESETS cambia il valore, ALGORITHM imposta il Sa, HOME torna alla schermata principale. I puntini in basso mostrano
 dove sei nell'elenco.
 
 | Riga | Cosa regola |
