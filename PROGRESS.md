@@ -2,7 +2,7 @@
 
 ## Stato: SELECT tempo, ALGORITHM Sa, in attesa di controllo (2026-11-30)
 
-Batch costruito, verificato su host e target, e flashato su device (app-only, `fm1_install.py --no-resources`, build 409885AD). Non è ancora committato: attende il via di ElectroNick.
+Batch committato su `main` (`2c5f0d3`), verificato su host e target, e flashato su device (app-only, `fm1_install.py --no-resources`, build 409885AD). In attesa del controllo di ElectroNick sul device.
 
 ### Richieste
 - Invertiti SELECT e ALGORITHM sulla schermata principale: SELECT cambia il tempo (1 matra/min per scatto; SEL + SELECT 10 per scatto); ALGORITHM cambia il Sa (semitono per scatto; SEL + ALGORITHM di un cent).
@@ -25,12 +25,12 @@ Batch costruito, verificato su host e target, e flashato su device (app-only, `f
 ### Domande aperte
 - "Tono" = Sa: è corretto?
 - Su EDIT ALGORITHM cambia il Sa, quindi il tempo si cambia solo dalla home. Va bene, o preferisci il tempo anche su EDIT?
-- Flash app-only per il controllo sul device: lo faccio?
+- Controllo sul device della build 409885AD: in corso con ElectroNick.
 - Restano aperte le domande precedenti: "MA TIVRA" sullo schermo contro "Ma'" in `dsp/tuning.h:38`; il separatore " + "; la sottolineatura dei komal nella pagina EDIT da verificare sul device.
 
 ## Stato precedente: in attesa di controllo sul device, corde extra in home e notazione (2026-11-30)
 
-Batch costruito e caricato sul device (solo app). Non è ancora committato: ElectroNick controlla sul device prima.
+Batch costruito e caricato sul device (solo app). Committato in `2c5f0d3` insieme allo scambio SELECT/ALGORITHM.
 
 ### Richieste
 - Le corde extra del tanpura compaiono in home, sulla stessa riga della prima: `PA + MA'`. Nessuna riga in più per il tanpura.
