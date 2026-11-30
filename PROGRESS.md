@@ -1,6 +1,8 @@
 # PROGRESS
 
-## Stato: SEL ignorato per il tono del tasto (2026-11-29)
+## Stato: chiuso, SEL ignorato per il tono del tasto (2026-11-29)
+
+Step chiuso da ElectroNick: il tono del tasto con SEL premuto è approvato.
 
 ### Richieste
 - Con SEL premuto un tasto deve suonare come senza SEL: "sel_silent = no, ignora semplicemente il SEL". Flash sul device: sì.
@@ -21,8 +23,7 @@
 - Il build ID nuovo fa scartare le impostazioni salvate al primo avvio: Sa torna ad A3.
 
 ### Domande aperte
-- Da ascoltare sul device: con SEL premuto il tasto suona (il tono resta quello di OCT).
-- Da verificare sul device: SEL + OCT con un tasto tenuto sposta ancora il Sa di un'ottava (il codice non lo cambia, ma non è ancora stato ascoltato).
+- Non ancora ascoltato sul device: SEL + OCT con un tasto tenuto sposta ancora il Sa di un'ottava (il codice non lo cambia; non blocca la chiusura dello step).
 
 ## Stato precedente: SEL + tasto tolto, il Sa si imposta solo con SELECT (2026-11-29)
 
