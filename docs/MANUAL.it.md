@@ -69,7 +69,7 @@ seguono a 1,75, 2,5 e 3,25 secondi. Entrambi i tanpura sono spenti all'avvio. Og
 successivo: entrambi accesi; il secondo in MUTE (suona il primo); il primo in MUTE (suona il secondo); entrambi spenti.
 Un tanpura in MUTE continua il suo ciclo, quindi riparte in tempo; nella schermata principale compare MUTE al posto di ON.
 Il secondo tanpura ha la propria prima corda (NI di default), fase (40%), accordatura fine della prima corda e corda
-aggiuntiva opzionale; il ciclo di pizzico e le altre accordature fini sono condivisi con il primo tanpura.
+aggiuntiva opzionale; il ciclo di pizzico e le altre accordature fini sono condivisi con il primo tanpura, tranne 2ND: DELAY, che allunga solo il ciclo del secondo.
 Ogni tanpura ha il proprio jawari (il ronzio della corda sul ponticello), regolato nel menu del jawari. **ENV** lo apre
 sul tanpura 1; **ENV** di nuovo passa al tanpura 2. Le quattro righe sono i gruppi di corde: **KNOB1** NOTA (prima
 corda), **KNOB2** NOTA AGGIUNTIVA (la corda extra, se EXTRA STRING è attiva), **KNOB3** SA ALTO (le due corde Sa più
@@ -92,6 +92,7 @@ dove sei nell'elenco.
 | FINE: 1ST STRING T2 | accordatura fine della prima corda del tanpura 2, ±50 cent |
 | FINE: EXTRA, SA (2ND), SA (3RD), KHARAJ | accordatura fine condivisa delle altre quattro corde, ±50 cent |
 | 2ND: PHASE | la fase del secondo tanpura |
+| 2ND: DELAY | 0, 250 o 500 ms in più al ciclo di pizzico del secondo tanpura (OFF = 0): i due tanpura si sfasano lentamente |
 | TANPURA IRREG. | quanto il pizzico è irregolare, come una mano vera |
 | TANPURA PITCH VAR | variazione casuale del pitch a ogni pizzico, default 10% (circa ±1 cent); 100% arriva a circa ±10 cent. Non cambia i FINE né il tono di riferimento |
 | TABLA IRREG. | lo stesso per i tabla (tempi e forza dei colpi) |

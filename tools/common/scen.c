@@ -149,6 +149,7 @@ int scen_parse(const char *s, scen_ev_t *ev)
     else if (!strcmp(name, "tan.mute"))  ev->target = ENG_TANPURA, ev->id = TANPURA_P_MUTE;
     else if (!strcmp(name, "tan2.mute")) ev->target = ENG_TANPURA2, ev->id = TANPURA_P_MUTE;
     else if (!strcmp(name, "tan2.phase")) ev->target = ENG_TANPURA2, ev->id = TANPURA_P_PHASE;
+    else if (!strcmp(name, "tan2.delay")) ev->target = ENG_TANPURA2, ev->id = TANPURA_P_DELAY;
     else if (!strcmp(name, "tan2.first")) {
         ev->target = ENG_TANPURA2, ev->id = TANPURA_P_FIRST;
         if (swara_index(val, &ev->v) == 0)

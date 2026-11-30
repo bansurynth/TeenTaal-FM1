@@ -4,6 +4,13 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-11-30 — 2ND DELAY: IL CICLO DI T2 SI ALLUNGA DI 0/250/500 MS (richiesta di ElectroNick)
+- Richiesta: "aggiungi una opzione nei settings, dopo "2ND PHASE" chiamata "2ND DELAY" con valori "0 - 250 - 500 msec" che introducono un ritardo nel tempo di cyclo del secondo tampura rispetto al primo (in pratica aumenta il cycle per il T2 della quantità indicata)". Dopo la build: "vorrei che i due tampura si sfasino leggermente, questo è il comportamento atteso dopo la modifica non un comportamento attuale".
+- Scelta: la riga EDIT "2ND: DELAY" (dopo "2ND: PHASE") imposta 0, 250 o 500 ms. Il periodo di T2 diventa `cycle + delay`: `period_samples` in `tanpura/tanpura.c` (~300) è usato da `run_string` (~590) per avanzare la pianificazione di ogni corda. Il pattern dentro il ciclo mantiene i suoi tempi in ms; si allunga solo la pausa prima del ciclo successivo.
+- Effetto: con delay 0 il periodo è quello di T1 e i due restano agganciati. Con delay D, T2 si ritarda di D a ogni ciclo, quindi i due tanpura si sfasano lentamente, come richiesto. Con ciclo 5 s e 250 ms, rientrano in fase dopo circa 20 cicli (500 ms: circa 10).
+- Alternativa scartata: allungare proporzionalmente l'intero pattern di T2. La richiesta parla del ciclo e non del tempo interno dei pizzichi, quindi il pattern resta come con delay 0.
+- Dettagli: default 0 (suono e hash golden invariati). `mixer/engine.c` instrada DELAY solo a T2. Il clamp 0..500 è in `tanpura_set_param`. Le modifiche valgono dal pizzico successivo di ogni corda. Etichetta "2ND: DELAY" con i due punti, come "2ND: PHASE". Versione impostazioni 13 → 14.
+
 ### 2026-11-30 — SELECT CAMBIA IL TEMPO, ALGORITHM IL SA (richiesta di ElectroNick)
 - Richiesta: "grazie, ora inverti i knob select e algorithm, voglio che select cambi i bpm e che algorithm cambi il tono".
 - Scelta: in home SELECT cambia il tempo (1 matra al minuto per scatto; SEL + SELECT 10 per scatto). ALGORITHM cambia il Sa (semitono per scatto, come prima faceva SELECT; SEL + ALGORITHM di un cent). In `ui/ui.c` il ramo degli encoder usa `dsel` per `TAAL_P_MPM` e `dalg` per `ui_sa_semitones` (con SEL, `ui_sa_clamp`).

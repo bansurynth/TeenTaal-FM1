@@ -8,7 +8,8 @@
  *   ARP        reference tone on / off            HOME       back to the main page
  *   PRESETS    the taal (while playing: from the  rows: temperament (EQUAL, JUST 5, JUST PYTH), pluck cycle (both tanpuras), first string, extra string, the cents
  *              end of the cycle; ElectroNick, step 6)        of each string (FINE), the same for the 2ND tanpura,
- *                                                            tanpura and tabla irregularity, tone swara, A reference,
+ *                                                            its phase and delay, tanpura and tabla irregularity,
+ *                                                            tone swara, A reference,
  *                                                            bluetooth, tanpura filter
  *   ALGORITHM  Sa to the next semitone up / down (the cents dropped); SEL + ALGORITHM: by a cent
  *   key        the reference tone on that key's swara while held (its octave is the one set with OCT-/+)
@@ -34,14 +35,14 @@ static const char *const UI_SWARA[TANPURA_FIRST_MAX + 1] = {"SA", "RE", "RE", "G
 static const uint8_t UI_KOMAL[TANPURA_FIRST_MAX + 1] = {0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0};
 enum { ROW_TEMPERAMENT, ROW_CYCLE, ROW_FIRST, ROW_EXTRA, ROW_TAN2_FIRST, ROW_TAN2_EXTRA, ROW_FINE0, ROW_TAN2_FINE0,
        ROW_FINE1, ROW_FINE2,
-       ROW_FINE3, ROW_FINE4, ROW_TAN2_PHASE, ROW_HUMAN, ROW_TABLA_HUMAN, ROW_TONE, ROW_A4, ROW_BT, ROW_BT_DEV, ROW_BT_LINK,
+       ROW_FINE3, ROW_FINE4, ROW_TAN2_PHASE, ROW_TAN2_DELAY, ROW_HUMAN, ROW_TABLA_HUMAN, ROW_TONE, ROW_A4, ROW_BT, ROW_BT_DEV, ROW_BT_LINK,
        ROW_BT_OUT, ROW_FILTER, ROW_PITCHVAR, NROWS };
 static const char *const UI_TEMPERAMENT[TUNING_TEMPERAMENT_N] = {"EQUAL", "JUST 5", "JUST PYTH"};
 static const char *const ROW_NAME[NROWS] = {"TEMPERAMENT", "PLUCK CYCLE", "FIRST STRING", "EXTRA STRING",
                                             "2ND: FIRST STRING", "2ND: EXTRA STRING", "FINE: 1ST STRING T1",
                                             "FINE: 1ST STRING T2", "FINE: EXTRA",
                                             "FINE: SA (2ND)", "FINE: SA (3RD)", "FINE: KHARAJ",
-                                            "2ND: PHASE", "TANPURA IRREG.", "TABLA IRREG.", "TONE SWARA",
+                                            "2ND: PHASE", "2ND: DELAY", "TANPURA IRREG.", "TABLA IRREG.", "TONE SWARA",
                                             "A REFERENCE", "BLUETOOTH", "BT SPEAKER", "BT LINK", "BT OUTPUT",
                                             "TANPURA FILTER", "TANPURA PITCH VAR"};
 /* the FINE rows follow the pluck order; the first string is separate on T1/T2, all other strings remain shared */
@@ -94,6 +95,7 @@ typedef struct {
     int8_t temperament;                     /* TUNING_TEMPERAMENT_*: EQUAL, JUST 5-limit, JUST Pythagorean */
     uint32_t tan_filter_hz;
     uint16_t cycle;                         /* tenths of a second, for both tanpuras: 16 bits, up to 60 s */
+    uint16_t tan2_delay;                    /* ms, 0..500: the 2ND tanpura's pluck cycle is longer by this */
     uint32_t build;                         /* FM1B_BUILD: a record from another build is not used, so each flash starts from the defaults */
 } ui_settings_t;
 
@@ -109,7 +111,7 @@ static void ui_settings_now(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 13, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 14, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = ui_get(ENG_ALL, DSP_P_A4_DHZ);
     p->sa_cents = ui_get(ENG_ALL, DSP_P_SA_CENTS);
     p->first = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_FIRST);
@@ -121,6 +123,7 @@ static void ui_settings_now(ui_settings_t *p)
         p->tan2_jawari[j] = (uint8_t)ui_get(ENG_TANPURA2, TANPURA_P_JAWARI + j);
     }
     p->cycle = (uint16_t)ui_get(ENG_TANPURA, TANPURA_P_CYCLE);
+    p->tan2_delay = (uint16_t)ui_get(ENG_TANPURA2, TANPURA_P_DELAY);
     p->tan_human = (uint8_t)ui_get(ENG_TANPURA, TANPURA_P_HUMAN);
     p->tan_pitchvar = (uint8_t)ui_get(ENG_TANPURA, TANPURA_P_PITCHVAR);
     p->tabla_human = (uint8_t)ui_get(ENG_TAAL, TAAL_P_HUMAN);
@@ -149,12 +152,12 @@ static void ui_settings_defaults(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 13, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 14, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = TUNING_A4_DHZ_DEFAULT, p->sa_cents = UI_SA_DEFAULT;
     p->first = SW_PA;
     for (j = 0; j < TANPURA_NGRP; j++)
         p->jawari[j] = p->tan2_jawari[j] = TANPURA_JAWARI_DEF;
-    p->cycle = 50, p->tan_human = 50, p->tabla_human = 30;
+    p->cycle = 50, p->tan2_delay = 0, p->tan_human = 50, p->tabla_human = 30;
     p->tan_pitchvar = 10;
     p->tan2 = (int16_t)(0x8000u | ((uint32_t)ENGINE_TAN2_FIRST << 7) | ENGINE_TAN2_PHASE);
     p->taal = 0, p->mpm = 120;
@@ -171,7 +174,7 @@ static int32_t ui_sa_clamp(int32_t c) { return c < UI_SA_MIN ? UI_SA_MIN : c > U
 static int ui_settings_valid(const ui_settings_t *p)
 {
     int j;
-    if (p->magic != UI_SET_MAGIC || p->version != 13 || p->size != sizeof *p || p->build != FM1B_BUILD)
+    if (p->magic != UI_SET_MAGIC || p->version != 14 || p->size != sizeof *p || p->build != FM1B_BUILD)
         return 0;
     for (j = 0; j < TANPURA_NGRP; j++)
         if (p->jawari[j] < TANPURA_JAWARI_MIN || p->jawari[j] > TANPURA_JAWARI_MAX
@@ -179,7 +182,7 @@ static int ui_settings_valid(const ui_settings_t *p)
             return 0;
     if (p->a4_dhz < TUNING_A4_DHZ_MIN || p->a4_dhz > TUNING_A4_DHZ_MAX || p->sa_cents < TUNING_SA_MIN
         || p->sa_cents > TUNING_SA_MAX || p->first < 0 || p->first > TANPURA_FIRST_MAX
-        || p->cycle < 25 || p->cycle > 600
+        || p->cycle < 25 || p->cycle > 600 || p->tan2_delay > TANPURA_DELAY_MAX_MS
         || p->tan_human > 100 || p->tan_pitchvar > 100 || p->tabla_human > 100
         || p->taal >= taal_count() || p->mpm < TAAL_MPM_MIN || p->mpm > TAAL_MPM_MAX || p->tone_swara < 0
         || p->tone_swara >= SW_N         || p->tone_oct < REFTONE_OCT_MIN || p->tone_oct > REFTONE_OCT_MAX || p->vol_tanpura > 100
@@ -223,6 +226,7 @@ static void ui_settings_apply(const ui_settings_t *p)
         engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_PHASE, p->tan2 & 127);
     }
     engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_CYCLE, p->cycle);
+    engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_DELAY, p->tan2_delay);
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_EXTRA, p->extra);
     engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_EXTRA, p->extra2);
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_FILTER, p->tan_filter_hz);
@@ -577,6 +581,7 @@ static void ui_row_value(char *t, int row)
     case ROW_CYCLE:
         ui_dec1(t, ui_get(ENG_TANPURA, TANPURA_P_CYCLE)); ui_cat(t, " S"); break;
     case ROW_TAN2_PHASE: ui_num(u, ui_get(ENG_TANPURA2, TANPURA_P_PHASE), 0); ui_cat(t, u); ui_cat(t, " %"); break;
+    case ROW_TAN2_DELAY: ui_num(u, ui_get(ENG_TANPURA2, TANPURA_P_DELAY), 0); ui_cat(t, u); ui_cat(t, " MS"); break;
     case ROW_HUMAN:    ui_num(u, ui_get(ENG_TANPURA, TANPURA_P_HUMAN), 0); ui_cat(t, u); ui_cat(t, " %"); break;
     case ROW_PITCHVAR: ui_num(u, ui_get(ENG_TANPURA, TANPURA_P_PITCHVAR), 0); ui_cat(t, u); ui_cat(t, " %"); break;
     case ROW_BT:       ui_cat(t, ui_bt_on ? "ON" : "OFF"); break;
@@ -703,6 +708,7 @@ static void ui_edit_step(int row, int32_t d)
         ui_set(ENG_TANPURA2, TANPURA_P_FIRST, clamp(ui_get(ENG_TANPURA2, TANPURA_P_FIRST) + d, 0, TANPURA_FIRST_MAX));
         break;
     case ROW_TAN2_PHASE: ui_set(ENG_TANPURA2, TANPURA_P_PHASE, ui_get(ENG_TANPURA2, TANPURA_P_PHASE) + 5 * d); break;
+    case ROW_TAN2_DELAY: ui_set(ENG_TANPURA2, TANPURA_P_DELAY, ui_get(ENG_TANPURA2, TANPURA_P_DELAY) + 250 * d); break;
     case ROW_HUMAN:    ui_set(ENG_TANPURA, TANPURA_P_HUMAN, ui_get(ENG_TANPURA, TANPURA_P_HUMAN) + 5 * d); break;
     case ROW_PITCHVAR: ui_set(ENG_TANPURA, TANPURA_P_PITCHVAR, ui_get(ENG_TANPURA, TANPURA_P_PITCHVAR) + 5 * d); break;
     case ROW_TONE:

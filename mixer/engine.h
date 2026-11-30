@@ -18,9 +18,9 @@
 enum { ENG_ALL, ENG_TANPURA, ENG_TABLA, ENG_REFTONE, ENG_MIXER, ENG_TAAL, ENG_TANPURA2 };
 
 /* The second tanpura follows the first in Sa, cycle and irregularity. Its jawari (one value per string group),
- * first string (default Ni), first-string fine tuning, phase (40%), extra string, on/off state and volume
- * (MIX_TANPURA2) are its own. Each tanpura is its own mixer source, at 0.75 (headroom for both at full level). */
-#define ENGINE_TAN2_FIRST SW_NI
+* first string (default Ni), first-string fine tuning, phase (40%), delay (2ND DELAY: its cycle is longer by this
+* many ms), extra string, on/off state and volume (MIX_TANPURA2) are its own. Each tanpura is its own mixer source,
+* at 0.75 (headroom for both at full level). */#define ENGINE_TAN2_FIRST SW_NI
 #define ENGINE_TAN2_PHASE 40
 
 typedef struct {

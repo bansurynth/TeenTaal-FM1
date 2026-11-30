@@ -17,6 +17,7 @@
  *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (default 4 = 7 mm); the groups
  *                      are the first string, the extra, the two Sa strings together, and the kharaj
  *   TANPURA_P_CYCLE     25..600    the cycle in tenths of a second (default 50: 5 s; 600: 60 s)
+ *   TANPURA_P_DELAY     0..500     the pause before each cycle is longer by this many ms (default 0; the pattern keeps its timing)
  *   TANPURA_P_PHASE     0..100     the plucks' offset in % of the cycle (default 0; moves a running cycle too)
  *   TANPURA_P_EXTRA     -1..17     optional extra string: -1 off, otherwise SW_SA..SW_NI and upper Sa..Ma (default off)
  *   TANPURA_P_FILTER    2000..8500 shared low-pass cutoff in Hz (default 8500)
@@ -51,6 +52,7 @@ enum { TANPURA_G_FIRST, TANPURA_G_EXTRA, TANPURA_G_SA, TANPURA_G_KHARAJ };   /* 
 #endif
 #define TANPURA_FILTER_MIN_HZ 2000
 #define TANPURA_FILTER_MAX_HZ 8500
+#define TANPURA_DELAY_MAX_MS 500
 #define TANPURA_PREVIEW_VOICES 4                 /* FX + key: up to four plucked Sa strings at once */
 
 enum {
@@ -67,6 +69,7 @@ enum {
     TANPURA_P_EXTRA,
     TANPURA_P_FILTER,
     TANPURA_P_MUTE,
+    TANPURA_P_DELAY,
     TANPURA_P_END
 };
 
@@ -100,7 +103,7 @@ typedef struct {
 typedef struct {
     tanpura_config_t cfg;
     tuning_t tuning;
-    int32_t on, mute, first, extra, cycle, human, pitchvar, phase, phase_done, filter_hz;
+    int32_t on, mute, first, extra, cycle, delay, human, pitchvar, phase, phase_done, filter_hz;
     int32_t jawari[TANPURA_NGRP];
     int32_t fine[TANPURA_NFINE], vol[TANPURA_NSTR];
     volatile int32_t start_req, extra_silence_req; /* main-loop changes taken between render blocks */

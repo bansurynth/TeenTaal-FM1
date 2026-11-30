@@ -1,6 +1,41 @@
 # PROGRESS
 
-## Stato: SELECT tempo, ALGORITHM Sa, in attesa di controllo (2026-11-30)
+## Stato: 2ND DELAY, build 1937766A flashato, in attesa di ascolto (2026-11-30)
+
+Build flashato su FM-1 (app-only, `fm1_install.py --no-resources`): "done: the FM-1 runs FM-1_7700", al primo tentativo.
+
+### Richieste
+- Nuova riga EDIT "2ND: DELAY" dopo "2ND: PHASE", valori 0 / 250 / 500 ms: allunga il ciclo di pizzico di T2 rispetto a T1.
+- Riscontro di ElectroNick: i due tanpura si sfasano lentamente. Confermato: è il comportamento voluto ("sfasino leggermente").
+
+### Modifiche
+- `tanpura/tanpura.h`, `tanpura/tanpura.c`: `TANPURA_P_DELAY`, campo `delay` (clamp 0..500). `period_samples` = ciclo + delay, usato da `run_string` per avanzare la pianificazione di ogni corda. Il pattern dentro il ciclo resta come prima.
+- `mixer/engine.c`, `mixer/engine.h`: DELAY instradato solo a T2.
+- `ui/ui.c`: riga `ROW_TAN2_DELAY` ("2ND: DELAY", valore "N MS", passi da 250). Impostazioni versione 14 con `tan2_delay` (default 0).
+- `app.c`: hook di verifica `tan2_delay`.
+- `tools/common/scen.c`, `tools/common/scen.h`: parametro di scenario `tan2.delay`.
+- `tools/test/fw_basic.txt`: default 0 verificato; nuovo blocco 0 → 250 → 500 → 500 (clamp) → 0. Navigazione EDIT aggiornata per la riga inserita (tabla `turn SELECT 2`, EXTRA `turn SELECT -15`).
+- Docs: `docs/MANUAL.md`, `docs/MANUAL.it.md` (riga 2ND: DELAY, frase sul ciclo condiviso); `docs/CONTROLS.it.md` (24 righe EDIT).
+- `DECISIONS.md`: voce 2026-11-30 "2ND DELAY".
+
+### Test
+- `sh tools/fw.sh --host` con `tools/test/fw_basic.txt`: 297 ok, 0 FAIL, exit 0.
+- `sh tools/test/run_tests.sh`: `regress ok (0 failed)`, tutti i golden invariati (il default è 0), costo peggiore 79,68 % di un core.
+- `sh tools/fw.sh` (target): exit 0. Build ID 1937766A, app 445.712 B, RAM .data+.bss 67.920 B di 98.304, pool 211.924 B di 344.064.
+- Nota: `fw.sh` va eseguito con `PATH=$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH`. Senza, `gen_font.py` fallisce (PIL senza libraqm).
+
+### Device
+- Flash app-only riuscito. Le impostazioni salvate vengono scartate al primo avvio (cambio di build ID e versione impostazioni 14), come per le build precedenti.
+
+### Da verificare all'ascolto
+- Velocità dello sfasamento a 250 e 500 ms, e come suona.
+- Etichetta "2ND: DELAY" in EDIT, nei 240 px.
+
+### Domande aperte
+- Il ritardo allunga la pausa prima di ogni ciclo di T2, e il pattern dentro il ciclo resta uguale. Va bene così, o vuoi che si allunghi anche il pattern dentro il ciclo?
+- Restano aperte le domande precedenti: "MA TIVRA" sullo schermo contro "Ma'" in `dsp/tuning.h:38`, il separatore " + ", e la sottolineatura dei komal nella pagina EDIT.
+
+## Stato precedente: SELECT tempo, ALGORITHM Sa (2026-11-30)
 
 Batch committato su `main` (`2c5f0d3`), verificato su host e target, e flashato su device (app-only, `fm1_install.py --no-resources`, build 409885AD). In attesa del controllo di ElectroNick sul device.
 

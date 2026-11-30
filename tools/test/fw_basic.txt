@@ -259,6 +259,29 @@ tap HOME
 wait 100
 expect page 0
 shot back_to_main.png
+# 2ND DELAY (row 13): 0 -> 250 -> 500, the 4th click stays at 500 (clamped), back to 0; the cursor returns to row 2
+tap EDIT
+wait 100
+expect page 1
+turn SELECT -30
+turn SELECT 13
+expect tan2_delay 0
+turn PRESET 1
+wait 100
+expect tan2_delay 250
+turn PRESET 1
+wait 100
+expect tan2_delay 500
+turn PRESET 1
+wait 100
+expect tan2_delay 500
+turn PRESET -2
+wait 100
+expect tan2_delay 0
+turn SELECT -11
+tap HOME
+wait 100
+expect page 0
 # SEQ's cycle: both, the 2nd muted, the 1st muted (the 2nd audible), both off
 tap SEQ
 wait 1500
@@ -315,7 +338,7 @@ shot main_ektaal.png
 # the tabla's irregularity: EDIT
 tap EDIT
 turn SELECT 11
-turn SELECT 1
+turn SELECT 2
 turn PRESET -2
 wait 200
 expect tabla_human 20
@@ -342,7 +365,7 @@ turn PRESET -1
 wait 50
 expect bta 0
 # both tanpuras' optional extra string: OFF by default; the row cycles through every swara and its upper octave
-turn SELECT -14
+turn SELECT -15
 expect extra -1
 turn PRESET 12
 expect extra 11
@@ -560,6 +583,7 @@ expect tan_pitchvar 10
 expect tabla_human 30
 expect tan2_first 11
 expect tan2_phase 40
+expect tan2_delay 0
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120
@@ -592,6 +616,7 @@ expect tan_human 50
 expect tan_pitchvar 10
 expect tan2_first 11
 expect tan2_phase 40
+expect tan2_delay 0
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120

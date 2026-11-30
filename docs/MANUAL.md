@@ -68,7 +68,7 @@ then pauses. With EXTRA STRING enabled, it plucks after the first string; the tw
 2.5 and 3.25 seconds. Both tanpuras start off. Each SEQ press moves to the next state: both tanpuras on; the second
 muted (the first plays); the first muted (the second plays); both off. A muted tanpura keeps its cycle running, so it
 comes back in time. While a tanpura is muted, the main page shows MUTE instead of ON. The second tanpura has its own first string (NI by default), phase (40%), first-string fine tuning and optional extra
-string; the pluck cycle and the other fine tunings are shared with the first tanpura.
+string; the pluck cycle and the other fine tunings are shared with the first tanpura, except 2ND: DELAY, which lengthens only the second tanpura's cycle.
 Each tanpura has its own jawari (the buzz of the string on the bridge), set in the jawari menu. **ENV** opens it on
 tanpura 1; **ENV** again switches to tanpura 2. Its four rows are the string groups: **KNOB1** FIRST NOTE, **KNOB2**
 EXTRA NOTE (the extra string, when EXTRA STRING is on), **KNOB3** SA HIGH (the two higher Sa strings, moved together)
@@ -90,6 +90,7 @@ SELECT picks the row, PRESETS changes the value, ALGORITHM sets Sa, HOME goes ba
 | FINE: 1ST STRING T2 | fine tuning of tanpura 2's first string, ±50 cents |
 | FINE: EXTRA, SA (2ND), SA (3RD), KHARAJ | shared fine tuning of the other four strings, ±50 cents |
 | 2ND: PHASE | the phase of the second tanpura |
+| 2ND: DELAY | 0, 250 or 500 ms added to the second tanpura's pluck cycle (OFF = 0): the two tanpuras slowly drift out of phase |
 | TANPURA IRREG. | how irregular the plucking is, like a real hand |
 | TANPURA PITCH VAR | per-pluck random pitch variation, default 10% (about ±1 cent); 100% reaches about ±10 cents. It does not change the FINE settings or the reference tone |
 | TABLA IRREG. | the same for the tabla (timing and strength of the strokes) |

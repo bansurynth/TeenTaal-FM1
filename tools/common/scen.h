@@ -14,6 +14,7 @@
  *   tan2.jawari0..3=1..6 (the second tanpura's own jawari, same groups)
  *   tan.preview=G3       pluck a preview at this absolute note, with both tanpuras off
  *   tan2.on=0/1 (the second tanpura, default 1)  tan2.first=Ni (default)  tan2.phase=0..100 (% of the cycle, default 40)
+ *   tan2.delay=0..500 (ms: the second tanpura's cycle is longer by this, default 0)
  *   tan.mute=0/1  tan2.mute=0/1 (on but silent while 1; the strings keep running)
  *   tab.hit=Dha  tab.hit=Dha/60    a bol (data/tabla/bols.json), dynamic 0..127 (default 100)   tab.stop=1
  *   taal.on=1  taal.taal=Ektaal (or 0..9)  taal.mpm=20..600  taal.human=0..100

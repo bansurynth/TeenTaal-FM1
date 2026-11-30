@@ -100,7 +100,7 @@ cella della matra corrente accesa.
 |---|---|
 | **tasto da solo** | tono di riferimento su quello swara finché è premuto, nell'ottava impostata con OCT− / OCT+ (più tasti: l'ultimo premuto; poi il tono torna com'era) |
 | **SAVE** | salva le impostazioni (UNSAVED sullo schermo e luce di SAVE accesa finché ci sono modifiche) |
-| **EDIT** | 23 righe: temperamento, ciclo condiviso, prime e corde aggiuntive dei due tanpura, FINE T1/T2, altri FINE condivisi, fase T2, irregolarità, pitch variation, tono, La, Bluetooth e filtro |
+| **EDIT** | 24 righe: temperamento, ciclo condiviso, prime e corde aggiuntive dei due tanpura, FINE T1/T2, altri FINE condivisi, fase e ritardo T2, irregolarità, pitch variation, tono, La, Bluetooth e filtro |
 
 Luci dei tasti: dal Sa in su, Sa e Pa accesi, Re Ga Ma Dha Ni tenui. Manuale d'uso: `docs/MANUAL.md`.
 

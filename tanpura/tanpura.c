@@ -296,6 +296,9 @@ static int32_t jitter(tanpura_t *m)
 
 static int32_t cycle_samples(const tanpura_t *m) { return (int32_t)((float)m->cycle * 0.1f * TANPURA_FS); }
 
+/* the time from one cycle's start to the next: the cycle plus the delay (the pattern inside a cycle keeps cycle_samples) */
+static int32_t period_samples(const tanpura_t *m) { return cycle_samples(m) + (int32_t)((float)m->delay * 0.001f * TANPURA_FS); }
+
 static void start_cycle(tanpura_t *m)
 {
     int j;
@@ -318,7 +321,7 @@ void tanpura_init(tanpura_t *m, const tanpura_config_t *cfg)
     m->on = 0, m->mute = 0, m->first = SW_PA, m->extra = -1;
     for (j = 0; j < TANPURA_NGRP; j++)
         m->jawari[j] = TANPURA_JAWARI_DEF;
-    m->cycle = 50, m->human = 50, m->pitchvar = 10;
+    m->cycle = 50, m->delay = 0, m->human = 50, m->pitchvar = 10;
     m->filter_hz = TANPURA_FILTER_MAX_HZ, m->lp_stage_ready = 0;
     lowpass_coefficients(m->lp_coef, m->filter_hz);
     m->start_req = m->extra_silence_req = 0;
@@ -390,6 +393,7 @@ void tanpura_set_param(tanpura_t *m, int id, int32_t v)
         break;
     case TANPURA_P_FIRST:  m->first = clampi(v, 0, TANPURA_FIRST_MAX); stage(m, 0); break;
     case TANPURA_P_CYCLE:  m->cycle = clampi(v, 25, 600); break;
+    case TANPURA_P_DELAY:  m->delay = clampi(v, 0, TANPURA_DELAY_MAX_MS); break;
     case TANPURA_P_HUMAN:  m->human = clampi(v, 0, 100); break;
     case TANPURA_P_PITCHVAR: m->pitchvar = clampi(v, 0, 100); break;
     case TANPURA_P_PHASE:  m->phase = clampi(v, 0, 100); break;
@@ -494,6 +498,7 @@ int32_t tanpura_get_param(const tanpura_t *m, int id)
     case TANPURA_P_MUTE:   return m->mute;
     case TANPURA_P_FIRST:  return m->first;
     case TANPURA_P_CYCLE:  return m->cycle;
+    case TANPURA_P_DELAY:  return m->delay;
     case TANPURA_P_HUMAN:  return m->human;
     case TANPURA_P_PITCHVAR: return m->pitchvar;
     case TANPURA_P_SA_NOW: return m->tuning.sa_cents;
@@ -582,7 +587,7 @@ static void run_string(tanpura_t *m, int j, int n, float *bd, float *bn)
             float a = PLUCK_AMP * (float)m->vol[j] * 0.01f * (1.0f + 0.003f * (float)m->human * rnd_pm1(m));
             tstring_set_pitch(s, m->pitchvar ? rnd_pm1(m) * (float)m->pitchvar * 0.1f : 0.0f);
             tstring_pluck(s, a, PLUCK_TAU, TANPURA_FS);
-            m->nominal[j] += cycle_samples(m);
+            m->nominal[j] += period_samples(m);
             m->due[j] = m->nominal[j] + jitter(m);
         }
     }
