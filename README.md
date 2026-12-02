@@ -4,6 +4,11 @@
 taals, and a reference tone for intonation. Made for practising with a bansuri (or voice, or any instrument): sober,
 one screen, no menus to dig through.
 
+## Try it online
+
+**[Open the online emulator](https://bansurynth.github.io/TeenTaal-FM1/)** to try the firmware controls in your
+browser without an FM-1 or installing anything. It is a preview; sound and behavior may differ from the real device.
+
 By **bansurynth** — <https://github.com/bansurynth/TeenTaal-FM1>
 
 Forked from: -  <https://github.com/ELENICK97> By **ElectroNick** 
@@ -55,8 +60,7 @@ Listen: [docs/audio/](docs/audio/) has short recordings made by the firmware's o
    Sa (default A3, for a bansuri in A); **PRESETS** picks the taal, **SELECT** the tempo. More in the
    [manual](docs/MANUAL.md).
 
-To try it without an FM-1, open the **[online emulator](https://bansurynth.github.io/TeenTaal-FM1/)**, or build and run
-it from the source (see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).
+To build and run it from source, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Licence and credit
 
