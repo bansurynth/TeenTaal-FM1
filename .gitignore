@@ -15,6 +15,8 @@ renders/
 docs/references/tabla_fourway/
 # - the paper authors' sound examples (no licence to redistribute)
 docs/references/dafx16a/
+# - the msarkar pack as downloaded (Sampling+: a copy of the whole work is not redistributed; only the trimmed ADPCM takes in tabla/tabla_samples.h are)
+docs/references/tabla_msarkar/
 # - the DAFx-16 paper: cite it, download it from the proceedings
 docs/references/*.pdf
 # - the sample pack as downloaded (its WAVs are in docs/references/tabla_mmiron/wav/)
