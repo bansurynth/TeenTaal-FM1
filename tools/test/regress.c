@@ -184,7 +184,7 @@ static void tanpura_engine_defaults_checks(void)
     t2 = p.xe / p.L;
     snprintf(buf, sizeof buf, "T1 %.1f%%, T2 %.1f%%", t1 * 100, t2 * 100);
     check("tan1_pluck", "default position 35%", fabs(t1 - 0.35) < 1e-6, buf);
-    check("tan2_pluck", "default position 10%", fabs(t2 - 0.10) < 1e-6, buf);
+    check("tan2_pluck", "same default position as T1", fabs(t2 - t1) < 1e-6, buf);
 
     for (j = 0; j < TANPURA_NSTR; j++) {
         tanpura_string_par(&e.tanpura, j, &p);

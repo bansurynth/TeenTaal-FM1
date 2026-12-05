@@ -1,6 +1,21 @@
 # PROGRESS
 
-## Completato: firmware — T2 con rigidità del filo a 400 kN/m (2026-12-05)
+## Completato: firmware — posizione del pizzico T2 uguale a T1 (2026-12-05)
+
+### Obiettivo
+- Rimuovere l'override della posizione del pizzico di T2, mantenendo la rigidità del filo T2 a 400 kN/m.
+
+### Implementazione
+- T1 e T2 usano ora il default comune del 35%; l'unico override del modello T2 è `model_kc = 400000 N/m`. T1 resta a 120000 N/m.
+- Aggiornati i controlli di regressione dei parametri, la soglia del test firmware per T2 da solo e gli hash audio intenzionalmente cambiati.
+
+### Verifiche e installazione
+- `GOLDEN_UPDATE=1 sh tools/test/run_tests.sh`, poi `sh tools/test/run_tests.sh`: 0 fallimenti; massimo stimato 79,68% di un core. Su macOS `perf_event_open` non è disponibile, quindi il costo è stimato.
+- `PATH=$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH sh tools/fw.sh --host`: scenario firmware host superato, incluso T2 da solo (picco 427359, soglia 200000).
+- Build target riuscita: app 445868 B; `.data+.bss` 67920/98304 B; pool 211988/344064 B; build ID `9054AD86`.
+- Flash app-only con `fm1_install.py build/teentaal.fwsc --no-resources --yes`: completato. Verifica post-riavvio: `FM-1_7700 [running]`. Bootloader, SPL e risorse non modificati.
+
+## Storico superato: firmware — T2 con rigidità del filo a 400 kN/m e pizzico al 10% (2026-12-05)
 
 ### Obiettivo e verifica
 - Impostare `model_kc` del secondo tanpura a 400 kN/m (400000 N/m), lasciando invariati T1 e il pizzico T2 al 10%.

@@ -4,10 +4,17 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-05 — POSIZIONE DEL PIZZICO T2 UGUALE A T1
+- Richiesta di ElectroNick: riportare la posizione del pizzico di T2 uguale a T1 e lasciare la rigidità del filo come unica personalizzazione del modello T2.
+- Scelta: rimuovere l'override `model_xe_ratio` per T2; entrambe le istanze usano il default comune del 35%. T2 mantiene `model_kc = 400000 N/m` (400 kN/m), mentre T1 resta a 120000 N/m.
+- Motivo: la posizione richiesta torna al comportamento condiviso, senza cambiare la rigidità del filo impostata per T2.
+- Alternativa scartata: cambiare il default globale del modulo, che avrebbe modificato anche T1.
+
 ### 2026-12-05 — UNITÀ CORRETTA: RIGIDITÀ DEL FILO T2 A 400 kN/M
 - Chiarimento di ElectroNick: il valore desiderato è 400 kN/m, cioè 400000 N/m.
 - Scelta: impostare `model_kc` a 400000 N/m per tutte le corde di T2; T1 resta al default 120000 N/m e il pizzico T2 al 10%.
 - Motivo: il campo DSP è espresso in N/m; non installare il build intermedio che interpretava 400 come N/m.
+- Nota successiva: il pizzico T2 al 10% è stato riportato al 35%, uguale a T1; la rigidità resta a 400 kN/m.
 
 ### 2026-12-05 — RIGIDITÀ DEL FILO DI T2 A 400 N/M (revisione richiesta da ElectroNick)
 - Revisione precedente all'esplicitazione dell'unità kN/m: il numero 400 era stato interpretato erroneamente come 400 N/m.
@@ -19,6 +26,7 @@ Formato: data — decisione — motivazione — alternative scartate.
 - Esito: ascoltata da ElectroNick e sostituita prima con il valore 400, poi chiarita come 400 kN/m. `EI`, rigidità flessionale della corda, non è stata modificata.
 
 ### 2026-12-05 — POSIZIONE DEL PIZZICO DI T2 AL 10% (richiesta di ElectroNick)
+- **Superata il 2026-12-05**: T2 usa ora la stessa posizione predefinita del 35% di T1; resta solo la rigidità del filo di T2 a 400 kN/m.
 - Richiesta: impostare nel firmware la posizione del pizzico del secondo tanpura al 10%.
 - Scelta: `engine_init` configura il rapporto `model_xe_ratio` di T2 a 0,10; T1 mantiene il default del modulo al 35%. Vale per tutte le corde di T2 e non aggiunge un nuovo controllo utente.
 - Motivo: modifica limitata a T2 e al suo default, senza cambiare il DSP condiviso, i parametri manuali o il suono di T1.

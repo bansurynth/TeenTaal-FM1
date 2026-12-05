@@ -17,13 +17,11 @@
 /* where a parameter goes */
 enum { ENG_ALL, ENG_TANPURA, ENG_TABLA, ENG_REFTONE, ENG_MIXER, ENG_TAAL, ENG_TANPURA2 };
 
-/* The second tanpura follows the first in Sa, cycle and irregularity. Its pluck position is 10% (the first uses
- * the module default of 35%) and its thread stiffness is 400 kN/m (the first uses 120 kN/m); jawari, first string,
- * fine tuning, phase, delay, extra string, on/off and volume remain independent. Each tanpura is its own mixer
- * source, at 0.75 (headroom for both at full level). */
+/* The second tanpura follows the first in Sa, cycle, irregularity and pluck position. Its thread stiffness is
+ * 400 kN/m (the first uses 120 kN/m); jawari, first string, fine tuning, phase, delay, extra string, on/off and
+ * volume remain independent. Each tanpura is its own mixer source, at 0.75 (headroom for both at full level). */
 #define ENGINE_TAN2_FIRST SW_NI
 #define ENGINE_TAN2_PHASE 40
-#define ENGINE_TAN2_PLUCK_RATIO 0.10f
 #define ENGINE_TAN2_THREAD_STIFFNESS_N_M 400000.0f
 
 typedef struct {

@@ -296,8 +296,8 @@ expect tan_on 1
 expect tan2_on 1
 expect tan_mute 1
 expect tan2_mute 0
-# T2 alone has its pluck at 10%, so its valid level is lower than T1's.
-expect peak >50000
+# T2 now uses the same 35% pluck position as T1; keep checking that it produces audio alone.
+expect peak >200000
 tap SEQ
 wait 1500
 expect tan_on 0

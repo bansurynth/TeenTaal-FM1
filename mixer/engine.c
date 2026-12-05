@@ -10,7 +10,6 @@ void engine_init(engine_t *e)
     tanpura_attach_preview(&e->tanpura, &e->preview);
     tanpura_default_config(&cfg);
     cfg.seed ^= 0x9E3779B9u;                     /* its own irregularity */
-    cfg.model_xe_ratio = ENGINE_TAN2_PLUCK_RATIO;
     cfg.model_kc = ENGINE_TAN2_THREAD_STIFFNESS_N_M;
     tanpura_init(&e->tanpura2, &cfg);
     tanpura_set_param(&e->tanpura2, TANPURA_P_FIRST, ENGINE_TAN2_FIRST);
