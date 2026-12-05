@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2eee5">
+  <title>Tanpura Lab — TeenTaal</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="wordmark" href="/">TEENTAAL <span>/ TANPURA LAB</span></a>
+      <label class="engine" for="engine"><span class="live-dot"></span> MOTORE
+        <select id="engine">
+          <option value="firmware">DSP firmware</option>
+          <option value="dafx">DAFx-16 riferimento</option>
+        </select>
+      </label>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">LABORATORIO LOCALE · AUDIO NEL BROWSER</p>
+      <h1>Due corde di drone.<br><em>Una alla volta, o insieme.</em></h1>
+      <p class="lede">Regola e ascolta due tanpura indipendenti. Scegli il DSP del firmware o il modello fisico DAFx-16; Synch riallinea i cicli senza unire gli stop.</p>
+    </section>
+
+    <div class="notice">
+      <span class="notice-mark">i</span>
+      <p>Il modello DAFx-16 usa la sintesi modale completa in doppia precisione e il modello IIR del corpo. I parametri specifici del riferimento sono indicati come DAFx.</p>
+    </div>
+
+    <section class="sync-bar" aria-label="Sincronizzazione dei tanpura">
+      <label class="sync-toggle" for="sync">
+        <input id="sync" type="checkbox">
+        <span class="switch"></span>
+        <strong>Synch</strong>
+      </label>
+      <p>Con Synch attivo, il ciclo di A diventa comune. Avviando uno dei due, entrambi ripartono insieme; puoi comunque fermarli separatamente.</p>
+    </section>
+
+    <section class="instruments" aria-label="Tanpura">
+      <article class="instrument" data-id="one">
+        <div class="instrument-head">
+          <div><p class="eyebrow">DRONE 01</p><h2>Tanpura <span>A</span></h2></div>
+          <div class="status"><i></i><span data-status>FERMO</span></div>
+        </div>
+        <div class="actions">
+          <button class="start" type="button" data-start><span>▶</span> Renderizza e avvia</button>
+          <button class="stop" type="button" data-stop disabled>Ferma</button>
+        </div>
+        <div class="settings">
+          <label class="control">
+            <span class="control-title">Sa <output data-value="sa"></output></span>
+            <input name="sa" type="range" min="-1900" max="700" step="1" value="-300">
+            <span class="ends"><span>F2</span><span>G4</span></span>
+          </label>
+          <label class="control">
+            <span class="control-title">Prima corda <output data-value="first-name"></output></span>
+            <select name="first">
+              <option value="7" selected>Pa</option><option value="5">Ma</option><option value="6">Ma tivra</option>
+              <option value="11">Ni</option><option value="10">ni komal</option><option value="9">Dha</option>
+              <option value="8">dha komal</option><option value="4">Ga</option><option value="3">ga komal</option>
+              <option value="2">Re</option><option value="1">re komal</option><option value="0">Sa</option>
+              <option value="12">Sa' (alto)</option><option value="13">re' komal (alto)</option>
+              <option value="14">Re' (alto)</option><option value="15">ga' komal (alto)</option>
+              <option value="16">Ga' (alto)</option><option value="17">Ma' (alto)</option>
+            </select>
+          </label>
+          <label class="control">
+            <span class="control-title">Jawari <output data-value="jawari"></output></span>
+            <input name="jawari" type="range" min="1" max="6" step="1" value="4">
+            <span class="ends"><span>morbido</span><span>marcato</span></span>
+          </label>
+          <label class="control">
+            <span class="control-title">Volume <output data-value="volume"></output></span>
+            <input name="volume" type="range" min="0" max="100" step="1" value="70">
+            <span class="ends"><span>0</span><span>100</span></span>
+          </label>
+        </div>
+        <details class="fine">
+          <summary>Parametri fini del modello <span>+</span></summary>
+          <div class="fine-grid">
+            <label class="control">
+              <span class="control-title">L · lunghezza corda <output data-value="length"></output></span>
+              <input name="length" type="range" min="0.70" max="1.10" step="0.01" value="0.85">
+              <span class="ends"><span>0,70 m</span><span>1,10 m</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">EI · rigidità relativa <output data-value="ei"></output></span>
+              <input name="ei" type="range" min="0.25" max="4" step="0.01" value="1">
+              <span class="ends"><span>0,25×</span><span>4×</span></span>
+            </label>
+            <label class="control dafx-control">
+              <span class="control-title">Materiale corde (escluso kharaj)</span>
+              <select name="material"><option value="steel">Acciaio</option><option value="bronze">Bronzo</option></select>
+            </label>
+            <label class="control dafx-control">
+              <span class="control-title">r · raggio corde <output data-value="radius"></output></span>
+              <input name="radius" type="range" min="0.10" max="0.24" step="0.005" value="0.14">
+              <span class="ends"><span>0,10 mm</span><span>0,24 mm</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">x<sub>c</sub> · fine posizione filo <output data-value="xc_trim"></output></span>
+              <input name="xc_trim" type="range" min="-1" max="1" step="0.01" value="0">
+              <span class="ends"><span>−1 mm</span><span>+1 mm</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">k<sub>c</sub> · rigidità filo <output data-value="kc"></output></span>
+              <input name="kc" type="range" min="0" max="600000" step="1000" value="120000">
+              <span class="ends"><span>0</span><span>600 kN/m</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">r<sub>c</sub> · smorzamento filo <output data-value="rc"></output></span>
+              <input name="rc" type="range" min="0" max="5" step="0.01" value="0.8">
+              <span class="ends"><span>0</span><span>5 kg/s</span></span>
+            </label>
+            <label class="control dafx-control">
+              <span class="control-title">w<sub>c</sub> · larghezza filo <output data-value="wc"></output></span>
+              <input name="wc" type="range" min="0.6" max="2.4" step="0.05" value="1.2">
+              <span class="ends"><span>0,6 mm</span><span>2,4 mm</span></span>
+            </label>
+            <label class="control dafx-control">
+              <span class="control-title">x<sub>b</sub> · posizione ponte <output data-value="xb"></output></span>
+              <input name="xb" type="range" min="8" max="12" step="0.1" value="10">
+              <span class="ends"><span>8 mm</span><span>12 mm</span></span>
+            </label>
+            <label class="control dafx-control">
+              <span class="control-title">w<sub>b</sub> · larghezza ponte <output data-value="wb"></output></span>
+              <input name="wb" type="range" min="0.8" max="4" step="0.05" value="2">
+              <span class="ends"><span>0,8 mm</span><span>4 mm</span></span>
+            </label>
+            <label class="control dafx-control">
+              <span class="control-title">k<sub>b</sub> · rigidità ponte <output data-value="kb"></output></span>
+              <input name="kb" type="range" min="100000000" max="800000000" step="1000000" value="439000000">
+              <span class="ends"><span>100</span><span>800 MN/m</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">x<sub>e</sub> · posizione pizzico <output data-value="pluck"></output></span>
+              <input name="pluck" type="range" min="0.10" max="0.70" step="0.01" value="0.35">
+              <span class="ends"><span>10%</span><span>70%</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">s<sub>0</sub> · smorzamento base <output data-value="s0"></output></span>
+              <input name="s0" type="range" min="0" max="1.5" step="0.01" value="0.4">
+              <span class="ends"><span>automatico</span><span>1,5 s⁻¹</span></span>
+              <span class="checkline"><input name="s0_override" type="checkbox"> Applica a tutte le corde</span>
+            </label>
+            <label class="control">
+              <span class="control-title">s<sub>1</sub> · smorzamento per frequenza <output data-value="s1"></output></span>
+              <input name="s1" type="range" min="0" max="0.02" step="0.0001" value="0.0065">
+              <span class="ends"><span>0</span><span>0,02</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">s<sub>3</sub> · smorzamento alte <output data-value="s3"></output></span>
+              <input name="s3" type="range" min="0" max="0.00002" step="0.0000001" value="0.000005">
+              <span class="ends"><span>0</span><span>0,00002</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">Ciclo di pizzico <output data-value="cycle"></output></span>
+              <input name="cycle" type="range" min="25" max="100" step="1" value="50">
+              <span class="ends"><span>2,5 s</span><span>10 s</span></span>
+            </label>
+          </div>
+          <p class="fine-note">Le modifiche diventano udibili al successivo avvio. Il rendering crea quattro cicli e ripete l'ultimo; i controlli marcati DAFx si applicano solo al modello di riferimento.</p>
+        </details>
+      </article>
+
+      <article class="instrument second" data-id="two">
+        <div class="instrument-head">
+          <div><p class="eyebrow">DRONE 02</p><h2>Tanpura <span>B</span></h2></div>
+          <div class="status"><i></i><span data-status>FERMO</span></div>
+        </div>
+        <div class="actions">
+          <button class="start" type="button" data-start><span>▶</span> Renderizza e avvia</button>
+          <button class="stop" type="button" data-stop disabled>Ferma</button>
+        </div>
+        <div class="settings">
+          <label class="control">
+            <span class="control-title">Sa <output data-value="sa"></output></span>
+            <input name="sa" type="range" min="-1900" max="700" step="1" value="-300">
+            <span class="ends"><span>F2</span><span>G4</span></span>
+          </label>
+          <label class="control">
+            <span class="control-title">Prima corda <output data-value="first-name"></output></span>
+            <select name="first">
+              <option value="7">Pa</option><option value="5">Ma</option><option value="6">Ma tivra</option>
+              <option value="11" selected>Ni</option><option value="10">ni komal</option><option value="9">Dha</option>
+              <option value="8">dha komal</option><option value="4">Ga</option><option value="3">ga komal</option>
+              <option value="2">Re</option><option value="1">re komal</option><option value="0">Sa</option>
+              <option value="12">Sa' (alto)</option><option value="13">re' komal (alto)</option>
+              <option value="14">Re' (alto)</option><option value="15">ga' komal (alto)</option>
+              <option value="16">Ga' (alto)</option><option value="17">Ma' (alto)</option>
+            </select>
+          </label>
+          <label class="control">
+            <span class="control-title">Jawari <output data-value="jawari"></output></span>
+            <input name="jawari" type="range" min="1" max="6" step="1" value="4">
+            <span class="ends"><span>morbido</span><span>marcato</span></span>
+          </label>
+          <label class="control">
+            <span class="control-title">Volume <output data-value="volume"></output></span>
+            <input name="volume" type="range" min="0" max="100" step="1" value="70">
+            <span class="ends"><span>0</span><span>100</span></span>
+          </label>
+        </div>
+        <details class="fine">
+          <summary>Parametri fini del modello <span>+</span></summary>
+          <div class="fine-grid">
+            <label class="control"><span class="control-title">L · lunghezza corda <output data-value="length"></output></span><input name="length" type="range" min="0.70" max="1.10" step="0.01" value="0.85"><span class="ends"><span>0,70 m</span><span>1,10 m</span></span></label>
+            <label class="control"><span class="control-title">EI · rigidità relativa <output data-value="ei"></output></span><input name="ei" type="range" min="0.25" max="4" step="0.01" value="1"><span class="ends"><span>0,25×</span><span>4×</span></span></label>
+            <label class="control dafx-control"><span class="control-title">Materiale corde (escluso kharaj)</span><select name="material"><option value="steel">Acciaio</option><option value="bronze">Bronzo</option></select></label>
+            <label class="control dafx-control"><span class="control-title">r · raggio corde <output data-value="radius"></output></span><input name="radius" type="range" min="0.10" max="0.24" step="0.005" value="0.14"><span class="ends"><span>0,10 mm</span><span>0,24 mm</span></span></label>
+            <label class="control"><span class="control-title">x<sub>c</sub> · fine posizione filo <output data-value="xc_trim"></output></span><input name="xc_trim" type="range" min="-1" max="1" step="0.01" value="0"><span class="ends"><span>−1 mm</span><span>+1 mm</span></span></label>
+            <label class="control"><span class="control-title">k<sub>c</sub> · rigidità filo <output data-value="kc"></output></span><input name="kc" type="range" min="0" max="600000" step="1000" value="120000"><span class="ends"><span>0</span><span>600 kN/m</span></span></label>
+            <label class="control"><span class="control-title">r<sub>c</sub> · smorzamento filo <output data-value="rc"></output></span><input name="rc" type="range" min="0" max="5" step="0.01" value="0.8"><span class="ends"><span>0</span><span>5 kg/s</span></span></label>
+            <label class="control dafx-control"><span class="control-title">w<sub>c</sub> · larghezza filo <output data-value="wc"></output></span><input name="wc" type="range" min="0.6" max="2.4" step="0.05" value="1.2"><span class="ends"><span>0,6 mm</span><span>2,4 mm</span></span></label>
+            <label class="control dafx-control"><span class="control-title">x<sub>b</sub> · posizione ponte <output data-value="xb"></output></span><input name="xb" type="range" min="8" max="12" step="0.1" value="10"><span class="ends"><span>8 mm</span><span>12 mm</span></span></label>
+            <label class="control dafx-control"><span class="control-title">w<sub>b</sub> · larghezza ponte <output data-value="wb"></output></span><input name="wb" type="range" min="0.8" max="4" step="0.05" value="2"><span class="ends"><span>0,8 mm</span><span>4 mm</span></span></label>
+            <label class="control dafx-control"><span class="control-title">k<sub>b</sub> · rigidità ponte <output data-value="kb"></output></span><input name="kb" type="range" min="100000000" max="800000000" step="1000000" value="439000000"><span class="ends"><span>100</span><span>800 MN/m</span></span></label>
+            <label class="control"><span class="control-title">x<sub>e</sub> · posizione pizzico <output data-value="pluck"></output></span><input name="pluck" type="range" min="0.10" max="0.70" step="0.01" value="0.35"><span class="ends"><span>10%</span><span>70%</span></span></label>
+            <label class="control"><span class="control-title">s<sub>0</sub> · smorzamento base <output data-value="s0"></output></span><input name="s0" type="range" min="0" max="1.5" step="0.01" value="0.4"><span class="ends"><span>automatico</span><span>1,5 s⁻¹</span></span><span class="checkline"><input name="s0_override" type="checkbox"> Applica a tutte le corde</span></label>
+            <label class="control"><span class="control-title">s<sub>1</sub> · smorzamento per frequenza <output data-value="s1"></output></span><input name="s1" type="range" min="0" max="0.02" step="0.0001" value="0.0065"><span class="ends"><span>0</span><span>0,02</span></span></label>
+            <label class="control"><span class="control-title">s<sub>3</sub> · smorzamento alte <output data-value="s3"></output></span><input name="s3" type="range" min="0" max="0.00002" step="0.0000001" value="0.000005"><span class="ends"><span>0</span><span>0,00002</span></span></label>
+            <label class="control"><span class="control-title">Ciclo di pizzico <output data-value="cycle"></output></span><input name="cycle" type="range" min="25" max="100" step="1" value="50"><span class="ends"><span>2,5 s</span><span>10 s</span></span></label>
+          </div>
+          <p class="fine-note">Le modifiche diventano udibili al successivo avvio. Il rendering crea quattro cicli e ripete l'ultimo; i controlli marcati DAFx si applicano solo al modello di riferimento.</p>
+        </details>
+      </article>
+    </section>
+
+    <footer><span>TeenTaal-FM1 · tanpura model lab</span><span>Audio generato in locale · nessun dato inviato a servizi esterni</span></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

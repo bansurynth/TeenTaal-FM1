@@ -19,6 +19,7 @@
 #include <linux/perf_event.h>
 #endif
 #include "tools/common/scen.h"
+#include "tanpura/parameters.h"
 
 /* host instructions -> FM-1 cycles: target instructions ~0.8 x host (step 0 disassembly), ~1.5 cycles each
  * (an estimate until a device measurement: PROGRESS.md step 0) */
@@ -167,6 +168,34 @@ static void check(const char *sc, const char *what, int ok, const char *detail)
     printf("  %-4s %-20s %-34s %s\n", ok ? "ok" : "FAIL", sc, what, detail ? detail : "");
     if (!ok)
         fails++;
+}
+
+static void tanpura_engine_defaults_checks(void)
+{
+    static engine_t e;
+    tstring_par_t p;
+    double t1, t2;
+    int j, t1_kc_ok = 1, t2_kc_ok = 1;
+    char buf[128];
+    engine_init(&e);
+    tanpura_string_par(&e.tanpura, 0, &p);
+    t1 = p.xe / p.L;
+    tanpura_string_par(&e.tanpura2, 0, &p);
+    t2 = p.xe / p.L;
+    snprintf(buf, sizeof buf, "T1 %.1f%%, T2 %.1f%%", t1 * 100, t2 * 100);
+    check("tan1_pluck", "default position 35%", fabs(t1 - 0.35) < 1e-6, buf);
+    check("tan2_pluck", "default position 10%", fabs(t2 - 0.10) < 1e-6, buf);
+
+    for (j = 0; j < TANPURA_NSTR; j++) {
+        tanpura_string_par(&e.tanpura, j, &p);
+        t1_kc_ok &= fabs((double)p.kc - 120000.0) < 0.1;
+        tanpura_string_par(&e.tanpura2, j, &p);
+        t2_kc_ok &= fabs((double)p.kc - ENGINE_TAN2_THREAD_STIFFNESS_N_M) < 0.1;
+    }
+    snprintf(buf, sizeof buf, "T1 %.0f kN/m, T2 %.0f kN/m", (double)e.tanpura.cfg.model_kc / 1000.0,
+             (double)e.tanpura2.cfg.model_kc / 1000.0);
+    check("tan1_thread", "default stiffness on all strings", t1_kc_ok, buf);
+    check("tan2_thread", "400 kN/m on all strings", t2_kc_ok, buf);
 }
 
 static void tanpura_cycle_checks(void)
@@ -689,6 +718,7 @@ int main(int argc, char **argv)
     SC[9].f_max = SC[9].f_expect;
     SC[10].f_max = SC[10].f_expect;
 
+    tanpura_engine_defaults_checks();
     tanpura_cycle_checks();
     tanpura_mute_checks();
     tanpura_poly_checks();

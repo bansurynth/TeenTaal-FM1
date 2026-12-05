@@ -27,9 +27,12 @@
  *   -selftest       checks: g against numerical integration, energy conservation without losses,
  *                   energy decay with losses, contact solution consistency; exits 0 on success */
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "tanpura/body_coefs.h"
 
 #define MAXS 8
 #define MAXP 1024
@@ -54,6 +57,18 @@ typedef struct {
 typedef struct { int s; double t, a; } pluck_t;
 
 static double ae = -0.4, taue = 0.05, betae = 30.0;
+
+static void put_u16(FILE *f, uint16_t value)
+{
+    fputc(value & 0xff, f);
+    fputc(value >> 8, f);
+}
+
+static void put_u32(FILE *f, uint32_t value)
+{
+    put_u16(f, (uint16_t)value);
+    put_u16(f, (uint16_t)(value >> 16));
+}
 
 /* (20), with the limit of its footnote at beta*w = pi */
 static double gfun(double beta, double x, double w)
@@ -291,12 +306,14 @@ int main(int argc, char **argv)
     static string_t st[MAXS];
     pluck_t pl[MAXP];
     spar_t base = table1();
-    double fs = 44100, dur = 10, fmax = 0, cyc = 0, xe = -1, we = -1, r[MAXS], f1[MAXS], sfmax[MAXS];
+    double fs = 44100, dur = 10, fmax = 0, cyc = 0, xe = -1, we = -1, ei_scale = 1, volume = 70;
+    double r[MAXS], f1[MAXS], sfmax[MAXS];
     char mat[MAXS][16];
-    int ns = 0, np = 0, nostiff = 0, nodamp = 0, nothread = 0, i, j;
+    int ns = 0, np = 0, nostiff = 0, nodamp = 0, nothread = 0, web_wav = 0, i, j;
     long n, N;
     const char *out = NULL;
-    FILE *fo;
+    FILE *fo = NULL;
+    float *web_audio = NULL;
     for (i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "0";
 #define OPT(name, var) else if (!strcmp(a, name)) { var = atof(v); i++; }
@@ -307,6 +324,8 @@ int main(int argc, char **argv)
         OPT("-xb", base.xb) OPT("-wb", base.wb) OPT("-kb", base.kb)
         OPT("-ae", ae) OPT("-taue", taue) OPT("-betae", betae) OPT("-xe", xe) OPT("-we", we)
         OPT("-s0", base.s0) OPT("-s1", base.s1) OPT("-s3", base.s3)
+        OPT("-ei-scale", ei_scale) OPT("-volume", volume)
+        else if (!strcmp(a, "-web-wav")) web_wav = 1;
         else if (!strcmp(a, "-nostiff")) nostiff = 1;
         else if (!strcmp(a, "-nodamp")) nodamp = 1;
         else if (!strcmp(a, "-nothread")) nothread = 1;
@@ -341,6 +360,11 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: tanpura_ref [-s F1[:MAT[:R]] ...] [-p I:T ...] [options] OUT.f32 | -selftest\n");
         return 2;
     }
+    if (web_wav && (!isfinite(ei_scale) || ei_scale < 0.25 || ei_scale > 4.0 ||
+                    !isfinite(volume) || volume < 0 || volume > 100)) {
+        fprintf(stderr, "tanpura_ref: invalid web WAV parameter\n");
+        return 2;
+    }
     if (!np)
         for (j = 0; j < ns; j++)
             pl[np].s = j, pl[np].t = 0, pl[np].a = 1.0, np++;
@@ -352,6 +376,7 @@ int main(int argc, char **argv)
         spar_t p = base;
         double t;
         material(mat[j], r[j], &p.rhoA, &p.EI);
+        p.EI *= ei_scale;
         if (nostiff)
             p.EI = 0;
         p.T = pow(2 * p.L * f1[j], 2) * p.rhoA;         /* the tension for f1 (the stiffness's few cents ignored) */
@@ -373,10 +398,26 @@ int main(int argc, char **argv)
                 break;
         }
     }
-    fo = fopen(out, "wb");
-    if (!fo)
-        return 1;
     N = (long)(dur * fs);
+    if (web_wav) {
+        if (N <= 0 || (uint64_t)N > (UINT32_MAX - 36u) / 2u || fs < 1 || fs > UINT32_MAX) {
+            fprintf(stderr, "tanpura_ref: invalid web WAV duration or sample rate\n");
+            return 2;
+        }
+        web_audio = calloc((size_t)N, sizeof *web_audio);
+        if (!web_audio) {
+            fprintf(stderr, "tanpura_ref: cannot allocate web WAV buffer\n");
+            return 1;
+        }
+    } else {
+        fo = fopen(out, "wb");
+        if (!fo) {
+            perror("tanpura_ref: cannot create output");
+            return 1;
+        }
+    }
+    {
+        double bw1[BODY_NSEC] = {0}, bw2[BODY_NSEC] = {0}, xd1 = 0, xn1 = 0;
     for (n = 0; n < N; n++) {
         double t = n / fs, Fd = 0, Fn = 0, yb0 = 0;
         float fr[3];
@@ -392,9 +433,76 @@ int main(int argc, char **argv)
                 yb0 = y;
         }
         fr[0] = (float)Fd, fr[1] = (float)Fn, fr[2] = (float)yb0;
-        fwrite(fr, sizeof fr, 1, fo);
+        if (web_wav) {
+            double p = BODY_D_BRIDGE * Fd + BODY_D_NUT * Fn;
+            int k;
+            for (k = 0; k < BODY_NSEC; k++) {
+                double w = BODY_B0_BRIDGE[k] * Fd + BODY_B1_BRIDGE[k] * xd1
+                         + BODY_B0_NUT[k] * Fn + BODY_B1_NUT[k] * xn1
+                         - BODY_A1[k] * bw1[k] - BODY_A2[k] * bw2[k];
+                bw2[k] = bw1[k];
+                bw1[k] = w;
+                p += w;
+            }
+            xd1 = Fd, xn1 = Fn;
+            if (!isfinite(p)) {
+                fprintf(stderr, "tanpura_ref: non-finite body output at sample %ld\n", n);
+                free(web_audio);
+                return 1;
+            }
+            web_audio[n] = (float)p;
+            if (!isfinite(web_audio[n])) {
+                fprintf(stderr, "tanpura_ref: body output exceeds WAV range at sample %ld\n", n);
+                free(web_audio);
+                return 1;
+            }
+        } else {
+            fwrite(fr, sizeof fr, 1, fo);
+        }
     }
-    fclose(fo);
+    }
+    if (web_wav) {
+        double peak = 0, gain;
+        uint32_t sample_rate = (uint32_t)llround(fs);
+        for (n = 0; n < N; n++)
+            if (fabs(web_audio[n]) > peak)
+                peak = fabs(web_audio[n]);
+        gain = peak > 0 ? 0.85 * (volume / 100.0) / peak : 0;
+        fo = fopen(out, "wb");
+        if (!fo) {
+            perror("tanpura_ref: cannot create web WAV");
+            free(web_audio);
+            return 1;
+        }
+        fwrite("RIFF", 1, 4, fo);
+        put_u32(fo, 36u + (uint32_t)N * 2u);
+        fwrite("WAVEfmt ", 1, 8, fo);
+        put_u32(fo, 16);
+        put_u16(fo, 1);
+        put_u16(fo, 1);
+        put_u32(fo, sample_rate);
+        put_u32(fo, sample_rate * 2u);
+        put_u16(fo, 2);
+        put_u16(fo, 16);
+        fwrite("data", 1, 4, fo);
+        put_u32(fo, (uint32_t)N * 2u);
+        for (n = 0; n < N; n++) {
+            double value = web_audio[n] * gain;
+            int16_t sample;
+            if (value > 1.0) value = 1.0;
+            if (value < -1.0) value = -1.0;
+            sample = (int16_t)lrint(value * 32767.0);
+            put_u16(fo, (uint16_t)sample);
+        }
+        if (fclose(fo)) {
+            perror("tanpura_ref: cannot finish web WAV");
+            free(web_audio);
+            return 1;
+        }
+        free(web_audio);
+    } else {
+        fclose(fo);
+    }
     for (j = 0; j < ns; j++)
         fprintf(stderr, "string %d: deepest bridge compression %.3e m, in contact %.1f %% of the time\n", j,
                 st[j].yb_min_rel, 100.0 * st[j].contacts / (double)N);

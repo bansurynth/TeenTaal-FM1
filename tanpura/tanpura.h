@@ -4,7 +4,7 @@
  * 3 kharaj (Sa an octave below, bronze). The extra is silent by default. The instrument follows Sa: the large
  * tanpura of step 2a (1.1 m, steel 0.16 mm, kharaj bronze
  * 0.25 mm) at Sa A2 and below, the smaller one (0.85 m, 0.13 / 0.18 mm) at A3, interpolated (0.7 m at G4).
- * Finger pluck at 35 % of the string, 2 cm wide.
+ * Finger pluck at 35 % of the string by default, 2 cm wide; the engine configures tanpura 2 at 10 %.
  * Cycle: first string, optional extra, Sa, Sa, kharaj; with the extra off, the original 0, 20, 35 and 50 % timing
  * remains; with it on, the extra plucks after the first string, then Sa, Sa, kharaj.
  * Rates (step 2b): the strings and the body run at half the FM-1's rate (22058.8 Hz; above 11 kHz the reference
@@ -78,6 +78,9 @@ typedef struct {
     float fmax[TANPURA_NSTR];                    /* base cutoff, scaled from 1x at C4 to 1.5x at G4 */
     int maxm[TANPURA_NSTR];                      /* and at most this many modes per string */
     float s0, rc;                                /* damping (step 2a final: 0.4 s^-1, 0.8 kg/s) */
+    float model_L_m, model_EI_scale;
+    float model_s0, model_s1, model_s3;
+    float model_xc_offset_m, model_kc, model_xe_ratio;
     uint32_t seed;                               /* the irregularity's random sequence */
     int eq;                                      /* the brightness correction (UPS_EQ): 1 on; off by default (step 2b) */
 } tanpura_config_t;

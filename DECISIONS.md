@@ -4,6 +4,45 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-05 — UNITÀ CORRETTA: RIGIDITÀ DEL FILO T2 A 400 kN/M
+- Chiarimento di ElectroNick: il valore desiderato è 400 kN/m, cioè 400000 N/m.
+- Scelta: impostare `model_kc` a 400000 N/m per tutte le corde di T2; T1 resta al default 120000 N/m e il pizzico T2 al 10%.
+- Motivo: il campo DSP è espresso in N/m; non installare il build intermedio che interpretava 400 come N/m.
+
+### 2026-12-05 — RIGIDITÀ DEL FILO DI T2 A 400 N/M (revisione richiesta da ElectroNick)
+- Revisione precedente all'esplicitazione dell'unità kN/m: il numero 400 era stato interpretato erroneamente come 400 N/m.
+- Esito: sostituita dalla decisione 400 kN/m immediatamente precedente; il pacchetto di questa prova non è stato installato.
+
+### 2026-12-05 — PROVA DELLA RIGIDITÀ DEL FILO DI T2 A 500 N/M (sostituita)
+- Richiesta: impostare a 500 la rigidità del filo del secondo tanpura e riflashare.
+- Prova iniziale: `model_kc` (rigidità della molla di contatto del filo, in N/m) a 500 per tutte le corde di T2; T1 a 120000 N/m e pizzico T2 al 10%.
+- Esito: ascoltata da ElectroNick e sostituita prima con il valore 400, poi chiarita come 400 kN/m. `EI`, rigidità flessionale della corda, non è stata modificata.
+
+### 2026-12-05 — POSIZIONE DEL PIZZICO DI T2 AL 10% (richiesta di ElectroNick)
+- Richiesta: impostare nel firmware la posizione del pizzico del secondo tanpura al 10%.
+- Scelta: `engine_init` configura il rapporto `model_xe_ratio` di T2 a 0,10; T1 mantiene il default del modulo al 35%. Vale per tutte le corde di T2 e non aggiunge un nuovo controllo utente.
+- Motivo: modifica limitata a T2 e al suo default, senza cambiare il DSP condiviso, i parametri manuali o il suono di T1.
+- Alternativa scartata: cambiare il default comune del modulo, che avrebbe spostato anche il pizzico di T1.
+
+### 2026-12-05 — WEBAPP: DAFx-16 COME SECONDO MOTORE HOST
+- Richiesta: dopo aver completato e approvato il DSP firmware e Synch, aggiungere il modello DAFx-16 selezionabile per entrambi i tanpura.
+- Scelta: riutilizzare `tools/reference/tanpura_ref.c` in doppia precisione, con quattro corde, ciclo di pizzico e parametri per materiale/raggio, L, EI, filo, ponte e smorzamento. La UI sceglie un motore condiviso; avvio indipendente e Synch restano invariati. I controlli specifici di DAFx vengono disabilitati nel modo firmware.
+- Uscita web: il riferimento simula alla frequenza interna del modello firmware (24 MHz / 544 / 2) e usa il fit IIR del corpo da `tanpura/body_coefs.h`, ottenuto dalle risposte misurate descritte in `tools/reference/body_iir.py`. L'uscita viene normalizzata a −1,4 dBFS e poi scalata col volume, per evitare clipping e mantenere il controllo volume. Il WAV dichiara la frequenza intera più vicina.
+- Motivo: il riferimento resta il modello completo a doppia precisione, ma la stessa risposta del corpo e la frequenza di lavoro del firmware rendono l'ascolto A/B direttamente utilizzabile nella webapp. L'IIR evita dipendenze Python/NumPy e filtra in tempo reale durante il render host.
+- Alternative scartate: le FIR originali a 44,1 kHz richiederebbero una diversa pipeline di convoluzione e un diverso rate d'uscita; incorporare un renderer separato duplicando il modello avrebbe creato due implementazioni del riferimento.
+
+### 2026-12-05 — WEBAPP: SYNCH CON PERIODO COMUNE E RIAVVIO IN FASE
+- Richiesta: aggiungere l'opzione Synch alla webapp per sincronizzare i cicli dei due tanpura.
+- Scelta concordata: Synch condivide il periodo; premendo «Renderizza e avvia» su uno dei due, entrambi vengono renderizzati e avviati allo stesso istante. Attivando Synch mentre almeno uno suona, entrambi vengono riallineati e riavviati. Stop resta indipendente.
+- Quando Synch è attivo, il ciclo di Tanpura A è il controllo comune e quello di B è disabilitato. Disattivandolo, entrambi conservano il valore comune, poi tornano regolabili separatamente.
+- Alternativa scartata: riallineare una volta mantenendo periodi diversi; si desincronizzerebbero di nuovo.
+
+### 2026-12-05 — WEBAPP LOCALE A DUE MOTORI, IMPLEMENTATA PER STEP
+- Richiesta: webapp su localhost con due tanpura indipendenti, controlli fini oltre al jawari, e selezione tra DSP firmware e modello di riferimento.
+- Scelta concordata: dividere in step. Il primo implementa soltanto il DSP firmware e i controlli fisici; il modello DAFx-16 sarà aggiunto come alternativa dopo l'ascolto e l'approvazione esplicita di ElectroNick. La webapp resta separata dall'interfaccia e dai default del firmware.
+- Motivazione: il renderer DAFx-16 è oggi un tool host batch, non un motore interattivo per browser; integrarlo insieme alla UI e al DSP firmware allargherebbe troppo lo step e renderebbe più difficile verificare l'audio dei due modelli.
+- Alternativa scartata: implementare subito entrambi i motori in un unico passaggio. La scelta dei parametri fisici specifici da esporre e la loro risposta sonora vanno ascoltate prima di aggiungere il renderer di riferimento.
+
 ### 2026-11-30 — 2ND DELAY: IL CICLO DI T2 SI ALLUNGA DI 0/250/500 MS (richiesta di ElectroNick)
 - Richiesta: "aggiungi una opzione nei settings, dopo "2ND PHASE" chiamata "2ND DELAY" con valori "0 - 250 - 500 msec" che introducono un ritardo nel tempo di cyclo del secondo tampura rispetto al primo (in pratica aumenta il cycle per il T2 della quantità indicata)". Dopo la build: "vorrei che i due tampura si sfasino leggermente, questo è il comportamento atteso dopo la modifica non un comportamento attuale".
 - Scelta: la riga EDIT "2ND: DELAY" (dopo "2ND: PHASE") imposta 0, 250 o 500 ms. Il periodo di T2 diventa `cycle + delay`: `period_samples` in `tanpura/tanpura.c` (~300) è usato da `run_string` (~590) per avanzare la pianificazione di ogni corda. Il pattern dentro il ciclo mantiene i suoi tempi in ms; si allunga solo la pausa prima del ciclo successivo.

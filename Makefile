@@ -7,7 +7,7 @@ DSP_SRC = $(wildcard dsp/*.c reftone/*.c tanpura/*.c tabla/*.c taal/*.c mixer/*.
 DSP_HDR = $(wildcard dsp/*.h reftone/*.h tanpura/*.h tabla/*.h taal/*.h mixer/*.h) tools/common/scen.h
 OUT = build-host
 
-all: $(OUT)/render $(OUT)/tabla_demo $(OUT)/regress $(OUT)/tanpura_ref $(OUT)/tanpura_var $(OUT)/tstring_dump $(OUT)/tanpura_stress $(OUT)/pitch_probe
+all: $(OUT)/render $(OUT)/tabla_demo $(OUT)/regress $(OUT)/tanpura_ref $(OUT)/tanpura_var $(OUT)/tstring_dump $(OUT)/tanpura_stress $(OUT)/pitch_probe $(OUT)/tanpura_web_render
 
 $(OUT)/render: tools/render/render.c tools/common/scen.c $(DSP_SRC) $(DSP_HDR)
 	@mkdir -p $(OUT)
@@ -33,14 +33,18 @@ $(OUT)/pitch_probe: tools/reference/pitch_probe.c tanpura/tanpura.c tanpura/tstr
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ tools/reference/pitch_probe.c tanpura/tanpura.c tanpura/tstring.c dsp/tuning.c -lm
 
+$(OUT)/tanpura_web_render: tools/tanpura-web/render.c $(DSP_SRC) $(DSP_HDR)
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ $< $(DSP_SRC) -lm
+
 $(OUT)/tanpura_stress: tools/test/tanpura_stress.c $(DSP_SRC) $(DSP_HDR)
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ tools/test/tanpura_stress.c $(DSP_SRC) -lm
 
 # the step 2a reference tanpura (double precision, host only: not firmware code)
-$(OUT)/tanpura_ref: tools/reference/tanpura_ref.c
+$(OUT)/tanpura_ref: tools/reference/tanpura_ref.c tanpura/body_coefs.h
 	@mkdir -p $(OUT)
-	$(CC) -std=c99 -O2 -Wall -Wextra -Werror -D_DEFAULT_SOURCE -o $@ $< -lm
+	$(CC) -std=c99 -O2 -Wall -Wextra -Werror -D_DEFAULT_SOURCE -I. -o $@ $< -lm
 
 test: all
 	$(OUT)/tanpura_ref -selftest

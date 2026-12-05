@@ -208,6 +208,14 @@ void tanpura_default_config(tanpura_config_t *cfg)
         cfg->maxm[j] = TANPURA_MAXM;
     cfg->s0 = 0.4f;
     cfg->rc = 0.8f;
+    cfg->model_L_m = 0.0f;
+    cfg->model_EI_scale = 1.0f;
+    cfg->model_s0 = -1.0f;
+    cfg->model_s1 = -1.0f;
+    cfg->model_s3 = -1.0f;
+    cfg->model_xc_offset_m = 0.0f;
+    cfg->model_kc = 1.2e5f;
+    cfg->model_xe_ratio = 0.0f;
     cfg->seed = 0x2545F491u;
     cfg->eq = 0;                                 /* off: ElectroNick heard no difference (step 2b) */
 }
@@ -238,7 +246,7 @@ void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
      * in between and above (to 0.7 m at G4) by interpolation in cents, so the tension stays realistic */
     {
         float t = fm_clampf(((float)m->tuning.sa_cents + 1500.0f) * (1.0f / 1200.0f), 0.0f, 1.83f);
-        p->L = 1.1f - 0.25f * t;
+        p->L = m->cfg.model_L_m > 0.0f ? m->cfg.model_L_m : 1.1f - 0.25f * t;
         if (k < 1.0f)                             /* an upper swara note shortens in step with the pitch */
         {                                        /* (the thread moves out by 1/k too: measured, the same jawari and highs as the lower notes; at the old distance the highs were 10 dB up and the jawari short) */
             p->L *= k;
@@ -249,15 +257,19 @@ void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
             r = (0.16f - 0.03f * t) * 1e-3f, rho = 7850.0f, E = 2.0e11f;   /* steel */
     }
     p->rhoA = rho * FM_PI * r * r;
-    p->EI = E * 0.25f * FM_PI * r * r * r * r;
+    p->EI = E * 0.25f * FM_PI * r * r * r * r * m->cfg.model_EI_scale;
     p->f1 = tuning_hz(&m->tuning, cents - pitch_compensation(m, profile, pitch_note, swara, m->jawari[group_of(j)]));
     p->s0 = m->cfg.s0, p->s1 = 6.5e-3f, p->s3 = 5.0e-6f;     /* Table 1, s0 from step 2a */
     if (k < 1.0f)
         p->s0 = 0.20f;                          /* reduce decay for shortened upper swara strings */
+    if (m->cfg.model_s0 >= 0.0f) p->s0 = m->cfg.model_s0;
+    if (m->cfg.model_s1 >= 0.0f) p->s1 = m->cfg.model_s1;
+    if (m->cfg.model_s3 >= 0.0f) p->s3 = m->cfg.model_s3;
     p->xb = 10e-3f, p->wb = 2.0e-3f, p->kb = 4.39e8f;
-    p->xc = (3e-3f + 1e-3f * (float)m->jawari[group_of(j)]) / k, p->wc = 1.2e-3f, p->kc = 1.2e5f, p->rc = m->cfg.rc;
+    p->xc = (3e-3f + 1e-3f * (float)m->jawari[group_of(j)]) / k + m->cfg.model_xc_offset_m;
+    p->wc = 1.2e-3f, p->kc = m->cfg.model_kc, p->rc = m->cfg.rc;
     if (p->xc > 9.1e-3f) p->xc = 9.1e-3f;          /* (the thread stays short of the bridge's own 10 mm) */
-    p->xe = 0.35f * p->L, p->we = 0.02f;
+    p->xe = (m->cfg.model_xe_ratio > 0.0f ? m->cfg.model_xe_ratio : 0.35f) * p->L, p->we = 0.02f;
     p->fmax = m->cfg.fmax[j] * (1.0f + high_sa);
     p->maxm = m->cfg.maxm[j];
 }

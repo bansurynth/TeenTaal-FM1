@@ -62,6 +62,10 @@ Listen: [docs/audio/](docs/audio/) has short recordings made by the firmware's o
 
 To build and run it from source, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
+## Local tanpura lab
+
+The two-tanpura browser lab lets you choose between the firmware DSP and the full, double-precision DAFx-16 reference model. Both tanpura can be auditioned independently; enable **Synch** to share a cycle period and restart them in phase, while keeping independent stop buttons. The reference mode exposes the model's string, thread and bridge parameters; its sound is normalized for safe browser playback. From the repository root, run `bash tools/tanpura-web.sh` and open <http://127.0.0.1:8792/>. If that port is in use, start it with `TEENTAAL_TANPURA_PORT=8793 bash tools/tanpura-web.sh` and open port 8793 instead. It needs a C compiler and Python 3; it binds to localhost and uses no external services.
+
 ## Licence and credit
 
 TeenTaal-FM1 is open source under the [Apache License 2.0](LICENSE). You may use, change and share it, also in your

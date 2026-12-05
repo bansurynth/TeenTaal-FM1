@@ -1,5 +1,75 @@
 # PROGRESS
 
+## Completato: firmware — T2 con rigidità del filo a 400 kN/m (2026-12-05)
+
+### Obiettivo e verifica
+- Impostare `model_kc` del secondo tanpura a 400 kN/m (400000 N/m), lasciando invariati T1 e il pizzico T2 al 10%.
+- Verificare i parametri separati e la regressione audio su host, ricompilare il target e installare soltanto l'app preservando SPL e testa flash.
+
+### Implementazione
+- `engine_init` configura il rapporto di pizzico di T2 a 0,10 e `model_kc` a 400000 N/m; T1 conserva il default del modulo (pizzico 0,35; filo 120000 N/m). Test regressivo su tutti i fili di entrambe le istanze.
+- Il test host firmware ora ammette il livello previsto per T2 da solo al 10%: 50.000 Q23, misurati 87.251; la soglia T1 resta invariata.
+
+### Verifiche e blocco
+- `GOLDEN_UPDATE=1 sh tools/test/run_tests.sh`, poi `sh tools/test/run_tests.sh`: regressioni 0 fallimenti; hash aggiornati per il cambiamento sonoro intenzionale. Nessun clipping; costo stimato massimo 79,68% di un core.
+- `PATH=$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH sh tools/fw.sh --host`: build host e `fw_basic.txt` passati.
+- Build target `tools/fw.sh` passata: app 445.876 B, `.data+.bss` 67.920/98.304 B, pool 211.988/344.064 B; pacchetto `build/teentaal.fwsc` 614.938 B, build ID `0D451693`.
+- Riflashato il pacchetto con `fm1_install.py --no-resources --yes` tramite aggiornamento rapido app-only; risorse escluse e SPL/testa flash preservati. Verifica post-riavvio: `fm1_install.py --info` riporta `FM-1_7700 [running]`.
+- Arrestati i server webapp TeenTaal su 8792 e 8793; verificato che nessuna delle due porte resta in ascolto.
+
+## Completato: webapp localhost, step 2 — renderer DAFx-16 di riferimento (2026-12-05)
+
+### Obiettivo e verifica
+- Aggiungere un selettore motore tra DSP firmware e modello modale DAFx-16 completo.
+- Mantenere i due tanpura indipendenti e compatibili con Synch; nel modo di riferimento rendere regolabili i parametri fisici supportati dal modello, in particolare L, materiale/raggio, contatto, smorzamento e pizzico.
+- Riutilizzare il renderer scientifico esistente, confrontare il percorso di generazione WAV e verificare entrambe le modalità dal browser. I default del firmware devono rimanere invariati.
+
+### Completato
+- Selettore globale DSP firmware / DAFx-16; due tanpura, avvio singolo e Synch restano indipendenti dal motore.
+- Il DAFx usa il renderer modale esistente in doppia precisione, quattro corde, ciclo di pizzico, accordatura Sa e controlli per L, EI, materiale/raggio, posizione/larghezza/rigidità del ponte, filo, smorzamento e pizzico. I parametri esclusivi del modello sono disabilitati nel modo firmware.
+- Il renderer web produce WAV mono PCM16, simula a 24 MHz / 544 / 2 e applica il fit IIR del corpo già usato dal DSP. L'uscita è normalizzata a −1,4 dBFS e scalata col volume.
+- README e decisioni aggiornati. Nessun parametro o default del firmware è stato modificato.
+
+### Verifiche e misure
+- `make build-host/tanpura_ref build-host/tanpura_web_render`: ok; `tanpura_ref -selftest`: ok.
+- Smoke API per entrambi i motori: WAV mono PCM16, 44.117 Hz firmware / 22.059 Hz DAFx, durata 2,5 s; motore non valido respinto con HTTP 400. Cambiando L, EI, raggio e parametri del contatto/ponte, 55.144 campioni su 55.147 differiscono.
+- Browser: selezione DAFx, controlli specifici attivi, avvio di entrambi con Synch e stop indipendente verificati; passando al DSP firmware, i controlli DAFx vengono disabilitati.
+- Il server precedente sulla porta 8792 restituisce ancora l'API vecchia; lasciato intatto. Aggiunto `TEENTAAL_TANPURA_PORT` e verificata l'app aggiornata su 8793, avviata con lo script normale.
+- Render host DAFx di 20 s audio: 0,236 s wall, 0,230 s CPU utente, quattro corde con 64 modi nella corda più grave. È una misura host, non una misura del costo sul FM-1.
+- `sh tools/test/run_tests.sh`: regressione ok, 0 fallimenti; hash golden invariati, costo firmware stimato massimo 79,68% di un core. `make test` non completa su macOS perché `tools/test/tanpura_var.c` include `linux/perf_event.h`; la suite di regressione separata è passata.
+- Build target non eseguita: la modifica aggiunge solo un renderer host; nessun firmware è stato flashato.
+
+### Chiusura
+- Step 2 approvato da ElectroNick dopo l'ascolto. Nessuno step successivo è stato avviato in questo commit.
+
+## STOP — webapp localhost, step 1: DSP firmware (2026-12-05)
+
+### Iterazione richiesta da ElectroNick
+- Aggiungere Synch: con l'opzione attiva, ciclo comune e fase riallineata avviando insieme i due tanpura; l'arresto manuale di uno resta indipendente.
+- Verifica: cambio ciclo condiviso, avvio/restart simultaneo e arresto individuale nel browser.
+
+### Completato
+- Aggiunta `tools/tanpura-web.sh`: avvia la webapp su `http://127.0.0.1:8792/`, servita solo su localhost.
+- Due tanpura indipendenti, ciascuno con avvio/arresto, Sa, swara, jawari, volume e ciclo. I parametri fini includono L, scala EI, posizione e rigidità/smorzamento del filo (xc, kc, rc), posizione del pizzico e s0/s1/s3.
+- Il motore è il DSP C del firmware. Il renderer prepara un ciclo periodico da ascoltare in loop; ogni modifica diventa attiva al successivo «Renderizza e avvia».
+- Aggiunti override di modello con default neutri: i golden e il suono del firmware non cambiano. README aggiornato con l'avvio.
+
+### Verifiche e misure
+- `make build-host/tanpura_web_render`: ok.
+- `sh tools/test/run_tests.sh`: tutti i golden invariati, 0 fallimenti; costo peggiore stimato 79,68% di un core. Il sistema segnala `perf_event_open unavailable`, quindi la misura CPU è quella stimata dal test.
+- Smoke test HTTP: pagina 200; render WAV mono PCM16 a 44.117 Hz; parametri ai limiti accettati; richiesta fuori range rifiutata con HTTP 400. Jawari/L/EI diversi producono render diversi.
+- Durata del ciclo predefinito: 220.588 campioni (5 s). Scarto ultimo-primo campione del loop: 179 LSB, picco 9.935.
+- Browser: nessun errore JS dopo la correzione; A e B suonano insieme, arrestando A B resta attivo.
+- Build target non verificata: `tools/fw.sh` si è fermato perché il daemon Docker locale non era disponibile. Nessun firmware è stato flashato.
+- Synch nel browser: B aveva ciclo 6,2 s, attivando Synch è passato al valore di A (5 s) ed è diventato non modificabile; cambiando il ciclo di A a 6,2 s, B lo ha seguito. Con Synch attivo, avviare A ha avviato anche B; riattivare Synch mentre solo B suonava ha renderizzato e riallineato entrambi; fermare A ha lasciato B attivo.
+
+### Da ascoltare / domande per ElectroNick
+- Ascolta jawari e i parametri fini, in particolare L, EI e xc, su entrambi i tanpura. Quali intervalli/valori vuoi conservare o modificare?
+- Dopo la tua approvazione esplicita, il prossimo step aggiungerà la scelta del renderer DAFx-16 come alternativa al DSP firmware.
+- Vuoi che il renderer di riferimento esponga anche i parametri di ponticello e materiale della corda, oltre a quelli già presenti nella UI?
+
+**STOP: attendo l'ascolto e l'approvazione prima di aggiungere il modello DAFx-16.**
+
 ## Stato: 2ND DELAY, build 1937766A flashato, chiuso da ElectroNick (2026-11-30)
 
 Build flashato su FM-1 (app-only, `fm1_install.py --no-resources`): "done: the FM-1 runs FM-1_7700", al primo tentativo.
