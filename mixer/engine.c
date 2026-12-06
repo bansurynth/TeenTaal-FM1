@@ -19,6 +19,8 @@ void engine_init(engine_t *e)
     taal_init(&e->taal, 0);
     reftone_init(&e->reftone, 0);
     mixer_init(&e->mixer);
+    mixer_set_param(&e->mixer, MIX_P_LEVEL + MIX_TANPURA, ENGINE_TANPURA_VOLUME_DEF);
+    mixer_set_param(&e->mixer, MIX_P_LEVEL + MIX_TANPURA2, ENGINE_TANPURA2_VOLUME_DEF);
     e->muted = 0;
 }
 

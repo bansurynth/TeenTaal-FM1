@@ -1,10 +1,23 @@
 # Host simulator scenario of the step 3 firmware (tools/fw.sh --host). MASTER sits at half: gain 0.25 (fm1-base APP_GAIN).
 wait 2500
 expect cpu2 1
-expect sa_cents -300
-expect tan_sa -300
+expect sa_cents -800
+expect tan_sa -800
 expect tan_on 0
 expect tan2_on 0
+expect first 11
+expect tan2_first 7
+expect tan2_phase 65
+expect cycle 55
+expect tan2_cycle 55
+expect tan_human 100
+expect tan_pitchvar 0
+expect tan_filter 7500
+expect tan2_filter 7500
+expect tan_vol 50
+expect tan2_vol 50
+expect tab_vol 100
+expect volume 5
 expect peak 0
 # Sa is set by ALGORITHM, not by a key: SEL + a key leaves Sa alone, but the key's tone still sounds (keys 0..26 = F2..G4, C4 = key 19). FX + any key from F2 to G4 (keys 0..26) plucks that key's own pitch, up to 4 at once, while both tanpuras are off
 peakreset
@@ -13,15 +26,15 @@ key 6 down
 wait 200
 expect kt_key 6
 expect peak >0
-expect sa_cents -300
+expect sa_cents -800
 key 6 up
 release SEL
 wait 700
 expect kt_key -1
-expect sa_cents -300
+expect sa_cents -800
 expect tan_preview 0
 expect peak 0
-turn ALGO -9
+turn ALGO -4
 wait 100
 expect sa_cents -1200
 expect tan_preview 0
@@ -190,9 +203,15 @@ release SEL
 wait 200
 expect sa_cents 700
 expect tan_sa 700
-# the jawari menu (ENV): ENV opens it on TANPURA 1; K1..K4 set the four string groups, 1..6 (default 4); each further ENV press switches to TANPURA 2
-expect jawari0 4
-expect tan2_jawari3 4
+# the jawari menu (ENV): ENV opens it on TANPURA 1; K1..K4 set the four string groups, 1..6 (default 2); each further ENV press switches to TANPURA 2
+expect jawari0 2
+expect jawari1 2
+expect jawari2 2
+expect jawari3 2
+expect tan2_jawari0 2
+expect tan2_jawari1 2
+expect tan2_jawari2 2
+expect tan2_jawari3 2
 tap ENV
 wait 100
 expect page 2
@@ -202,25 +221,25 @@ turn K3 10
 turn K4 -1
 wait 200
 expect jawari0 1
-expect jawari1 6
+expect jawari1 4
 expect jawari2 6
-expect jawari3 3
-expect tan2_jawari0 4
+expect jawari3 1
+expect tan2_jawari0 2
 # K3 +10 stops at 6
 tap ENV
 wait 100
 turn K1 1
 turn K4 -2
 wait 200
-expect tan2_jawari0 5
-expect tan2_jawari3 2
+expect tan2_jawari0 3
+expect tan2_jawari3 1
 expect jawari0 1
 tap ENV
 wait 100
 turn K1 1
 wait 200
 expect jawari0 2
-expect tan2_jawari0 5
+expect tan2_jawari0 3
 tap HOME
 wait 100
 expect page 0
@@ -228,8 +247,8 @@ expect page 0
 turn K2 -4
 turn K3 -2
 wait 200
-expect tan_vol 80
-expect tan2_vol 90
+expect tan_vol 30
+expect tan2_vol 40
 # the tone: ARP, its octave up
 tap ARP
 tap OCT+
@@ -237,7 +256,7 @@ wait 300
 expect ref_on 1
 expect octave 1
 # EDIT: TEMPERAMENT is the first row (EQUAL by default); JUST 5 here, kept through the power cycle below
-# then the first string to Ma (row 2, two steps down from the default Pa); the tanpura plays at Sa (no register row)
+# then move the first-string preset down two steps from the default Ni; the tanpura plays at Sa (no register row)
 tap EDIT
 wait 100
 expect page 1
@@ -247,12 +266,12 @@ wait 100
 expect temperament 1
 turn SELECT 2
 turn PRESET -2
-# the shared pluck cycle (row 1): one value for both tanpuras, 50 -> 48 tenths of a second
+# the shared pluck cycle (row 1): one value for both tanpuras, 55 -> 53 tenths of a second
 turn SELECT -1
 turn PRESET -2
 wait 100
-expect cycle 48
-expect tan2_cycle 48
+expect cycle 53
+expect tan2_cycle 53
 turn SELECT 1
 shot edit.png
 tap HOME
@@ -289,7 +308,7 @@ expect tan_on 1
 expect tan2_on 1
 expect tan_mute 0
 expect tan2_mute 1
-expect peak >200000
+expect peak >20000
 tap SEQ
 wait 1500
 expect tan_on 1
@@ -297,7 +316,7 @@ expect tan2_on 1
 expect tan_mute 1
 expect tan2_mute 0
 # T2 now uses the same 35% pluck position as T1; keep checking that it produces audio alone.
-expect peak >200000
+expect peak >20000
 tap SEQ
 wait 1500
 expect tan_on 0
@@ -374,10 +393,10 @@ turn SELECT 2
 expect tan2_extra -1
 turn PRESET 17
 expect tan2_extra 16
-expect tan2_jawari0 5
-expect tan2_jawari1 4
-expect tan2_jawari2 4
-expect tan2_jawari3 2
+expect tan2_jawari0 3
+expect tan2_jawari1 2
+expect tan2_jawari2 2
+expect tan2_jawari3 1
 tap HOME
 # off: PLAY; the strokes ring out
 tap PLAY
@@ -467,12 +486,13 @@ expect tan2_fine0 -9
 turn SELECT 100
 turn PRESET 2
 wait 100
-expect tan_pitchvar 20
+expect tan_pitchvar 10
 turn SELECT -1
 turn PRESET -35
 wait 100
-expect tan_filter 5000
-expect tan2_filter 5000
+# from 7500 Hz, the knob moves the shared filter to 4000 Hz
+expect tan_filter 4000
+expect tan2_filter 4000
 shot edit_filter.png
 tap HOME
 tap SAVE
@@ -508,29 +528,29 @@ expect unsaved 1
 power
 wait 2500
 expect loaded 1
-expect cycle 48
-expect tan2_cycle 48
+expect cycle 53
+expect tan2_cycle 53
 expect mpm 155
 expect fine0 7
 expect tan2_fine0 -9
-expect tan_pitchvar 20
-expect tan_filter 5000
-expect tan2_filter 5000
+expect tan_pitchvar 10
+expect tan_filter 4000
+expect tan2_filter 4000
 expect temperament 1
-expect first 5
+expect first 9
 expect extra 11
 expect tan2_extra 16
 expect tan2_on 0
 expect tab_vol 90
 expect sa_cents 700
 expect jawari0 2
-expect jawari1 6
+expect jawari1 4
 expect jawari2 6
-expect jawari3 3
-expect tan2_jawari0 5
-expect tan2_jawari1 4
-expect tan2_jawari2 4
-expect tan2_jawari3 2
+expect jawari3 1
+expect tan2_jawari0 3
+expect tan2_jawari1 2
+expect tan2_jawari2 2
+expect tan2_jawari3 1
 expect tan_on 0
 expect taal_on 0
 expect unsaved 0
@@ -565,39 +585,39 @@ wait 2200
 release SAVE
 release SEL
 wait 600
-expect sa_cents -300
+expect sa_cents -800
 expect a4_dhz 4400
-expect first 7
+expect first 11
 expect temperament 0
-expect jawari0 4
-expect jawari1 4
-expect jawari2 4
-expect jawari3 4
-expect tan2_jawari0 4
-expect tan2_jawari1 4
-expect tan2_jawari2 4
-expect tan2_jawari3 4
-expect cycle 50
-expect tan2_cycle 50
-expect tan_human 50
-expect tan_pitchvar 10
+expect jawari0 2
+expect jawari1 2
+expect jawari2 2
+expect jawari3 2
+expect tan2_jawari0 2
+expect tan2_jawari1 2
+expect tan2_jawari2 2
+expect tan2_jawari3 2
+expect cycle 55
+expect tan2_cycle 55
+expect tan_human 100
+expect tan_pitchvar 0
 expect tabla_human 30
-expect tan2_first 11
-expect tan2_phase 40
+expect tan2_first 7
+expect tan2_phase 65
 expect tan2_delay 0
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120
-expect tan_vol 100
-expect tan2_vol 75
+expect tan_vol 50
+expect tan2_vol 50
 expect tab_vol 100
-expect volume 15
+expect volume 5
 expect swara 0
 expect octave 0
 expect extra -1
 expect tan2_extra -1
-expect tan_filter 8500
-expect tan2_filter 8500
+expect tan_filter 7500
+expect tan2_filter 7500
 expect tan_on 0
 expect tan2_on 0
 expect taal_on 0
@@ -608,21 +628,21 @@ expect unsaved 0
 power
 wait 2500
 expect loaded 1
-expect sa_cents -300
+expect sa_cents -800
 expect a4_dhz 4400
-expect first 7
-expect cycle 50
-expect tan2_cycle 50
-expect tan_human 50
-expect tan_pitchvar 10
-expect tan2_first 11
-expect tan2_phase 40
+expect first 11
+expect cycle 55
+expect tan2_cycle 55
+expect tan_human 100
+expect tan_pitchvar 0
+expect tan2_first 7
+expect tan2_phase 65
 expect tan2_delay 0
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120
-expect tan_filter 8500
-expect tan2_filter 8500
+expect tan_filter 7500
+expect tan2_filter 7500
 expect tan_on 0
 expect tan2_on 0
 expect taal_on 0
@@ -634,9 +654,9 @@ tap EDIT
 expect page 1
 turn ALGO -1
 wait 100
-expect sa_cents -400
+expect sa_cents -900
 turn ALGO 1
 wait 100
-expect sa_cents -300
+expect sa_cents -800
 tap HOME
 expect page 0

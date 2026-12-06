@@ -1,5 +1,77 @@
 # PROGRESS
 
+## Completato: Sa predefinito E3 (2026-12-06)
+
+- Su richiesta di ElectroNick, il Sa condiviso di tanpura, tabla e tono è E3 (−800 cent rispetto a C4, circa 164,81 Hz con A4=440 Hz). Sostituisce la modifica temporanea E4, mai flashata.
+- Aggiornati default firmware, test di avvio/ripristino e documentazione.
+- `sh tools/fw.sh --host`: build e scenario firmware superati; verificato E3 all'avvio e dopo reset.
+- Aggiornati i golden per il cambio intenzionale di accordatura; `sh tools/test/run_tests.sh`: 0 fallimenti, costo massimo stimato 79,68% di un core. Su macOS la misura CPU hardware non è disponibile (`perf_event_open`).
+- Build target `sh tools/fw.sh`: riuscita, app 454.572 B, package 614.938 B, build ID `94BA0642`.
+- Flash non eseguito: `fm1_install.py` deve caricare l'OTA loader nell'area di staging `0xE0000–0xE4FFF`, fuori da app e dati; `--no-resources` esclude soltanto le risorse. Questa scrittura è vietata dai vincoli di sicurezza hardware. Il device resta sulla build `037D7772`.
+
+## Completato: default tanpura forniti da ElectroNick (2026-12-06)
+
+- Jawari 2 per tutti i gruppi e tutte le note; ciclo 5,5 s; T1 prima corda Ni; T2 prima corda Pa e fase 65%.
+- Irregolarità 100%, filtro condiviso a 7,5 kHz, variazione pitch 0%; volume T1/T2 50%, tono 5%, tabla 100%.
+- `sh tools/fw.sh --host`: scenario firmware superato, inclusi default all'avvio, salvataggio e ripristino.
+- `sh tools/test/run_tests.sh`: 0 fallimenti; aggiornati i golden per il cambio intenzionale del suono; costo massimo stimato 79,68% di un core.
+- Nessun build target o flash; sul device resta la build `037D7772`. Sono stati impostati i valori forniti in chat; gli altri campi non specificati restano ai default preesistenti. Il record salvato viene accettato solo se il `FM1B_BUILD` coincide, quindi un flash di build diversa reimposterà anche gli altri campi ai default del firmware.
+
+## Completato: ripristino prova compensazione Ni J4 (2026-12-06)
+
+- Rimosso soltanto l'offset di −3,730271 cent del Ni; conservati la calibrazione J4 e il clamp tanpura ±0,9.
+- Ripristinati gli hash pre-prova e verificata la sonda: Ni J4 E3/A440 torna a +29,250271 cent.
+- Build `037D7772` riflashata app-only senza risorse; dispositivo verificato `FM-1_7700 [running]`.
+
+## Flashato: clamp tanpura a ±0,9 (2026-12-05) — in attesa di ascolto
+
+- Su richiesta di ElectroNick, clamp float del solo tanpura a ±0,9; il mixer resta a ±DSP_Q23_MAX. Il tetto corrisponde a circa −0,92 dBFS e limita i picchi, non il volume in modo uniforme.
+- Golden aggiornati; regressioni host: 0 fallimenti, costo massimo stimato 79,68% di un core. `tanpura_stress quick`: 0 saturazioni oltre il full scale nominale e 0 stati non-finiti; alcuni casi raggiungono il limite di circa −0,9 dBFS.
+- Build target `sh tools/fw.sh`: riuscita, app 454.556 B, `.data+.bss` 67.920/98.304 B, pool 211.988/344.064 B; package 614.938 B, build ID `F43FE68A`.
+- Flash app-only con `fm1_install.py build/teentaal.fwsc --no-resources --yes`: completato, senza modifiche a risorse, bootloader o SPL. Verifica post-riavvio: `FM-1_7700 [running]`.
+
+## Completato: diagnosi saturazione nel percorso float32 (2026-12-05)
+
+- Individuati due clamp d'ampiezza intenzionali, non dovuti al range limitato di `float32`: `tanpura_render` limita i campioni float a ±1 prima della conversione Q23; `mixer_render` limita la somma finale a ±8388607 e incrementa `mixer.clips`.
+- Il modello modale `tstring_run` non ha un clamp d'ampiezza esplicito; `tstring_set_pitch` limita invece la fase modale a fini di stabilità, non il volume.
+- `build-host/tanpura_stress quick`: zero campioni clipped e zero stati modali non-finiti; picco più alto riportato circa −0,4 dBFS. Le regressioni host hanno zero clip nel mixer negli scenari testati.
+- Non emerge una saturazione causata dalla precisione float singola nelle configurazioni provate. Nessun codice DSP modificato e nessun flash.
+
+## Flashato: calibrazione J4 a 0,01 cent — in attesa di ascolto (2026-12-05)
+
+- Applicata la soglia stretta di 0,01 cent alle sole corde principali J4, conservando correzioni a passi di 0,001 cent; PREVIEW e altri jawari mantengono i gate e le tabelle precedenti.
+- Verifica della griglia: 486 casi prima corda, 27 Sa e 27 kharaj; nessun superamento di 0,01 cent. Audit cella per cella: massimi 0,009996, 0,009796 e 0,009856 cent rispettivamente. PREVIEW: massimo 0,093 cent, sotto il gate di 0,5.
+- Fuori griglia non c'è garanzia di 0,01: test casuale con massimi 2,060 cent prima corda, 1,612 Sa, 0,659 kharaj e 3,268 PREVIEW.
+- Regressioni host dopo aggiornamento dei golden: 0 fallimenti; costo massimo stimato 79,68% di un core.
+- Build target `sh tools/fw.sh` riuscita: app 454.552 B, `.data+.bss` 67.920/98.304 B, pool 211.988/344.064 B; pacchetto 614.938 B, build ID `131193F8`. Check memoria, FPU e registri superati.
+- Flash app-only con `fm1_install.py build/teentaal.fwsc --no-resources --yes`: completato. Verifica post-riavvio: `FM-1_7700 [running]`. Bootloader, SPL e risorse non modificati.
+- In attesa dell'ascolto di ElectroNick.
+
+## Completato: verifica di fattibilità J4 a 0,01 cent (2026-12-05)
+
+- Prova host sulle 1.026 celle di calibrazione delle corde principali (prima corda, Sa, kharaj), con metrica invariata, correzioni a passi di 0,001 cent e gate stretto `abs(residuo) <= 0,01`: **1.026/1.026 celle trovate entro il limite**.
+- Massimo residuo trovato: prima corda 0,009996 cent; Sa 0,009796; kharaj 0,009856. È una prova di fattibilità sui punti della griglia, non una garanzia per valori interpolati o fine tuning/A4 variabili.
+- Nessuna modifica alla tabella attiva o al DSP; nessun build target e nessun flash. Il firmware sul dispositivo resta quello J4 con soglia 0,05 cent.
+
+## Completato: intonazione del tanpura con jawari 4 (2026-12-05)
+
+### Piano e verifica
+- Ricalibrare soltanto la colonna jawari 4 (7 mm), mantenendo invariati il modello sonoro, la UI e le altre colonne.
+- Usare la metrica esistente: centroide di potenza della fondamentale nei primi 4 s dopo il pizzico.
+- Obiettivo: errore assoluto massimo di 0,05 cent sulle corde principali (prima corda, Sa, kharaj), verificando l'intera griglia Sa e casi fuori griglia con fine tuning e La di riferimento variabili.
+- Rendere esplicito il gate nel generatore/verificatore solo se le misure confermano il target; se la variabilità del modello impedisce la soglia, documentare i casi non risolti invece di cambiare il suono o la metrica senza approvazione.
+- Verificare anche la regressione host. Nessun build target o flash in questo step.
+
+### Risultati parziali
+- Causa del residuo iniziale `+0,07`: il generatore passava la risoluzione da 0,001 cent ai primi job, ma non ai job aggiunti successivamente al pool; questi ultimi ricadevano sulla scala predefinita da 0,01 cent. Corretto il reinvio dei job. Il valore `+0,09` stampato dopo la generazione è il massimo delle PREVIEW, con gate separato di 0,5 cent, non delle corde principali.
+- Generata `tanpura/pitch_jawari4_coefs.h` e collegata al DSP solo quando il jawari è 4; le altre impostazioni di jawari continuano a usare le tabelle esistenti.
+- Verifica della griglia J4: prima corda 486 casi, massimo visualizzato 0,050 cent; Sa 27 casi, 0,049; kharaj 27 casi, 0,041. Nessun caso supera il gate stretto di 0,05 cent. PREVIEW: massimo 0,093 cent, sotto il proprio gate di 0,5.
+- Fuori griglia il requisito globale non è raggiunto: nei casi casuali la prima corda arriva a 2,261 cent, Sa a 1,700 e kharaj a 0,659; PREVIEW arriva a 3,268 cent. Questi risultati sono riportati separatamente e non sono mascherati dal pass della griglia.
+- Regressioni host: 5 hash audio sono cambiati intenzionalmente; golden aggiornati e rieseguiti. `sh tools/test/run_tests.sh` passa, costo massimo stimato invariato a 79,68% di un core (macOS non espone `perf_event_open`). `make build-host/pitch_probe` e `py_compile` passano.
+- Build target `sh tools/fw.sh` riuscita: app 454.552 B, `.data+.bss` 67.920/98.304 B, pool 211.988/344.064 B; pacchetto 614.938 B, build ID `D123918D`. Check di memoria, FPU e registri superati.
+- Flash app-only con `fm1_install.py build/teentaal.fwsc --no-resources --yes`: completato. Verifica post-riavvio: `FM-1_7700 [running]`. Bootloader, SPL e risorse non modificati.
+- ElectroNick accetta il criterio limitato ai punti della griglia: 0,05 cent non è una garanzia per i valori interpolati o per fine tuning/A4 variabili. Nessun ulteriore intervento sul modello richiesto.
+
 ## Completato: firmware — posizione del pizzico T2 uguale a T1 (2026-12-05)
 
 ### Obiettivo

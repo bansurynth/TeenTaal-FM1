@@ -1,6 +1,6 @@
 /* tanpura.h — the tanpura: four strings (DAFx-16 model, tanpura/tstring.c), the plucking cycle, the body.
  *
- * Strings: 0 the first string (a swara in the mandra octave: Pa by default), 4 the optional extra swara, 1 and 2 Sa,
+ * Strings: 0 the first string (a swara in the mandra octave: Ni by default), 4 the optional extra swara, 1 and 2 Sa,
  * 3 kharaj (Sa an octave below, bronze). The extra is silent by default. The instrument follows Sa: the large
  * tanpura of step 2a (1.1 m, steel 0.16 mm, kharaj bronze
  * 0.25 mm) at Sa A2 and below, the smaller one (0.85 m, 0.13 / 0.18 mm) at A3, interpolated (0.7 m at G4).
@@ -13,15 +13,15 @@
  * Parameters (tanpura_set_param), besides the shared tuning (DSP_P_A4_DHZ, DSP_P_SA_CENTS, DSP_P_TEMPERAMENT):
  *   TANPURA_P_ON        0 / 1      1 starts the cycle; 0 stops plucking and fades out in 0.3 s
  *   TANPURA_P_MUTE      0 / 1      1: the output fades out in 20 ms, the strings keep plucking (the cycle stays in phase)
- *   TANPURA_P_FIRST     0..17      the first string's swara (SW_PA default; 12..17: the upper Sa .. Ma shuddha)
- *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (default 4 = 7 mm); the groups
+ *   TANPURA_P_FIRST     0..17      the first string's swara (SW_NI default; 12..17: the upper Sa .. Ma shuddha)
+ *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (default 2 = 5 mm); the groups
  *                      are the first string, the extra, the two Sa strings together, and the kharaj
- *   TANPURA_P_CYCLE     25..600    the cycle in tenths of a second (default 50: 5 s; 600: 60 s)
+ *   TANPURA_P_CYCLE     25..600    the cycle in tenths of a second (default 55: 5.5 s; 600: 60 s)
  *   TANPURA_P_DELAY     0..500     the pause before each cycle is longer by this many ms (default 0; the pattern keeps its timing)
  *   TANPURA_P_PHASE     0..100     the plucks' offset in % of the cycle (default 0; moves a running cycle too)
  *   TANPURA_P_EXTRA     -1..17     optional extra string: -1 off, otherwise SW_SA..SW_NI and upper Sa..Ma (default off)
- *   TANPURA_P_FILTER    2000..8500 shared low-pass cutoff in Hz (default 8500)
- *   TANPURA_P_HUMAN     0..100     irregularity: 100 = plucks +-50 ms and +-30 % (default 50)
+ *   TANPURA_P_FILTER    2000..8500 shared low-pass cutoff in Hz (default 7500)
+ *   TANPURA_P_HUMAN     0..100     irregularity: 100 = plucks +-50 ms and +-30 % (default 100)
  *   TANPURA_P_PITCHVAR  0..100     per-pluck pitch variation: 100 = +-10 cents (default 0)
  *   TANPURA_P_FINE + j  -50..50    strings 0..4 fine tuning in cents (4: the extra string)
  *   TANPURA_P_VOL + j   0..100     string j's volume (taken at its next pluck: the model is exactly linear in it)
@@ -44,8 +44,13 @@
 #define TANPURA_FS (DSP_FS / (float)TANPURA_OS)
 #define TANPURA_NGRP 4                           /* jawari groups (TANPURA_G_*) */
 #define TANPURA_JAWARI_MIN 1                     /* the contact distance is 3 mm + the value: 4 .. 9 mm */
-#define TANPURA_JAWARI_DEF 4                     /* 7 mm, as the old default (75) */
+#define TANPURA_JAWARI_DEF 2                     /* 5 mm */
 #define TANPURA_JAWARI_MAX 6
+#define TANPURA_FIRST_DEF SW_NI
+#define TANPURA_CYCLE_DEF 55
+#define TANPURA_HUMAN_DEF 100
+#define TANPURA_PITCHVAR_DEF 0
+#define TANPURA_FILTER_DEF_HZ 7500
 enum { TANPURA_G_FIRST, TANPURA_G_EXTRA, TANPURA_G_SA, TANPURA_G_KHARAJ };   /* nota, nota aggiuntiva, SA alto (strings 1, 2), SA basso (string 3) */
 #ifndef TANPURA_MAXM                             /* experiment override; the default cap is set in tanpura_default_config */
 #define TANPURA_MAXM 80

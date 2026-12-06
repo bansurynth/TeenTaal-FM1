@@ -201,9 +201,10 @@ static void tanpura_engine_defaults_checks(void)
 static void tanpura_cycle_checks(void)
 {
     tanpura_t t;
-    int32_t d01, d12, d23;
+    int32_t d01, d12, d23, cycle_n, phase_due;
     char buf[128];
     tanpura_init(&t, 0);
+    cycle_n = (int32_t)((float)t.cycle * 0.1f * TANPURA_FS);
     tanpura_set_param(&t, TANPURA_P_HUMAN, 0);
     tanpura_set_param(&t, TANPURA_P_ON, 1);
     tanpura_take(&t);
@@ -212,11 +213,15 @@ static void tanpura_cycle_checks(void)
     d23 = t.due[3] - t.due[2];
     snprintf(buf, sizeof buf, "%.3f, %.3f, %.3f s",
              (double)d01 / TANPURA_FS, (double)d12 / TANPURA_FS, (double)d23 / TANPURA_FS);
-    check("tan_cycle", "pluck intervals", d01 == 22058 && d12 == 16544 && d23 == 16545, buf);
+    check("tan_cycle", "pluck intervals",
+          d01 == (int32_t)(0.20f * cycle_n)
+              && d12 == (int32_t)(0.35f * cycle_n) - (int32_t)(0.20f * cycle_n)
+              && d23 == (int32_t)(0.50f * cycle_n) - (int32_t)(0.35f * cycle_n), buf);
     tanpura_set_param(&t, TANPURA_P_PHASE, 50);   /* a running cycle follows the phase */
     tanpura_take(&t);
     snprintf(buf, sizeof buf, "first pluck in %d samples", (int)t.due[0]);
-    check("tan_phase", "cycle moved by half a cycle", t.due[0] == 441 + 55100, buf);
+    phase_due = (int32_t)(0.02f * TANPURA_FS) + cycle_n / 100 * 50;
+    check("tan_phase", "cycle moved by half a cycle", t.due[0] == phase_due, buf);
 
     tanpura_init(&t, 0);
     tanpura_set_param(&t, TANPURA_P_FIRST, SW_PA); /* the 125-mode bound was set for a Pa first string */

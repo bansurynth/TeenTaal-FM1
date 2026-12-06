@@ -4,6 +4,45 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-06 — SA PREDEFINITO E4
+- Su richiesta di ElectroNick, il Sa iniziale condiviso da tanpura, tabla e tono passa da A3 a E4 (+400 cent rispetto a C4, circa 329,63 Hz con A4=440 Hz).
+- La selezione manuale di Sa e l'intonazione condivisa restano invariate; A3 era il default precedente scelto per il bansuri in La.
+
+### 2026-12-06 — CORREZIONE DEL SA PREDEFINITO A E3
+- Correzione di ElectroNick: il Sa iniziale deve essere E3 (−800 cent rispetto a C4, circa 164,81 Hz con A4=440 Hz), non E4.
+- Questa scelta sostituisce la modifica E4 immediatamente precedente, che non era stata flashata.
+
+### 2026-12-06 — PROVA COMPENSAZIONE DEL NI J4 A 25,52 CENT (ANNULLATA)
+- La prova aveva ridotto di 3,730271 cent la compensazione del Ni a jawari 4; la sonda misurava +25,519712 cent a Sa E3/A4=440.
+- Su richiesta di ElectroNick, rimosso l'offset e ripristinati gli hash audio precedenti. Build di ripristino `037D7772` flashata app-only senza risorse; dispositivo verificato `FM-1_7700 [running]`. La compensazione torna a +29,250271 cent.
+
+### 2026-12-05 — PROVA CLAMP TANPURA A ±0,9 FS (flashata)
+- Su richiesta di ElectroNick, applicato un limite solo sul tanpura di ±0,9 FS (circa −0,92 dBFS); il mixer resta al full scale nominale Q23.
+- È un clamp dei picchi, non un attenuatore lineare. Build `F43FE68A` flashata app-only senza risorse, bootloader o SPL; dispositivo verificato `FM-1_7700 [running]`. In attesa dell'ascolto.
+
+### 2026-12-05 — CLAMP DEL TANPURA A ±0,5 FS (annullata)
+- Il clamp solo-tanpura era stato ridotto temporaneamente a ±0,5 FS (circa −6,02 dBFS) e flashato come build `3F53D2A8`.
+- Su richiesta di ElectroNick, ripristinato a ±1; il mixer resta al full scale nominale Q23. Build `131193F8` flashata app-only senza risorse, bootloader o SPL; dispositivo verificato `FM-1_7700 [running]`.
+
+### 2026-12-05 — HEADROOM TANPURA E MIXER A 2× Q23 (annullata)
+- La modifica temporanea a ±2 è stata riapplicata e flashata dopo un primo rollback; ElectroNick ha poi chiesto di riportare tutto al comportamento nominale.
+- Stato corrente: clamp float del tanpura ±1 e clamp finale mixer ±`DSP_Q23_MAX`. Build `131193F8` riflashata app-only senza risorse, bootloader o SPL; dispositivo verificato `FM-1_7700 [running]`.
+
+### 2026-12-05 — JAWARI 4 A 0,01 CENT SULLA GRIGLIA
+- Richiesta di ElectroNick: provare il limite di 0,01 cent e, dopo la prova di fattibilità, applicarlo e flasharlo.
+- Scelta: soglia stretta di 0,01 cent per le sole corde principali J4 sui punti della griglia di calibrazione; correzioni memorizzate a passi di 0,001 cent. Il criterio di arresto della ricerca segue il gate stretto per queste celle. PREVIEW conserva il gate di 0,5 cent; gli altri jawari restano invariati.
+- Misura: 1.026/1.026 celle principali trovate entro 0,01 cent; massimi 0,009996 (prima corda), 0,009796 (Sa), 0,009856 (kharaj). Verifica firmware-host: zero casi oltre il gate. Fuori griglia restano errori fino a 2,060 cent sulla prima corda, 1,612 su Sa e 0,659 sul kharaj.
+- Installazione autorizzata: build `131193F8`, flash app-only, senza risorse; dispositivo riavviato come `FM-1_7700 [running]`. Non sono stati modificati bootloader o SPL.
+- Limite esplicito: 0,01 cent vale per i punti di calibrazione verificati, non per interpolazione, fine tuning o A4 variabili. La verifica d'ascolto di ElectroNick è ancora in attesa.
+
+### 2026-12-05 — CALIBRAZIONE JAWARI 4 AD ALTA RISOLUZIONE (RISULTATO PARZIALE)
+- Scelta implementata: overlay dedicato J4 con correzioni a 0,001 cent, attivo solo per jawari 4; le altre colonne e il modello sonoro restano invariati.
+- Motivazione: la calibrazione precedente lasciava un caso di corda a circa 0,065 cent. Il generatore ora passa esplicitamente scala e gate anche ai job reinseriti nel pool. La verifica della griglia conferma zero superamenti di 0,05 cent per prima corda, Sa e kharaj (massimi visualizzati: 0,050, 0,049 e 0,041 cent).
+- Il massimo di 0,09 cent stampato dal generatore riguarda le PREVIEW, il cui gate resta 0,5 cent.
+- Limite misurato: il risultato non garantisce 0,05 cent fuori griglia. Casi casuali J4 arrivano a 2,261 cent sulla prima corda, 1,700 su Sa e 0,659 sul kharaj; le PREVIEW fino a 3,268. Fine tuning e La di riferimento variabili non sono quindi coperti dal requisito globale.
+- Accettazione di ElectroNick: il criterio è limitato ai punti della griglia; non si prosegue con modifiche al modello per gli errori fuori griglia.
+- Alternativa non applicata: cambiare il modello sonoro o la metrica per ridurre gli errori fuori griglia.
+
 ### 2026-12-05 — POSIZIONE DEL PIZZICO T2 UGUALE A T1
 - Richiesta di ElectroNick: riportare la posizione del pizzico di T2 uguale a T1 e lasciare la rigidità del filo come unica personalizzazione del modello T2.
 - Scelta: rimuovere l'override `model_xe_ratio` per T2; entrambe le istanze usano il default comune del 35%. T2 mantiene `model_kc = 400000 N/m` (400 kN/m), mentre T1 resta a 120000 N/m.

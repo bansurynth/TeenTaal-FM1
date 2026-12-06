@@ -4,13 +4,14 @@
 #include "tanpura/parameters.h"
 #include "tanpura/pitch_coefs.h"
 #include "tanpura/pitch_upper_coefs.h"
+#include "tanpura/pitch_jawari4_coefs.h"
 #include "tanpura/upsample_coefs.h"
 #include "fastmath.h"
 
 #define TANPURA_LEVEL 0.151f       /* body output -> full scale: RMS about -23.5 dBFS after LEVEL_DB, peaks about -3 to -9 dBFS on the tutti grid */
 
 /* loudness compensation of the whole output (dB to add), measured by tools/reference/level_grid.py (RMS over 4..16 s)
- * at the default jawari (value 4, 7 mm): rows are the string Sa (cents above C4) */
+ * at jawari value 4 (7 mm): rows are the string Sa (cents above C4) */
 static const float LEVEL_SA[6] = {-1900.0f, -1500.0f, -1000.0f, -500.0f, 0.0f, 700.0f};
 static const float LEVEL_DB[6] = {6.4f, 4.9f, 4.9f, 4.0f, 5.5f, 11.7f};
 
@@ -83,6 +84,18 @@ static float pitch_at_sa(const float *axis, int n, const int16_t table[][PITCH_J
     return 0.01f * ((1.0f - fs) * (float)table[i][column] + fs * (float)table[i + 1][column]);
 }
 
+static float pitch_at_sa_j4(const int32_t table[PITCH_STANDARD_SA_N], float sa)
+{
+    int i = 0;
+    float fs;
+    sa = fm_clampf(sa, PITCH_STANDARD_SA[0], PITCH_STANDARD_SA[PITCH_STANDARD_SA_N - 1]);
+    while (i < PITCH_STANDARD_SA_N - 2 && sa > PITCH_STANDARD_SA[i + 1])
+        i++;
+    fs = (sa - PITCH_STANDARD_SA[i]) / (PITCH_STANDARD_SA[i + 1] - PITCH_STANDARD_SA[i]);
+    return (1.0f / (float)PITCH_JAWARI4_SCALE) *
+           ((1.0f - fs) * (float)table[i] + fs * (float)table[i + 1]);
+}
+
 enum { PITCH_PROFILE_FIRST, PITCH_PROFILE_STEEL, PITCH_PROFILE_KHARAJ, PITCH_PROFILE_PREVIEW };
 
 static float pitch_compensation(const tanpura_t *m, int profile, float note, int swara, int32_t jawari)
@@ -94,6 +107,7 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     float position, fraction, a, b;
     int column = jawari_column(jawari);
     const int16_t (*row0)[PITCH_JAWARI_N], (*row1)[PITCH_JAWARI_N];
+    const int32_t *j4row0, *j4row1;
     if (profile == PITCH_PROFILE_FIRST && swara >= PITCH_FIRST_SHIFT_START) {
         int index = swara - PITCH_FIRST_SHIFT_START;
         float shift = fm_clampf(note - 100.0f * (float)swara + ref, -200.0f, 200.0f);
@@ -102,9 +116,15 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
             row1 = PITCH_FIRST_FLAT[index];
         else
             row1 = PITCH_FIRST_SHARP[index];
-        a = pitch_at_sa(axis, n, row0, sa, column);
-        b = pitch_at_sa(axis, n, row1, sa, column);
-        return a + (shift < 0.0f ? -shift : shift) * (1.0f / 200.0f) * (b - a);
+        if (jawari == 4) {
+            a = pitch_at_sa_j4(PITCH_FIRST_J4[swara], sa);
+            b = pitch_at_sa_j4(shift < 0.0f ? PITCH_FIRST_FLAT_J4[index] : PITCH_FIRST_SHARP_J4[index], sa);
+        } else {
+            a = pitch_at_sa(axis, n, row0, sa, column);
+            b = pitch_at_sa(axis, n, row1, sa, column);
+        }
+        a += (shift < 0.0f ? -shift : shift) * (1.0f / 200.0f) * (b - a);
+        return a;
     }
     if (profile == PITCH_PROFILE_FIRST) {
         rows = PITCH_FIRST_N;
@@ -125,19 +145,33 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     if (profile == PITCH_PROFILE_FIRST) {
         row0 = PITCH_FIRST[i];
         row1 = PITCH_FIRST[i + 1];
+        j4row0 = PITCH_FIRST_J4[i];
+        j4row1 = PITCH_FIRST_J4[i + 1];
     } else if (profile == PITCH_PROFILE_PREVIEW) {
         row0 = PITCH_PREVIEW[i];
         row1 = PITCH_PREVIEW[i + 1];
+        j4row0 = PITCH_PREVIEW_J4[i];
+        j4row1 = PITCH_PREVIEW_J4[i + 1];
     } else if (profile == PITCH_PROFILE_KHARAJ) {
         row0 = PITCH_KHARAJ[i];
         row1 = PITCH_KHARAJ[i + 1];
+        j4row0 = PITCH_KHARAJ_J4[i];
+        j4row1 = PITCH_KHARAJ_J4[i + 1];
     } else {
         row0 = PITCH_STEEL[i];
         row1 = PITCH_STEEL[i + 1];
+        j4row0 = PITCH_STEEL_J4[i];
+        j4row1 = PITCH_STEEL_J4[i + 1];
     }
-    a = pitch_at_sa(axis, n, row0, sa, column);
-    b = pitch_at_sa(axis, n, row1, sa, column);
-    return a + fraction * (b - a);
+    if (jawari == 4) {
+        a = pitch_at_sa_j4(j4row0, sa);
+        b = pitch_at_sa_j4(j4row1, sa);
+    } else {
+        a = pitch_at_sa(axis, n, row0, sa, column);
+        b = pitch_at_sa(axis, n, row1, sa, column);
+    }
+    a += fraction * (b - a);
+    return a;
 }
 
 /* the jawari group of string j */
@@ -330,11 +364,12 @@ void tanpura_init(tanpura_t *m, const tanpura_config_t *cfg)
     else
         tanpura_default_config(&m->cfg);
     m->tuning = m->cfg.tuning;
-    m->on = 0, m->mute = 0, m->first = SW_PA, m->extra = -1;
+    m->on = 0, m->mute = 0, m->first = TANPURA_FIRST_DEF, m->extra = -1;
     for (j = 0; j < TANPURA_NGRP; j++)
         m->jawari[j] = TANPURA_JAWARI_DEF;
-    m->cycle = 50, m->delay = 0, m->human = 50, m->pitchvar = 10;
-    m->filter_hz = TANPURA_FILTER_MAX_HZ, m->lp_stage_ready = 0;
+    m->cycle = TANPURA_CYCLE_DEF, m->delay = 0, m->human = TANPURA_HUMAN_DEF;
+    m->pitchvar = TANPURA_PITCHVAR_DEF;
+    m->filter_hz = TANPURA_FILTER_DEF_HZ, m->lp_stage_ready = 0;
     lowpass_coefficients(m->lp_coef, m->filter_hz);
     m->start_req = m->extra_silence_req = 0;
     m->pv = 0, m->strings_live = 0, m->preview_cents_above_c4 = 0;
@@ -718,8 +753,8 @@ void tanpura_render(tanpura_t *m, int32_t *out, int n)
         for (k = 0; k < UPS_K; k++)
             odd += UPS_H[k] * (c[-k] + c[1 + k]);
         o = odd;
-        e = fm_clampf(e * (g0 + dg * (float)(2 * i + 1)), -1.0f, 1.0f);
-        o = fm_clampf(o * (g0 + dg * (float)(2 * i + 2)), -1.0f, 1.0f);
+        e = fm_clampf(e * (g0 + dg * (float)(2 * i + 1)), -0.9f, 0.9f);
+        o = fm_clampf(o * (g0 + dg * (float)(2 * i + 2)), -0.9f, 0.9f);
         out[2 * i] += (int32_t)(e * DSP_Q23_F);
         out[2 * i + 1] += (int32_t)(o * DSP_Q23_F);
     }

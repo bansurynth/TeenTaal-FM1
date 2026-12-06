@@ -143,7 +143,7 @@ static void ui_settings_now(ui_settings_t *p)
     p->tan_filter_hz = (uint16_t)ui_get(ENG_TANPURA, TANPURA_P_FILTER);
 }
 
-/* Sa on the device: the engine's whole range (tuning.h: F2 .. G4, default A3): the tanpura plays at the note shown */
+/* Sa on the device: the engine's whole range (tuning.h: F2 .. G4, default E3): the tanpura plays at the note shown */
 #define UI_SA_MIN TUNING_SA_MIN
 #define UI_SA_MAX TUNING_SA_MAX
 #define UI_SA_DEFAULT TUNING_SA_DEFAULT
@@ -154,18 +154,19 @@ static void ui_settings_defaults(ui_settings_t *p)
         ((uint8_t *)p)[j] = 0;
     p->magic = UI_SET_MAGIC, p->version = 14, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = TUNING_A4_DHZ_DEFAULT, p->sa_cents = UI_SA_DEFAULT;
-    p->first = SW_PA;
+    p->first = TANPURA_FIRST_DEF;
     for (j = 0; j < TANPURA_NGRP; j++)
         p->jawari[j] = p->tan2_jawari[j] = TANPURA_JAWARI_DEF;
-    p->cycle = 50, p->tan2_delay = 0, p->tan_human = 50, p->tabla_human = 30;
-    p->tan_pitchvar = 10;
+    p->cycle = TANPURA_CYCLE_DEF, p->tan2_delay = 0, p->tan_human = TANPURA_HUMAN_DEF, p->tabla_human = 30;
+    p->tan_pitchvar = TANPURA_PITCHVAR_DEF;
     p->tan2 = (int16_t)(0x8000u | ((uint32_t)ENGINE_TAN2_FIRST << 7) | ENGINE_TAN2_PHASE);
     p->taal = 0, p->mpm = 120;
     p->tone_swara = SW_SA, p->tone_oct = 0;
-    p->vol_tanpura = 100, p->vol_tanpura2 = 75, p->vol_tabla = 100, p->vol_tone = 15;
+    p->vol_tanpura = ENGINE_TANPURA_VOLUME_DEF, p->vol_tanpura2 = ENGINE_TANPURA2_VOLUME_DEF;
+    p->vol_tabla = ENGINE_TABLA_VOLUME_DEF, p->vol_tone = REFTONE_VOLUME_DEF;
     p->extra = p->extra2 = -1;
     p->temperament = TUNING_TEMPERAMENT_EQUAL;
-    p->tan_filter_hz = TANPURA_FILTER_MAX_HZ;
+    p->tan_filter_hz = TANPURA_FILTER_DEF_HZ;
 }
 
 static int32_t ui_sa_clamp(int32_t c) { return c < UI_SA_MIN ? UI_SA_MIN : c > UI_SA_MAX ? UI_SA_MAX : c; }

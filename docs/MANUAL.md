@@ -54,8 +54,7 @@ keyboard shows where the swaras are for the Sa you chose.
 
 ## Sa
 
-The default Sa is **A3 (220 Hz)**, for a bansuri in A (the flute's Sa is an octave higher). For a bansuri in G: turn
-**ALGORITHM** down two clicks, from A3 to G3 (196 Hz). The 27 keys play F2 to G4, one note each. SEL + OCT− / OCT+ moves Sa by an octave; the cents are kept. The tanpura plays at the note shown (default A3). The dayan of the tabla tunes itself to Sa (to the octave between 190 and 380 Hz).
+The default Sa is **E3 (about 164.81 Hz)**. Use **ALGORITHM** to choose another tonic, such as G3 (196 Hz) for a bansuri in G. The 27 keys play F2 to G4, one note each. SEL + OCT− / OCT+ moves Sa by an octave; the cents are kept. The tanpura plays at the note shown (default E3). The dayan of the tabla tunes itself to Sa (to the octave between 190 and 380 Hz).
 
 With both tanpuras off, hold FX and press any of the 27 keys (F2 to G4) to pluck a string on the first tanpura at
 that key's note, without changing Sa. Up to four notes sound together; a fifth press replaces the oldest. Each note

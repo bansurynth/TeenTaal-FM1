@@ -20,9 +20,12 @@ enum { ENG_ALL, ENG_TANPURA, ENG_TABLA, ENG_REFTONE, ENG_MIXER, ENG_TAAL, ENG_TA
 /* The second tanpura follows the first in Sa, cycle, irregularity and pluck position. Its thread stiffness is
  * 400 kN/m (the first uses 120 kN/m); jawari, first string, fine tuning, phase, delay, extra string, on/off and
  * volume remain independent. Each tanpura is its own mixer source, at 0.75 (headroom for both at full level). */
-#define ENGINE_TAN2_FIRST SW_NI
-#define ENGINE_TAN2_PHASE 40
+#define ENGINE_TAN2_FIRST SW_PA
+#define ENGINE_TAN2_PHASE 65
 #define ENGINE_TAN2_THREAD_STIFFNESS_N_M 400000.0f
+#define ENGINE_TANPURA_VOLUME_DEF 50
+#define ENGINE_TANPURA2_VOLUME_DEF 50
+#define ENGINE_TABLA_VOLUME_DEF 100
 
 typedef struct {
     tanpura_t tanpura;

@@ -22,6 +22,7 @@ enum {
 };
 
 #define REFTONE_LEVEL 0.5f             /* volume 100 % = -6 dBFS before the mixer; fades: dsp/ramp.h */
+#define REFTONE_VOLUME_DEF 5
 #define REFTONE_OCT_MIN (-3)
 #define REFTONE_OCT_MAX 3
 #define REFTONE_NOTE_MIN (-1900)       /* F2 */

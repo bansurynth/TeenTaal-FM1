@@ -19,19 +19,19 @@ PREVIEW_LIMIT_CENTS = 0.5  # FX plucks: the centroid still sees their transients
 JAWARI_VALUES = (1, 2, 3, 4, 5, 6)
 
 
-def limit(kind):
-    return PREVIEW_LIMIT_CENTS if kind == "preview" else LIMIT_CENTS
+def limit(kind, jawari4=False):
+    return PREVIEW_LIMIT_CENTS if kind == "preview" else 0.01 if jawari4 else LIMIT_CENTS
 
 
-def exceeds(item):
-    return round(item[0], 2) > limit(item[2][0])
+def exceeds(item, jawari4=False):
+    return (item[0] if jawari4 else round(item[0], 2)) > limit(item[2][0], jawari4)
 
 
-def cases():
+def cases(jawari_values=JAWARI_VALUES):
     rng = random.Random(20261120)
     for kind, count in (("first", 500), ("sa", 200), ("kharaj", 200), ("preview", 200)):
         for _ in range(count):
-            sa, jawari = rng.randint(-1900, 700), rng.choice(JAWARI_VALUES)
+            sa, jawari = rng.randint(-1900, 700), rng.choice(jawari_values)
             selection = rng.randrange(18) if kind == "first" else rng.randrange(-31, 8) * 100 if kind == "preview" else 0
             fine = 0 if kind == "preview" else rng.randint(-50, 50)
             a4 = rng.choice((4150, 4320, 4400, 4460, 4660, rng.randint(4150, 4660)))
@@ -40,7 +40,7 @@ def cases():
     sas = (-1900, -1800, -1200, -500, 0, 350, 500, 600, 700)
     tuning = ((-50, 4150), (-50, 4400), (-43, 4460), (0, 4400), (50, 4400), (50, 4660))
     for sa, jawari, swara, (fine, a4) in itertools.product(
-            sas, JAWARI_VALUES, (0, 10, 11, 12, 16, 17), tuning):
+            sas, jawari_values, (0, 10, 11, 12, 16, 17), tuning):
         yield "first", sa, jawari, swara, fine, a4
 
 
@@ -50,24 +50,25 @@ def measure(case):
     return abs(error), error, case
 
 
-def all_note_cases():
-    for sa, jawari in itertools.product(range(-1900, 701, 100), JAWARI_VALUES):
+def all_note_cases(jawari_values=JAWARI_VALUES):
+    for sa, jawari in itertools.product(range(-1900, 701, 100), jawari_values):
         for swara in range(18):
             yield "first", sa, jawari, swara, 0, 4400
         yield "sa", sa, jawari, 0, 0, 4400
         yield "kharaj", sa, jawari, 0, 0, 4400
-    for sa, jawari, note in itertools.product(range(-1900, 701, 100), JAWARI_VALUES, range(-3100, 701, 100)):
+    for sa, jawari, note in itertools.product(range(-1900, 701, 100), jawari_values,
+                                               range(-3100, 701, 100)):
         yield "preview", sa, jawari, note, 0, 4400
 
 
-def report(results, title):
+def report(results, title, jawari4=False):
     print(title)
     for kind in ("first", "sa", "kharaj", "preview"):
         group = [item for item in results if item[2][0] == kind]
         if group:
-            print(f"{kind:8s} {len(group):4d} cases; max {max(item[0] for item in group):.2f} cents; "
-                  f"{sum(exceeds(item) for item in group)} above {limit(kind)} cents")
-    outliers = sorted((item for item in results if exceeds(item)), reverse=True)
+            print(f"{kind:8s} {len(group):4d} cases; max {max(item[0] for item in group):.3f} cents; "
+                  f"{sum(exceeds(item, jawari4) for item in group)} above {limit(kind, jawari4)} cents")
+    outliers = sorted((item for item in results if exceeds(item, jawari4)), reverse=True)
     for _, error, case in outliers[:40]:
         print(f"  {error:+.2f} cents: {case}")
     if len(outliers) > 40:
@@ -86,17 +87,20 @@ def breakdown(results, key, label):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=4, help="parallel probe processes (default: 4)")
+    parser.add_argument("--jawari4", action="store_true",
+                        help="verify the jawari-4 overlay against the strict 0.05-cent string grid gate")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
+    jawari_values = (4,) if args.jawari4 else JAWARI_VALUES
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        grid = list(pool.map(measure, all_note_cases()))
-        results = list(pool.map(measure, cases()))
-    report(grid, "calibration grid (gate)")
+        grid = list(pool.map(measure, all_note_cases(jawari_values)))
+        results = list(pool.map(measure, cases(jawari_values)))
+    report(grid, "calibration grid (gate)", args.jawari4)
     breakdown(grid, lambda case: case[1], "Sa")
     breakdown(grid, lambda case: case[3] if case[0] == "first" else None, "swara")
-    report(results, "off-grid random cases (declared limits, not gated)")
-    return int(any(exceeds(item) for item in grid))
+    report(results, "off-grid random cases (declared limits, not gated)", args.jawari4)
+    return int(any(exceeds(item, args.jawari4) for item in grid))
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ $(OUT)/tstring_dump: tools/test/tstring_dump.c tanpura/tstring.c tanpura/tstring
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ tools/test/tstring_dump.c tanpura/tstring.c -lm
 
-$(OUT)/pitch_probe: tools/reference/pitch_probe.c tanpura/tanpura.c tanpura/tstring.c dsp/tuning.c tanpura/pitch_coefs.h tanpura/pitch_upper_coefs.h $(DSP_HDR)
+$(OUT)/pitch_probe: tools/reference/pitch_probe.c tanpura/tanpura.c tanpura/tstring.c dsp/tuning.c tanpura/pitch_coefs.h tanpura/pitch_upper_coefs.h tanpura/pitch_jawari4_coefs.h $(DSP_HDR)
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ tools/reference/pitch_probe.c tanpura/tanpura.c tanpura/tstring.c dsp/tuning.c -lm
 

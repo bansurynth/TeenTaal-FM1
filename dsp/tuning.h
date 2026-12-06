@@ -11,7 +11,7 @@
 #define TUNING_A4_DHZ_DEFAULT 4400
 #define TUNING_SA_MIN (-1900)       /* F2, ~87.3 Hz at A440 */
 #define TUNING_SA_MAX 700           /* G4, ~392 Hz at A440 */
-#define TUNING_SA_DEFAULT (-300)    /* A3, 220 Hz: the tanpura's Sa for an A bansuri (Sa A4), an octave below */
+#define TUNING_SA_DEFAULT (-800)    /* E3, about 164.81 Hz at A4 = 440 Hz */
 
 /* the twelve swaras of a saptak, from Sa */
 enum { SW_SA, SW_RE_K, SW_RE, SW_GA_K, SW_GA, SW_MA, SW_MA_T, SW_PA, SW_DHA_K, SW_DHA, SW_NI_K, SW_NI, SW_N };

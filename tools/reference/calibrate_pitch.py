@@ -6,6 +6,8 @@ Measure representative configurations: python3 tools/reference/calibrate_pitch.p
 Regenerate the firmware tables:
   python3 tools/reference/calibrate_pitch.py --generate --jobs 4
   python3 tools/reference/calibrate_pitch.py --generate --upper --jobs 4
+Generate the high-resolution jawari-4 overlay:
+  python3 tools/reference/calibrate_pitch.py --generate --jawari4 --jobs 4
 
 The probe renders the same string, body and output filters used by the firmware.
 The pitch is the power-weighted centroid within 80 cents of the requested
@@ -49,6 +51,8 @@ FAIL_CENTS = 0.1  # strings: the target itself; a configuration above it stops t
 PREVIEW_FAIL_CENTS = 0.5  # FX plucks: the centroid still sees their transients, see DECISIONS.md
 MAX_PROBES = 6
 TABLE_SCALE = 100  # the int16 tables hold the correction in 0.01 cent
+JAWARI4_TABLE_SCALE = 1000  # the jawari-4 overlay holds the correction in 0.001 cent
+JAWARI4_FAIL_CENTS = 0.01
 STOP_CENTS = 0.05  # a correction this close to the target ends the search early
 SCAN_RANGE = 0.3  # cents of correction scanned around the secant estimate, at table resolution
 WIDE_SCAN_RANGE = 1.5  # wider fallback, only for cells that still exceed their limit after SCAN_RANGE
@@ -56,18 +60,18 @@ BROAD_SCAN_RANGE = 8.0  # last resort for the FX cells whose residual is not smo
 BROAD_SCAN_STEP = 0.05
 
 
-def fail_limit(kind):
-    return PREVIEW_FAIL_CENTS if kind == "preview" else FAIL_CENTS
+def fail_limit(kind, string_limit=FAIL_CENTS):
+    return PREVIEW_FAIL_CENTS if kind == "preview" else string_limit
 
 
-def within_limit(residual, kind):
-    # Compared at 0.01 cent, the resolution at which residuals are reported.
-    return round(abs(residual), 2) <= fail_limit(kind)
+def within_limit(residual, kind, string_limit=FAIL_CENTS, strict=False):
+    limit = fail_limit(kind, string_limit)
+    return abs(residual) <= limit if strict else round(abs(residual), 2) <= limit
 
 
-def firmware_correction(cents):
-    # The firmware subtracts 0.01f * T in float32; passing the same value keeps the measured string identical.
-    return float(np.float32(np.float32(0.01) * np.float32(round(cents * TABLE_SCALE))))
+def firmware_correction(cents, table_scale=TABLE_SCALE):
+    # Match the float32 multiplication performed by the firmware table lookup.
+    return float(np.float32(np.float32(1.0 / table_scale) * np.float32(round(cents * table_scale))))
 
 
 def render_pitch(sa, jawari, kind, selection, offset=0, fine=0, a4=4400, correction="auto"):
@@ -99,15 +103,17 @@ def render_pitch(sa, jawari, kind, selection, offset=0, fine=0, a4=4400, correct
     return applied, 1200.0 * math.log2(centre / target)
 
 
-def calibrate(job):
+def calibrate(job, table_scale=TABLE_SCALE, string_limit=FAIL_CENTS, strict_limit=False):
     table, row, sa_index, jawari_index, sa, jawari, kind, selection, offset = job
     measured = {}
+    decimals = len(str(table_scale)) - 1
+    stop_cents = string_limit if strict_limit and kind != "preview" else STOP_CENTS
 
     def error_at(correction):
-        correction = round(correction, 2)
+        correction = round(correction, decimals)
         if correction not in measured:
             _, measured[correction] = render_pitch(sa, jawari, kind, selection, offset,
-                                                   correction=firmware_correction(correction))
+                                                   correction=firmware_correction(correction, table_scale))
         return measured[correction]
 
     def best():
@@ -126,7 +132,7 @@ def calibrate(job):
     correction = 0.0
     for _ in range(MAX_PROBES):
         error = error_at(correction)
-        if abs(error) <= STOP_CENTS:
+        if abs(error) <= stop_cents:
             break
         if len(measured) == 1:
             proposal = correction + error
@@ -142,22 +148,22 @@ def calibrate(job):
     # The measured centroid jumps by a few tenths of a cent over 0.05 cent of correction (a mode
     # enters or leaves the truncated series), so the secant may not reach a zero. Scan the table
     # resolution around the best estimate, nearest first, and keep the smallest error.
-    def scan(centre, half_width, step=1.0 / TABLE_SCALE, stop=STOP_CENTS):
+    def scan(centre, half_width, step=1.0 / table_scale, stop=stop_cents):
         steps = round(half_width / step)
         for delta in sorted((k * step for k in range(-steps, steps + 1)), key=abs):
             if abs(measured[best()]) <= stop:
                 return
-            error_at(round(centre + delta, 2))
+            error_at(round(centre + delta, decimals))
 
     centre = best()
     scan(centre, SCAN_RANGE)
-    if not within_limit(measured[best()], kind):
+    if not within_limit(measured[best()], kind, string_limit, strict_limit):
         # The residual is not monotonic in the correction, so a zero can lie further away.
         scan(centre, WIDE_SCAN_RANGE)
-    if not within_limit(measured[best()], kind):
+    if not within_limit(measured[best()], kind, string_limit, strict_limit):
         # FX previews jump by several tenths of a cent between neighbouring table steps:
         # a coarser sweep over a wider range finds a configuration inside the gate.
-        scan(centre, BROAD_SCAN_RANGE, BROAD_SCAN_STEP, stop=fail_limit(kind))
+        scan(centre, BROAD_SCAN_RANGE, BROAD_SCAN_STEP, stop=fail_limit(kind, string_limit))
     chosen = best()
     return table, row, sa_index, jawari_index, chosen, measured[chosen]
 
@@ -181,19 +187,33 @@ def save_cache(path, cache):
         os.replace(temporary, path)
 
 
-def generate(output, jobs, cache_path, upper=False):
-    specs = UPPER_TABLES if upper else TABLES
+def generate(output, jobs, cache_path, upper=False, jawari4=False):
+    precise = jawari4
+    selected_jawari = 4 if jawari4 else None
+    specs = TABLES + UPPER_TABLES if jawari4 else UPPER_TABLES if upper else TABLES
+    table_scale = JAWARI4_TABLE_SCALE if jawari4 else TABLE_SCALE
+    string_limit = JAWARI4_FAIL_CENTS if jawari4 else FAIL_CENTS
+    strict_limit = precise
     tables = {}
     for name, _, selections in specs:
-        tables[name] = np.empty((len(selections), len(STANDARD_SA), len(JAWARI)), dtype=np.int16)
+        shape = (len(selections), len(STANDARD_SA)) if precise else (
+            len(selections), len(STANDARD_SA), len(JAWARI))
+        tables[name] = np.empty(shape, dtype=np.int32 if precise else np.int16)
     work = list(calibration_jobs(specs))
+    if precise:
+        work = [job for job in work if job[5] == selected_jawari]
     signature = hashlib.sha256(PROBE.read_bytes()).hexdigest()
-    cache = {"version": 6, "probe": signature, "numpy": np.__version__, "results": {}}
+    cache = {
+        "version": 7, "probe": signature, "numpy": np.__version__, "scale": table_scale,
+        "jawari": selected_jawari, "profile": "jawari4" if jawari4 else "standard",
+        "results": {},
+    }
     if cache_path:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         if cache_path.exists():
             saved = json.loads(cache_path.read_text(encoding="utf-8"))
-            if any(saved.get(key) != cache[key] for key in ("version", "probe", "numpy")):
+            if any(saved.get(key) != cache[key] for key in
+                   ("version", "probe", "numpy", "scale", "jawari", "profile")):
                 raise RuntimeError(f"calibration cache does not match the probe or NumPy: {cache_path}")
             cache = saved
     done = 0
@@ -202,10 +222,14 @@ def generate(output, jobs, cache_path, upper=False):
     failed = []
     for job in work:
         key = "|".join(str(value) for value in job)
-        if key in cache["results"] and within_limit(cache["results"][key][1], job[6]):
+        if key in cache["results"] and within_limit(
+                cache["results"][key][1], job[6], string_limit, strict_limit):
             value, residual = cache["results"][key]
             table, row, sa_index, jawari_index = job[:4]
-            tables[table][row, sa_index, jawari_index] = int(round(TABLE_SCALE * value))
+            if precise:
+                tables[table][row, sa_index] = int(round(table_scale * value))
+            else:
+                tables[table][row, sa_index, jawari_index] = int(round(table_scale * value))
             worst = max(worst, abs(residual))
             done += 1
         else:
@@ -216,19 +240,23 @@ def generate(output, jobs, cache_path, upper=False):
         todo = iter(remaining)
         for _ in range(min(2 * jobs, len(remaining))):
             job = next(todo)
-            pending[pool.submit(calibrate, job)] = job
+            pending[pool.submit(calibrate, job, table_scale, string_limit, strict_limit)] = job
         while pending:
             finished, _ = wait(pending, return_when=FIRST_COMPLETED)
             for future in finished:
                 job = pending.pop(future)
                 table, row, sa_index, jawari_index, value, residual = future.result()
                 worst = max(worst, abs(residual))
-                if not within_limit(residual, job[6]):
+                if not within_limit(residual, job[6], string_limit, strict_limit):
                     failed.append((job, residual))
-                quantized = int(round(TABLE_SCALE * value))
-                if not -32768 <= quantized <= 32767:
-                    raise RuntimeError(f"pitch correction outside int16 range: {table} {value}")
-                tables[table][row, sa_index, jawari_index] = quantized
+                quantized = int(round(table_scale * value))
+                bounds = (-2147483648, 2147483647) if precise else (-32768, 32767)
+                if not bounds[0] <= quantized <= bounds[1]:
+                    raise RuntimeError(f"pitch correction outside table range: {table} {value}")
+                if precise:
+                    tables[table][row, sa_index] = quantized
+                else:
+                    tables[table][row, sa_index, jawari_index] = quantized
                 cache["results"]["|".join(str(item) for item in job)] = [value, residual]
                 done += 1
                 if cache_path and done % 100 == 0:
@@ -237,55 +265,77 @@ def generate(output, jobs, cache_path, upper=False):
                     print(f"  {done}/{len(work)}", flush=True)
                 next_job = next(todo, None)
                 if next_job is not None:
-                    pending[pool.submit(calibrate, next_job)] = next_job
+                    pending[pool.submit(calibrate, next_job, table_scale, string_limit, strict_limit)] = next_job
     if cache_path:
         save_cache(cache_path, cache)
     if failed:
         for job, residual in failed[:20]:
             print(f"  not converged: {job} residual {residual:+.2f} cents", flush=True)
         raise RuntimeError(f"{len(failed)} configurations exceed their limit "
-                           f"({FAIL_CENTS} cent strings, {PREVIEW_FAIL_CENTS} cent previews); tables not written")
+                           f"({string_limit} cent strings, {PREVIEW_FAIL_CENTS} cent previews); tables not written")
 
-    lines = [
-        "/* Generated by tools/reference/calibrate_pitch.py --generate.",
-        " * Audible fundamental, power-weighted average over 0-4 s after a pluck. Values are 0.01 cent.",
-        " * Columns are jawari 1..6 (4..9 mm), each calibrated; the firmware indexes them directly.",
-    ]
-    if upper:
-        lines += [
-            " * Fixed string geometry, pitch shifted by -200 or +200 cents.",
-            " * Regenerate with --generate --upper. */",
+    if precise:
+        suffix = "_J4"
+        lines = [
+            "/* Generated by tools/reference/calibrate_pitch.py --generate --jawari4.",
+            " * Audible fundamental, power-weighted average over 0-4 s after a pluck.",
+            " * Corrections are in 0.001 cent and apply only to jawari 4 (7 mm). */",
             "#pragma once",
+            "#include <stdint.h>",
             '#include "pitch_coefs.h"',
-            f"#define PITCH_FIRST_SHIFT_START {UPPER_SWARAS[0]}",
-            f"#define PITCH_FIRST_SHIFT_N {len(UPPER_SWARAS)}",
+            '#include "pitch_upper_coefs.h"',
+            f"#define PITCH_JAWARI4_SCALE {table_scale}",
             "",
         ]
     else:
-        lines += [
-            " */",
-            "#pragma once",
-            "#include <stdint.h>",
-            "",
-            f"#define PITCH_STANDARD_SA_N {len(STANDARD_SA)}",
-            f"#define PITCH_JAWARI_N {len(JAWARI)}",
-            f"#define PITCH_FIRST_N {len(TABLES[0][2])}",
-            f"#define PITCH_SHIFT_N {len(SHIFTS)}",
-            f"#define PITCH_PREVIEW_N {len(PREVIEW_NOTES)}",
-            "static const float PITCH_STANDARD_SA[PITCH_STANDARD_SA_N] = {" +
-            ", ".join(f"{value}.0f" for value in STANDARD_SA) + "};",
-            "",
+        lines = [
+            "/* Generated by tools/reference/calibrate_pitch.py --generate.",
+            " * Audible fundamental, power-weighted average over 0-4 s after a pluck. Values are 0.01 cent.",
+            " * Columns are jawari 1..6 (4..9 mm), each calibrated; the firmware indexes them directly.",
         ]
+        if upper:
+            lines += [
+                " * Fixed string geometry, pitch shifted by -200 or +200 cents.",
+                " * Regenerate with --generate --upper. */",
+                "#pragma once",
+                '#include "pitch_coefs.h"',
+                f"#define PITCH_FIRST_SHIFT_START {UPPER_SWARAS[0]}",
+                f"#define PITCH_FIRST_SHIFT_N {len(UPPER_SWARAS)}",
+                "",
+            ]
+        else:
+            lines += [
+                " */",
+                "#pragma once",
+                "#include <stdint.h>",
+                "",
+                f"#define PITCH_STANDARD_SA_N {len(STANDARD_SA)}",
+                f"#define PITCH_JAWARI_N {len(JAWARI)}",
+                f"#define PITCH_FIRST_N {len(TABLES[0][2])}",
+                f"#define PITCH_SHIFT_N {len(SHIFTS)}",
+                f"#define PITCH_PREVIEW_N {len(PREVIEW_NOTES)}",
+                "static const float PITCH_STANDARD_SA[PITCH_STANDARD_SA_N] = {" +
+                ", ".join(f"{value}.0f" for value in STANDARD_SA) + "};",
+                "",
+            ]
     for name, _, selections in specs:
         table = tables[name]
-        row_count = ("PITCH_FIRST_SHIFT_N" if upper else "PITCH_FIRST_N" if name == "PITCH_FIRST" else
+        row_count = ("PITCH_FIRST_SHIFT_N" if name in ("PITCH_FIRST_FLAT", "PITCH_FIRST_SHARP") else
+                     "PITCH_FIRST_N" if name == "PITCH_FIRST" else
                      "PITCH_PREVIEW_N" if name == "PITCH_PREVIEW" else "PITCH_SHIFT_N")
-        lines.append(f"static const int16_t {name}[{row_count}][PITCH_STANDARD_SA_N][PITCH_JAWARI_N] = {{")
+        if precise:
+            lines.append(f"static const int32_t {name}{suffix}[{row_count}][PITCH_STANDARD_SA_N] = {{")
+        else:
+            lines.append(f"static const int16_t {name}[{row_count}][PITCH_STANDARD_SA_N][PITCH_JAWARI_N] = {{")
         for row, value in enumerate(selections):
             lines.append(f"    {{ /* {value:+d} */")
-            for sa_index in range(len(STANDARD_SA)):
-                values = ", ".join(f"{int(value):4d}" for value in table[row, sa_index])
-                lines.append(f"        {{{values}}},")
+            if precise:
+                values = ", ".join(f"{int(table[row, sa_index]):6d}" for sa_index in range(len(STANDARD_SA)))
+                lines.append(f"        {values},")
+            else:
+                for sa_index in range(len(STANDARD_SA)):
+                    values = ", ".join(f"{int(value):4d}" for value in table[row, sa_index])
+                    lines.append(f"        {{{values}}},")
             lines.append("    },")
         lines.extend(("};", ""))
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -321,6 +371,8 @@ def main():
     parser.add_argument("--generate", action="store_true", help="regenerate the C calibration tables")
     parser.add_argument("--upper", action="store_true",
                         help="generate fixed-geometry fine-tuning tables for the highest first-string notes")
+    parser.add_argument("--jawari4", action="store_true",
+                        help="generate a 0.001-cent overlay for jawari 4 only")
     parser.add_argument("--jobs", type=int, default=4, help="parallel calibration workers (default: 4)")
     parser.add_argument("--output", type=Path, help="output header (default: tanpura/pitch[_upper]_coefs.h)")
     parser.add_argument("--cache", type=Path, help="resume a calibration using this intermediate cache")
@@ -329,11 +381,15 @@ def main():
         parser.error("--jobs must be positive")
     if args.upper and not args.generate:
         parser.error("--upper requires --generate")
+    if args.jawari4 and (not args.generate or args.upper):
+        parser.error("--jawari4 requires --generate and cannot be combined with --upper")
     if not PROBE.is_file():
         parser.error("build the calibration probe first: make build-host/pitch_probe")
     if args.generate:
-        output = args.output or ROOT / "tanpura" / ("pitch_upper_coefs.h" if args.upper else "pitch_coefs.h")
-        generate(output, args.jobs, args.cache, upper=args.upper)
+        default_output = ("pitch_jawari4_coefs.h" if args.jawari4 else
+                          "pitch_upper_coefs.h" if args.upper else "pitch_coefs.h")
+        output = args.output or ROOT / "tanpura" / default_output
+        generate(output, args.jobs, args.cache, upper=args.upper, jawari4=args.jawari4)
         return 0
     return measure_examples()
 

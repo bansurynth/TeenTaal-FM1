@@ -28,7 +28,7 @@ void reftone_init(reftone_t *m, const reftone_config_t *cfg)
     m->swara = SW_SA;
     m->octave = 0;
     m->note = REFTONE_NOTE_SWARA;
-    m->volume = 15;
+    m->volume = REFTONE_VOLUME_DEF;
     m->phase = 0;
     m->gain = 0.0f;
     retune(m);
