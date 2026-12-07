@@ -1,5 +1,14 @@
 # PROGRESS
 
+## Completato: calibrazione jawari 2 e clamp ±1 (2026-12-07)
+
+- Aggiunta una tabella di correzione pitch dedicata a jawari 2 (5 mm), generata dallo script di calibrazione e applicata alle corde principali e alle note preview. La calibrazione J4 resta invariata.
+- Ripristinato il clamp float in `tanpura_render` a ±1; il clamp finale del mixer resta a ±`DSP_Q23_MAX`. La precedente prova a ±0,9 è superata.
+- `python3 tools/reference/verify_pitch.py --jawari2 --jobs 4`: griglia superata senza eccedenze — prima corda 486 casi, massimo 0,010 cent; Sa 27, massimo 0,010; kharaj 27, massimo 0,009; preview 1053, massimo 0,303 (limite 0,5). I casi casuali fuori griglia sono riportati ma non fanno parte del gate; massimi osservati 2,772 cent prima corda, 2,159 Sa, 0,656 kharaj e 3,670 preview.
+- `tools/test/run_tests.sh`: regressione superata, 0 fallimenti; costo massimo stimato 79,68% di un core. Su macOS il contatore CPU hardware non è disponibile (`perf_event_open`).
+- `make build-host/pitch_probe`, compilazione sintattica degli script Python e `git diff --check` superati. `make test` completo non è riuscito su macOS perché il target `tanpura_var` richiede `linux/perf_event.h`.
+- Nessuna build target né flash eseguite. **STOP** in attesa dell'ascolto e dell'approvazione di ElectroNick.
+
 ## Completato: Sa predefinito E3 (2026-12-06)
 
 - Su richiesta di ElectroNick, il Sa condiviso di tanpura, tabla e tono è E3 (−800 cent rispetto a C4, circa 164,81 Hz con A4=440 Hz). Sostituisce la modifica temporanea E4, mai flashata.

@@ -19,12 +19,12 @@ PREVIEW_LIMIT_CENTS = 0.5  # FX plucks: the centroid still sees their transients
 JAWARI_VALUES = (1, 2, 3, 4, 5, 6)
 
 
-def limit(kind, jawari4=False):
-    return PREVIEW_LIMIT_CENTS if kind == "preview" else 0.01 if jawari4 else LIMIT_CENTS
+def limit(kind, strict_overlay=False):
+    return PREVIEW_LIMIT_CENTS if kind == "preview" else 0.01 if strict_overlay else LIMIT_CENTS
 
 
-def exceeds(item, jawari4=False):
-    return (item[0] if jawari4 else round(item[0], 2)) > limit(item[2][0], jawari4)
+def exceeds(item, strict_overlay=False):
+    return (item[0] if strict_overlay else round(item[0], 2)) > limit(item[2][0], strict_overlay)
 
 
 def cases(jawari_values=JAWARI_VALUES):
@@ -61,14 +61,15 @@ def all_note_cases(jawari_values=JAWARI_VALUES):
         yield "preview", sa, jawari, note, 0, 4400
 
 
-def report(results, title, jawari4=False):
+def report(results, title, strict_overlay=False):
     print(title)
     for kind in ("first", "sa", "kharaj", "preview"):
         group = [item for item in results if item[2][0] == kind]
         if group:
             print(f"{kind:8s} {len(group):4d} cases; max {max(item[0] for item in group):.3f} cents; "
-                  f"{sum(exceeds(item, jawari4) for item in group)} above {limit(kind, jawari4)} cents")
-    outliers = sorted((item for item in results if exceeds(item, jawari4)), reverse=True)
+                  f"{sum(exceeds(item, strict_overlay) for item in group)} above "
+                  f"{limit(kind, strict_overlay)} cents")
+    outliers = sorted((item for item in results if exceeds(item, strict_overlay)), reverse=True)
     for _, error, case in outliers[:40]:
         print(f"  {error:+.2f} cents: {case}")
     if len(outliers) > 40:
@@ -87,20 +88,25 @@ def breakdown(results, key, label):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=4, help="parallel probe processes (default: 4)")
-    parser.add_argument("--jawari4", action="store_true",
-                        help="verify the jawari-4 overlay against the strict 0.05-cent string grid gate")
+    overlays = parser.add_mutually_exclusive_group()
+    overlays.add_argument("--jawari2", action="store_true",
+                          help="verify the jawari-2 overlay against the strict 0.01-cent string grid gate")
+    overlays.add_argument("--jawari4", action="store_true",
+                          help="verify the jawari-4 overlay against the strict 0.01-cent string grid gate")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
-    jawari_values = (4,) if args.jawari4 else JAWARI_VALUES
+    selected_jawari = 2 if args.jawari2 else 4 if args.jawari4 else None
+    jawari_values = (selected_jawari,) if selected_jawari else JAWARI_VALUES
+    strict_overlay = selected_jawari is not None
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         grid = list(pool.map(measure, all_note_cases(jawari_values)))
         results = list(pool.map(measure, cases(jawari_values)))
-    report(grid, "calibration grid (gate)", args.jawari4)
+    report(grid, "calibration grid (gate)", strict_overlay)
     breakdown(grid, lambda case: case[1], "Sa")
     breakdown(grid, lambda case: case[3] if case[0] == "first" else None, "swara")
-    report(results, "off-grid random cases (declared limits, not gated)", args.jawari4)
-    return int(any(exceeds(item, args.jawari4) for item in grid))
+    report(results, "off-grid random cases (declared limits, not gated)", strict_overlay)
+    return int(any(exceeds(item, strict_overlay) for item in grid))
 
 
 if __name__ == "__main__":

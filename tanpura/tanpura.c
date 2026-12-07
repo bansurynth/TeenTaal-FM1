@@ -4,6 +4,7 @@
 #include "tanpura/parameters.h"
 #include "tanpura/pitch_coefs.h"
 #include "tanpura/pitch_upper_coefs.h"
+#include "tanpura/pitch_jawari2_coefs.h"
 #include "tanpura/pitch_jawari4_coefs.h"
 #include "tanpura/upsample_coefs.h"
 #include "fastmath.h"
@@ -84,7 +85,7 @@ static float pitch_at_sa(const float *axis, int n, const int16_t table[][PITCH_J
     return 0.01f * ((1.0f - fs) * (float)table[i][column] + fs * (float)table[i + 1][column]);
 }
 
-static float pitch_at_sa_j4(const int32_t table[PITCH_STANDARD_SA_N], float sa)
+static float pitch_at_sa_overlay(const int32_t table[PITCH_STANDARD_SA_N], float sa, int32_t scale)
 {
     int i = 0;
     float fs;
@@ -92,7 +93,7 @@ static float pitch_at_sa_j4(const int32_t table[PITCH_STANDARD_SA_N], float sa)
     while (i < PITCH_STANDARD_SA_N - 2 && sa > PITCH_STANDARD_SA[i + 1])
         i++;
     fs = (sa - PITCH_STANDARD_SA[i]) / (PITCH_STANDARD_SA[i + 1] - PITCH_STANDARD_SA[i]);
-    return (1.0f / (float)PITCH_JAWARI4_SCALE) *
+    return (1.0f / (float)scale) *
            ((1.0f - fs) * (float)table[i] + fs * (float)table[i + 1]);
 }
 
@@ -107,7 +108,7 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     float position, fraction, a, b;
     int column = jawari_column(jawari);
     const int16_t (*row0)[PITCH_JAWARI_N], (*row1)[PITCH_JAWARI_N];
-    const int32_t *j4row0, *j4row1;
+    const int32_t *j2row0, *j2row1, *j4row0, *j4row1;
     if (profile == PITCH_PROFILE_FIRST && swara >= PITCH_FIRST_SHIFT_START) {
         int index = swara - PITCH_FIRST_SHIFT_START;
         float shift = fm_clampf(note - 100.0f * (float)swara + ref, -200.0f, 200.0f);
@@ -116,9 +117,14 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
             row1 = PITCH_FIRST_FLAT[index];
         else
             row1 = PITCH_FIRST_SHARP[index];
-        if (jawari == 4) {
-            a = pitch_at_sa_j4(PITCH_FIRST_J4[swara], sa);
-            b = pitch_at_sa_j4(shift < 0.0f ? PITCH_FIRST_FLAT_J4[index] : PITCH_FIRST_SHARP_J4[index], sa);
+        if (jawari == 2) {
+            a = pitch_at_sa_overlay(PITCH_FIRST_J2[swara], sa, PITCH_JAWARI2_SCALE);
+            b = pitch_at_sa_overlay(shift < 0.0f ? PITCH_FIRST_FLAT_J2[index] : PITCH_FIRST_SHARP_J2[index],
+                                    sa, PITCH_JAWARI2_SCALE);
+        } else if (jawari == 4) {
+            a = pitch_at_sa_overlay(PITCH_FIRST_J4[swara], sa, PITCH_JAWARI4_SCALE);
+            b = pitch_at_sa_overlay(shift < 0.0f ? PITCH_FIRST_FLAT_J4[index] : PITCH_FIRST_SHARP_J4[index],
+                                    sa, PITCH_JAWARI4_SCALE);
         } else {
             a = pitch_at_sa(axis, n, row0, sa, column);
             b = pitch_at_sa(axis, n, row1, sa, column);
@@ -145,27 +151,38 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     if (profile == PITCH_PROFILE_FIRST) {
         row0 = PITCH_FIRST[i];
         row1 = PITCH_FIRST[i + 1];
+        j2row0 = PITCH_FIRST_J2[i];
+        j2row1 = PITCH_FIRST_J2[i + 1];
         j4row0 = PITCH_FIRST_J4[i];
         j4row1 = PITCH_FIRST_J4[i + 1];
     } else if (profile == PITCH_PROFILE_PREVIEW) {
         row0 = PITCH_PREVIEW[i];
         row1 = PITCH_PREVIEW[i + 1];
+        j2row0 = PITCH_PREVIEW_J2[i];
+        j2row1 = PITCH_PREVIEW_J2[i + 1];
         j4row0 = PITCH_PREVIEW_J4[i];
         j4row1 = PITCH_PREVIEW_J4[i + 1];
     } else if (profile == PITCH_PROFILE_KHARAJ) {
         row0 = PITCH_KHARAJ[i];
         row1 = PITCH_KHARAJ[i + 1];
+        j2row0 = PITCH_KHARAJ_J2[i];
+        j2row1 = PITCH_KHARAJ_J2[i + 1];
         j4row0 = PITCH_KHARAJ_J4[i];
         j4row1 = PITCH_KHARAJ_J4[i + 1];
     } else {
         row0 = PITCH_STEEL[i];
         row1 = PITCH_STEEL[i + 1];
+        j2row0 = PITCH_STEEL_J2[i];
+        j2row1 = PITCH_STEEL_J2[i + 1];
         j4row0 = PITCH_STEEL_J4[i];
         j4row1 = PITCH_STEEL_J4[i + 1];
     }
-    if (jawari == 4) {
-        a = pitch_at_sa_j4(j4row0, sa);
-        b = pitch_at_sa_j4(j4row1, sa);
+    if (jawari == 2) {
+        a = pitch_at_sa_overlay(j2row0, sa, PITCH_JAWARI2_SCALE);
+        b = pitch_at_sa_overlay(j2row1, sa, PITCH_JAWARI2_SCALE);
+    } else if (jawari == 4) {
+        a = pitch_at_sa_overlay(j4row0, sa, PITCH_JAWARI4_SCALE);
+        b = pitch_at_sa_overlay(j4row1, sa, PITCH_JAWARI4_SCALE);
     } else {
         a = pitch_at_sa(axis, n, row0, sa, column);
         b = pitch_at_sa(axis, n, row1, sa, column);
@@ -753,8 +770,8 @@ void tanpura_render(tanpura_t *m, int32_t *out, int n)
         for (k = 0; k < UPS_K; k++)
             odd += UPS_H[k] * (c[-k] + c[1 + k]);
         o = odd;
-        e = fm_clampf(e * (g0 + dg * (float)(2 * i + 1)), -0.9f, 0.9f);
-        o = fm_clampf(o * (g0 + dg * (float)(2 * i + 2)), -0.9f, 0.9f);
+        e = fm_clampf(e * (g0 + dg * (float)(2 * i + 1)), -1.0f, 1.0f);
+        o = fm_clampf(o * (g0 + dg * (float)(2 * i + 2)), -1.0f, 1.0f);
         out[2 * i] += (int32_t)(e * DSP_Q23_F);
         out[2 * i + 1] += (int32_t)(o * DSP_Q23_F);
     }

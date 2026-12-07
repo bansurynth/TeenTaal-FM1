@@ -4,6 +4,12 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-07 — CALIBRAZIONE JAWARI 2 E CLAMP TANPURA ±1
+- Aggiunta una correzione pitch dedicata a jawari 2 (posizione del filo 5 mm), separata dalle tabelle di jawari 1 e 4. La tabella usa passi di 0,001 cent ed è generata da `tools/reference/calibrate_pitch.py`; si applica ai profili prima corda, Sa, kharaj e preview.
+- Criterio sulla griglia: massimo 0,01 cent per prima corda, Sa e kharaj, e 0,5 cent per preview. La verifica jawari 2 ha superato la griglia: 486 casi prima corda (massimo 0,010 cent), 27 Sa (0,010), 27 kharaj (0,009) e 1053 preview (0,303). I casi casuali fuori griglia sono informativi, non gate: massimi osservati 2,772 cent prima corda, 2,159 Sa, 0,656 kharaj e 3,670 preview.
+- Ripristinato il clamp float del tanpura a ±1; il clamp finale del mixer resta a ±`DSP_Q23_MAX`. Questo stato sostituisce la prova a ±0,9 documentata sotto, che rimane nella cronologia come prova precedente.
+- Nessuna build target o flash eseguite. Regressione host: 0 fallimenti, costo massimo stimato 79,68% di un core; su macOS il contatore CPU hardware non è disponibile.
+
 ### 2026-12-06 — SA PREDEFINITO E4
 - Su richiesta di ElectroNick, il Sa iniziale condiviso da tanpura, tabla e tono passa da A3 a E4 (+400 cent rispetto a C4, circa 329,63 Hz con A4=440 Hz).
 - La selezione manuale di Sa e l'intonazione condivisa restano invariate; A3 era il default precedente scelto per il bansuri in La.

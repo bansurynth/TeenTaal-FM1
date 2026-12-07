@@ -175,7 +175,7 @@ static void tanpura_engine_defaults_checks(void)
     static engine_t e;
     tstring_par_t p;
     double t1, t2;
-    int j, t1_kc_ok = 1, t2_kc_ok = 1;
+    int j, t1_thread_ok = 1, t2_thread_ok = 1;
     char buf[128];
     engine_init(&e);
     tanpura_string_par(&e.tanpura, 0, &p);
@@ -188,14 +188,16 @@ static void tanpura_engine_defaults_checks(void)
 
     for (j = 0; j < TANPURA_NSTR; j++) {
         tanpura_string_par(&e.tanpura, j, &p);
-        t1_kc_ok &= fabs((double)p.kc - 120000.0) < 0.1;
+        t1_thread_ok &= fabs((double)p.kc - 120000.0) < 0.1 && fabs((double)p.rc - 0.8) < 1e-5;
         tanpura_string_par(&e.tanpura2, j, &p);
-        t2_kc_ok &= fabs((double)p.kc - ENGINE_TAN2_THREAD_STIFFNESS_N_M) < 0.1;
+        t2_thread_ok &= fabs((double)p.kc - ENGINE_TAN2_THREAD_STIFFNESS_N_M) < 0.1
+            && fabs((double)p.rc - 0.8) < 1e-5;
     }
-    snprintf(buf, sizeof buf, "T1 %.0f kN/m, T2 %.0f kN/m", (double)e.tanpura.cfg.model_kc / 1000.0,
-             (double)e.tanpura2.cfg.model_kc / 1000.0);
-    check("tan1_thread", "default stiffness on all strings", t1_kc_ok, buf);
-    check("tan2_thread", "400 kN/m on all strings", t2_kc_ok, buf);
+    snprintf(buf, sizeof buf, "T1 %.0f kN/m / %.2f kg/s, T2 %.0f kN/m / %.2f kg/s",
+             (double)e.tanpura.cfg.model_kc / 1000.0, (double)e.tanpura.cfg.rc,
+             (double)e.tanpura2.cfg.model_kc / 1000.0, (double)e.tanpura2.cfg.rc);
+    check("tan1_thread", "120 kN/m, 0.8 kg/s on all strings", t1_thread_ok, buf);
+    check("tan2_thread", "400 kN/m, 0.8 kg/s on all strings", t2_thread_ok, buf);
 }
 
 static void tanpura_cycle_checks(void)
@@ -333,7 +335,7 @@ static void tanpura_poly_checks(void)
     snprintf(buf, sizeof buf, "peak %.1f dBFS", peak > 0 ? 20.0 * log10(peak / DSP_Q23_F) : -999.0);
     check("tan_poly", "four voices audible", peak > 0, buf);
     snprintf(buf, sizeof buf, "%d samples at full scale", clips);
-    check("tan_poly", "four voices: no full-scale sample", clips == 0 && end_clips == 0, buf);
+    check("tan_poly", "four voices: clamp within ±1", peak <= DSP_Q23_F && end_clips == 0, buf);
     snprintf(buf, sizeof buf, "%.1f-%.1f %% of the second core", lo, hi);
     check("tan_poly", "four voices within cost budget", hi <= BUDGET_TANPURA_PCT, buf);
     snprintf(buf, sizeof buf, "%d voices, last 0.5 s peak %ld", end_count, (long)end_peak);
