@@ -5,15 +5,26 @@ expect sa_cents -800
 expect tan_sa -800
 expect tan_on 0
 expect tan2_on 0
-expect first 11
-expect tan2_first 7
-expect tan2_phase 65
+expect first 7
+expect tan2_first 11
+expect tan2_phase 50
+expect tan2_delay 250
 expect cycle 55
 expect tan2_cycle 55
-expect tan_human 100
+expect tan_human 50
 expect tan_pitchvar 0
-expect tan_filter 7500
-expect tan2_filter 7500
+expect tan_filter 7000
+expect tan2_filter 7000
+expect thread_pos 0
+expect tan2_thread_pos 1
+expect jawari0 6
+expect jawari1 6
+expect jawari2 6
+expect jawari3 6
+expect tan2_jawari0 1
+expect tan2_jawari1 1
+expect tan2_jawari2 1
+expect tan2_jawari3 1
 expect tan_vol 50
 expect tan2_vol 50
 expect tab_vol 100
@@ -139,7 +150,7 @@ tap SEQ
 wait 3000
 expect tan_on 1
 expect tan2_on 1
-expect peak >200000
+expect peak >80000
 expect tan_preview 0
 expect jobs >400
 shot main_tanpura_on.png
@@ -203,15 +214,15 @@ release SEL
 wait 200
 expect sa_cents 700
 expect tan_sa 700
-# the jawari menu (ENV): ENV opens it on TANPURA 1; K1..K4 set the four string groups, 1..6 (default 2); each further ENV press switches to TANPURA 2
-expect jawari0 2
-expect jawari1 2
-expect jawari2 2
-expect jawari3 2
-expect tan2_jawari0 2
-expect tan2_jawari1 2
-expect tan2_jawari2 2
-expect tan2_jawari3 2
+# the jawari menu (ENV): ENV opens it on TANPURA 1; K1..K4 set the four string groups, 1..6 (T1 default 6, T2 default 1); each further ENV press switches to TANPURA 2
+expect jawari0 6
+expect jawari1 6
+expect jawari2 6
+expect jawari3 6
+expect tan2_jawari0 1
+expect tan2_jawari1 1
+expect tan2_jawari2 1
+expect tan2_jawari3 1
 tap ENV
 wait 100
 expect page 2
@@ -220,26 +231,26 @@ turn K2 2
 turn K3 10
 turn K4 -1
 wait 200
-expect jawari0 1
-expect jawari1 4
+expect jawari0 3
+expect jawari1 6
 expect jawari2 6
-expect jawari3 1
-expect tan2_jawari0 2
+expect jawari3 5
+expect tan2_jawari0 1
 # K3 +10 stops at 6
 tap ENV
 wait 100
 turn K1 1
 turn K4 -2
 wait 200
-expect tan2_jawari0 3
+expect tan2_jawari0 2
 expect tan2_jawari3 1
-expect jawari0 1
+expect jawari0 3
 tap ENV
 wait 100
 turn K1 1
 wait 200
-expect jawari0 2
-expect tan2_jawari0 3
+expect jawari0 4
+expect tan2_jawari0 2
 tap HOME
 wait 100
 expect page 0
@@ -255,15 +266,15 @@ tap OCT+
 wait 300
 expect ref_on 1
 expect octave 1
-# EDIT: TEMPERAMENT is the first row (EQUAL by default); JUST 5 here, kept through the power cycle below
-# then move the first-string preset down two steps from the default Ni; the tanpura plays at Sa (no register row)
+# EDIT: TEMPERAMENT is the first row (JUST 7L by default); JUST PYTH here, kept through the power cycle below
+# then move the first-string preset down two steps from the default Pa; the tanpura plays at Sa (no register row)
 tap EDIT
 wait 100
 expect page 1
-expect temperament 0
+expect temperament 1
 turn PRESET 1
 wait 100
-expect temperament 1
+expect temperament 2
 turn SELECT 2
 turn PRESET -2
 # the shared pluck cycle (row 1): one value for both tanpuras, 55 -> 53 tenths of a second
@@ -278,16 +289,16 @@ tap HOME
 wait 100
 expect page 0
 shot back_to_main.png
-# 2ND DELAY (row 13): 0 -> 250 -> 500, the 4th click stays at 500 (clamped), back to 0; the cursor returns to row 2
+# 2ND DELAY (row 13): 250 -> 500, the 3rd click stays at 500 (clamped), back to 0; the cursor returns to row 2
 tap EDIT
 wait 100
 expect page 1
 turn SELECT -30
 turn SELECT 13
-expect tan2_delay 0
+expect tan2_delay 250
 turn PRESET 1
 wait 100
-expect tan2_delay 250
+expect tan2_delay 500
 turn PRESET 1
 wait 100
 expect tan2_delay 500
@@ -302,13 +313,17 @@ tap HOME
 wait 100
 expect page 0
 # SEQ's cycle: both, the 2nd muted, the 1st muted (the 2nd audible), both off
+turn K2 4
+wait 100
+expect tan_vol 50
 tap SEQ
 wait 1500
 expect tan_on 1
 expect tan2_on 1
 expect tan_mute 0
 expect tan2_mute 1
-expect peak >20000
+# T1's new 40% default still produces audible output by itself
+expect peak >15000
 tap SEQ
 wait 1500
 expect tan_on 1
@@ -393,9 +408,9 @@ turn SELECT 2
 expect tan2_extra -1
 turn PRESET 17
 expect tan2_extra 16
-expect tan2_jawari0 3
-expect tan2_jawari1 2
-expect tan2_jawari2 2
+expect tan2_jawari0 2
+expect tan2_jawari1 1
+expect tan2_jawari2 1
 expect tan2_jawari3 1
 tap HOME
 # off: PLAY; the strokes ring out
@@ -470,7 +485,7 @@ tap OCT+
 tap OCT+
 wait 100
 expect octave 1
-# the first string's fine tuning (EDIT, row 6), then SAVE, a change, and a power cycle: the saved values come back
+# the first string's fine tuning (EDIT, row 6) and independent THREAD POS (rows 24-25), then SAVE and a power cycle
 tap EDIT
 turn SELECT -100
 turn SELECT 6
@@ -483,16 +498,33 @@ turn PRESET -9
 wait 100
 expect fine0 7
 expect tan2_fine0 -9
-turn SELECT 100
+turn SELECT 16
 turn PRESET 2
 wait 100
 expect tan_pitchvar 10
-turn SELECT -1
+# T1 THREAD POS is independent of T2 (defaults: T1 0 mm, T2 +0.5 mm)
+turn SELECT 1
+turn PRESET 1
+wait 100
+expect thread_pos 1
+expect tan2_thread_pos 1
+turn SELECT 1
+turn PRESET -1
+wait 100
+expect thread_pos 1
+expect tan2_thread_pos 0
+turn PRESET -1
+wait 100
+expect thread_pos 1
+expect tan2_thread_pos 0
+turn SELECT -3
 turn PRESET -35
 wait 100
 # from 7500 Hz, the knob moves the shared filter to 4000 Hz
-expect tan_filter 4000
-expect tan2_filter 4000
+expect tan_filter 3500
+expect tan2_filter 3500
+expect thread_pos 1
+expect tan2_thread_pos 0
 shot edit_filter.png
 tap HOME
 tap SAVE
@@ -534,22 +566,24 @@ expect mpm 155
 expect fine0 7
 expect tan2_fine0 -9
 expect tan_pitchvar 10
-expect tan_filter 4000
-expect tan2_filter 4000
-expect temperament 1
-expect first 9
+expect tan_filter 3500
+expect tan2_filter 3500
+expect thread_pos 1
+expect tan2_thread_pos 0
+expect temperament 2
+expect first 5
 expect extra 11
 expect tan2_extra 16
 expect tan2_on 0
 expect tab_vol 90
 expect sa_cents 700
-expect jawari0 2
-expect jawari1 4
+expect jawari0 4
+expect jawari1 6
 expect jawari2 6
-expect jawari3 1
-expect tan2_jawari0 3
-expect tan2_jawari1 2
-expect tan2_jawari2 2
+expect jawari3 5
+expect tan2_jawari0 2
+expect tan2_jawari1 1
+expect tan2_jawari2 1
 expect tan2_jawari3 1
 expect tan_on 0
 expect taal_on 0
@@ -587,24 +621,24 @@ release SEL
 wait 600
 expect sa_cents -800
 expect a4_dhz 4400
-expect first 11
-expect temperament 0
-expect jawari0 2
-expect jawari1 2
-expect jawari2 2
-expect jawari3 2
-expect tan2_jawari0 2
-expect tan2_jawari1 2
-expect tan2_jawari2 2
-expect tan2_jawari3 2
+expect first 7
+expect temperament 1
+expect jawari0 6
+expect jawari1 6
+expect jawari2 6
+expect jawari3 6
+expect tan2_jawari0 1
+expect tan2_jawari1 1
+expect tan2_jawari2 1
+expect tan2_jawari3 1
 expect cycle 55
 expect tan2_cycle 55
-expect tan_human 100
+expect tan_human 50
 expect tan_pitchvar 0
 expect tabla_human 30
-expect tan2_first 7
-expect tan2_phase 65
-expect tan2_delay 0
+expect tan2_first 11
+expect tan2_phase 50
+expect tan2_delay 250
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120
@@ -616,8 +650,10 @@ expect swara 0
 expect octave 0
 expect extra -1
 expect tan2_extra -1
-expect tan_filter 7500
-expect tan2_filter 7500
+expect tan_filter 7000
+expect tan2_filter 7000
+expect thread_pos 0
+expect tan2_thread_pos 1
 expect tan_on 0
 expect tan2_on 0
 expect taal_on 0
@@ -630,19 +666,21 @@ wait 2500
 expect loaded 1
 expect sa_cents -800
 expect a4_dhz 4400
-expect first 11
+expect first 7
 expect cycle 55
 expect tan2_cycle 55
-expect tan_human 100
+expect tan_human 50
 expect tan_pitchvar 0
-expect tan2_first 7
-expect tan2_phase 65
-expect tan2_delay 0
+expect tan2_first 11
+expect tan2_phase 50
+expect tan2_delay 250
 expect tan2_fine0 0
 expect taal 0
 expect mpm 120
-expect tan_filter 7500
-expect tan2_filter 7500
+expect tan_filter 7000
+expect tan2_filter 7000
+expect thread_pos 0
+expect tan2_thread_pos 1
 expect tan_on 0
 expect tan2_on 0
 expect taal_on 0

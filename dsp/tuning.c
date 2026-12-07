@@ -3,12 +3,12 @@
 #include "dsp/dsp.h"
 #include "fastmath.h"
 
-/* Swara intervals above Sa, in cents. EQUAL (the default): 100 cents a semitone (ElectroNick, 2026-11-06; DECISIONS.md).
- * JUST: the 12 swaras of a saptak in the 5-limit or in the Pythagorean ratios (ElectroNick's TEMPERAMENT option, step 8);
- * the octave above adds 1200 cents. */
+/* Swara intervals above Sa, in cents. JUST 7L is the default: its shuddha scale uses the 5-limit ratios
+ * Sa..Ni = 1/1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8; chromatic swaras retain the selected 7-limit ratios in DECISIONS.md.
+ * EQUAL uses 100 cents a semitone; PYTH uses Pythagorean ratios. The octave above adds 1200 cents. */
 static const char *const SWARA_NAME[SW_N] = {"Sa", "re", "Re", "ga", "Ga", "Ma", "Ma'", "Pa", "dha", "Dha", "ni", "Ni"};
-static const float JUST5_CENTS[SW_N] = {0.0f, 111.731f, 203.910f, 315.641f, 386.314f, 498.045f,
-                                        590.224f, 701.955f, 813.686f, 884.359f, 1017.596f, 1088.269f};   /* 1, 16/15, 9/8, 6/5, 5/4, 4/3, 45/32, 3/2, 8/5, 5/3, 9/5, 15/8 */
+static const float JUST7_CENTS[SW_N] = {0.0f, 111.731f, 203.910f, 315.641f, 386.314f, 498.045f,
+                                        582.512f, 701.955f, 813.686f, 884.359f, 968.826f, 1088.269f};   /* 1, 16/15, 9/8, 6/5, 5/4, 4/3, 7/5, 3/2, 8/5, 5/3, 7/4, 15/8 */
 static const float JUSTPYTH_CENTS[SW_N] = {0.0f, 90.225f, 203.910f, 294.135f, 407.820f, 498.045f,
                                            611.730f, 701.955f, 792.180f, 905.865f, 996.090f, 1109.775f}; /* 1, 256/243, 9/8, 32/27, 81/64, 4/3, 729/512, 3/2, 128/81, 27/16, 16/9, 243/128 */
 
@@ -18,7 +18,7 @@ void tuning_default(tuning_t *t)
 {
     t->a4_dhz = TUNING_A4_DHZ_DEFAULT;
     t->sa_cents = TUNING_SA_DEFAULT;
-    t->temperament = TUNING_TEMPERAMENT_EQUAL;
+    t->temperament = TUNING_TEMPERAMENT_JUST7;
 }
 
 int tuning_set_param(tuning_t *t, int id, int32_t v)
@@ -37,8 +37,8 @@ int tuning_set_param(tuning_t *t, int id, int32_t v)
 float tuning_swara_cents(const tuning_t *t, int swara)
 {
     int s = clampi(swara, 0, TUNING_SWARA_MAX), k = s % SW_N, octave = s / SW_N;
-    if (t->temperament == TUNING_TEMPERAMENT_JUST5)
-        return JUST5_CENTS[k] + 1200.0f * (float)octave;
+    if (t->temperament == TUNING_TEMPERAMENT_JUST7)
+        return JUST7_CENTS[k] + 1200.0f * (float)octave;
     if (t->temperament == TUNING_TEMPERAMENT_JUSTPYTH)
         return JUSTPYTH_CENTS[k] + 1200.0f * (float)octave;
     return 100.0f * (float)s;

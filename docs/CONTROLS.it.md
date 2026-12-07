@@ -118,8 +118,8 @@ tutti e due i tanpura, un gruppo di corde per volta.
 | **KNOB4** | SA BASSO (la corda kharaj) |
 | **HOME** | torna alla schermata principale |
 
-Valori da 1 a 6, cioè una distanza di contatto da 4 a 9 mm; il default è 4 (7 mm) per ogni gruppo. La schermata
-principale non mostra i valori.
+Valori da 1 a 6, cioè una distanza di contatto da 4 a 9 mm; i default sono 6 (9 mm) per T1 e 1 (4 mm) per T2, per
+ogni gruppo. La schermata principale non mostra i valori.
 
 ## Knob della schermata principale (aggiornamento)
 

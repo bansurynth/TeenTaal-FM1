@@ -6,6 +6,7 @@
 #include "tanpura/pitch_upper_coefs.h"
 #include "tanpura/pitch_jawari2_coefs.h"
 #include "tanpura/pitch_jawari4_coefs.h"
+#include "tanpura/pitch_thread_pos_coefs.h"
 #include "tanpura/upsample_coefs.h"
 #include "fastmath.h"
 
@@ -97,6 +98,37 @@ static float pitch_at_sa_overlay(const int32_t table[PITCH_STANDARD_SA_N], float
            ((1.0f - fs) * (float)table[i] + fs * (float)table[i + 1]);
 }
 
+static float pitch_at_sa_thread_pos(const int32_t table[PITCH_STANDARD_SA_N][PITCH_JAWARI_N],
+                                    float sa, int column)
+{
+    int i = 0;
+    float fs;
+    sa = fm_clampf(sa, PITCH_STANDARD_SA[0], PITCH_STANDARD_SA[PITCH_STANDARD_SA_N - 1]);
+    while (i < PITCH_STANDARD_SA_N - 2 && sa > PITCH_STANDARD_SA[i + 1])
+        i++;
+    fs = (sa - PITCH_STANDARD_SA[i]) / (PITCH_STANDARD_SA[i + 1] - PITCH_STANDARD_SA[i]);
+    return (1.0f / (float)PITCH_THREAD_POS_SCALE) *
+           ((1.0f - fs) * (float)table[i][column] + fs * (float)table[i + 1][column]);
+}
+
+static float pitch_first_thread_pos_position(const tanpura_t *m, float note)
+{
+    tuning_t reference = m->tuning;
+    float low, high;
+    int i;
+    reference.temperament = TUNING_TEMPERAMENT_JUST7;
+    low = tuning_swara_cents(&reference, 0);
+    if (note <= low)
+        return 0.0f;
+    for (i = 0; i < PITCH_FIRST_N - 1; i++) {
+        high = tuning_swara_cents(&reference, i + 1);
+        if (note <= high)
+            return (float)i + (note - low) / (high - low);
+        low = high;
+    }
+    return (float)(PITCH_FIRST_N - 1);
+}
+
 enum { PITCH_PROFILE_FIRST, PITCH_PROFILE_STEEL, PITCH_PROFILE_KHARAJ, PITCH_PROFILE_PREVIEW };
 
 static float pitch_compensation(const tanpura_t *m, int profile, float note, int swara, int32_t jawari)
@@ -108,10 +140,27 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     float position, fraction, a, b;
     int column = jawari_column(jawari);
     const int16_t (*row0)[PITCH_JAWARI_N], (*row1)[PITCH_JAWARI_N];
+    const int32_t (*tp05row0)[PITCH_JAWARI_N], (*tp05row1)[PITCH_JAWARI_N];
     const int32_t *j2row0, *j2row1, *j4row0, *j4row1;
     if (profile == PITCH_PROFILE_FIRST && swara >= PITCH_FIRST_SHIFT_START) {
         int index = swara - PITCH_FIRST_SHIFT_START;
-        float shift = fm_clampf(note - 100.0f * (float)swara + ref, -200.0f, 200.0f);
+        float shift;
+        if (m->thread_pos) {
+            tuning_t reference = m->tuning;
+            reference.temperament = TUNING_TEMPERAMENT_JUST7;
+            shift = note - tuning_swara_cents(&reference, swara) + ref;
+        } else {
+            shift = note - 100.0f * (float)swara + ref;
+        }
+        shift = fm_clampf(shift, -200.0f, 200.0f);
+        if (m->thread_pos && profile == PITCH_PROFILE_FIRST) {
+            tp05row0 = PITCH_FIRST_TP05[swara];
+            tp05row1 = shift < 0.0f ? PITCH_FIRST_FLAT_TP05[index] : PITCH_FIRST_SHARP_TP05[index];
+            a = pitch_at_sa_thread_pos(tp05row0, sa, column);
+            b = pitch_at_sa_thread_pos(tp05row1, sa, column);
+            a += (shift < 0.0f ? -shift : shift) * (1.0f / 200.0f) * (b - a);
+            return a;
+        }
         row0 = PITCH_FIRST[swara];
         if (shift < 0.0f)
             row1 = PITCH_FIRST_FLAT[index];
@@ -134,7 +183,8 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     }
     if (profile == PITCH_PROFILE_FIRST) {
         rows = PITCH_FIRST_N;
-        position = (note + ref) * (1.0f / 100.0f);
+        position = m->thread_pos ? pitch_first_thread_pos_position(m, note + ref) :
+                    (note + ref) * (1.0f / 100.0f);
     } else if (profile == PITCH_PROFILE_PREVIEW) {
         rows = PITCH_PREVIEW_N;
         /* row 0 of PITCH_PREVIEW sits at -3100 cents above C4 */
@@ -148,6 +198,13 @@ static float pitch_compensation(const tanpura_t *m, int profile, float note, int
     if (i >= rows - 1)
         i = rows - 2;
     fraction = position - (float)i;
+    if (m->thread_pos && profile == PITCH_PROFILE_FIRST) {
+        tp05row0 = PITCH_FIRST_TP05[i];
+        tp05row1 = PITCH_FIRST_TP05[i + 1];
+        a = pitch_at_sa_thread_pos(tp05row0, sa, column);
+        b = pitch_at_sa_thread_pos(tp05row1, sa, column);
+        return a + fraction * (b - a);
+    }
     if (profile == PITCH_PROFILE_FIRST) {
         row0 = PITCH_FIRST[i];
         row1 = PITCH_FIRST[i + 1];
@@ -265,7 +322,7 @@ void tanpura_default_config(tanpura_config_t *cfg)
     cfg->model_s1 = -1.0f;
     cfg->model_s3 = -1.0f;
     cfg->model_xc_offset_m = 0.0f;
-    cfg->model_kc = 1.2e5f;
+    cfg->model_kc = 3.0e5f;
     cfg->model_xe_ratio = 0.0f;
     cfg->seed = 0x2545F491u;
     cfg->eq = 0;                                 /* off: ElectroNick heard no difference (step 2b) */
@@ -276,8 +333,10 @@ void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
 {
     int32_t fine = j < TANPURA_NFINE ? m->fine[j] : 0;
     float cents = (float)fine, pitch_note = (float)fine, r, rho, E, k = 1.0f;
-    int profile = PITCH_PROFILE_STEEL, swara = 0;
+    int profile = PITCH_PROFILE_STEEL, swara = 0, group = group_of(j);
+    int thread_pos_active = m->thread_pos && (group == TANPURA_G_FIRST || group == TANPURA_G_EXTRA);
     float high_sa = fm_clampf((float)m->tuning.sa_cents * (1.0f / 700.0f), 0.0f, 1.0f);
+    p->harmonic_modes = 0;
     if (j == 0 || j == TANPURA_NSTR - 1) {
         swara = j == 0 ? m->first : m->extra >= 0 ? m->extra : SW_NI;
         float interval = tuning_swara_cents(&m->tuning, swara) - 1200.0f;
@@ -309,7 +368,7 @@ void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
     }
     p->rhoA = rho * FM_PI * r * r;
     p->EI = E * 0.25f * FM_PI * r * r * r * r * m->cfg.model_EI_scale;
-    p->f1 = tuning_hz(&m->tuning, cents - pitch_compensation(m, profile, pitch_note, swara, m->jawari[group_of(j)]));
+    p->f1 = tuning_hz(&m->tuning, cents - pitch_compensation(m, profile, pitch_note, swara, m->jawari[group]));
     p->s0 = m->cfg.s0, p->s1 = 6.5e-3f, p->s3 = 5.0e-6f;     /* Table 1, s0 from step 2a */
     if (k < 1.0f)
         p->s0 = 0.20f;                          /* reduce decay for shortened upper swara strings */
@@ -317,12 +376,16 @@ void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
     if (m->cfg.model_s1 >= 0.0f) p->s1 = m->cfg.model_s1;
     if (m->cfg.model_s3 >= 0.0f) p->s3 = m->cfg.model_s3;
     p->xb = 10e-3f, p->wb = 2.0e-3f, p->kb = 4.39e8f;
-    p->xc = (3e-3f + 1e-3f * (float)m->jawari[group_of(j)]) / k + m->cfg.model_xc_offset_m;
+    p->xc = (3e-3f + 1e-3f * (float)m->jawari[group]) / k + m->cfg.model_xc_offset_m;
+    if (thread_pos_active)
+        p->xc += 0.5e-3f;
     p->wc = 1.2e-3f, p->kc = m->cfg.model_kc, p->rc = m->cfg.rc;
-    if (p->xc > 9.1e-3f) p->xc = 9.1e-3f;          /* (the thread stays short of the bridge's own 10 mm) */
+    if (p->xc > (thread_pos_active ? 9.5e-3f : 9.1e-3f))
+        p->xc = thread_pos_active ? 9.5e-3f : 9.1e-3f; /* keep at least 0.5 mm from the bridge at +0.5 mm */
     p->xe = (m->cfg.model_xe_ratio > 0.0f ? m->cfg.model_xe_ratio : 0.35f) * p->L, p->we = 0.02f;
     p->fmax = m->cfg.fmax[j] * (1.0f + high_sa);
     p->maxm = m->cfg.maxm[j];
+    p->harmonic_modes = profile == PITCH_PROFILE_FIRST && (swara == SW_PA || swara == SW_NI);
 }
 
 /* prepare string j's coefficients for tanpura_take (main loop). A retune within a semitone keeps the string
@@ -382,6 +445,7 @@ void tanpura_init(tanpura_t *m, const tanpura_config_t *cfg)
         tanpura_default_config(&m->cfg);
     m->tuning = m->cfg.tuning;
     m->on = 0, m->mute = 0, m->first = TANPURA_FIRST_DEF, m->extra = -1;
+    m->thread_pos = 0;
     for (j = 0; j < TANPURA_NGRP; j++)
         m->jawari[j] = TANPURA_JAWARI_DEF;
     m->cycle = TANPURA_CYCLE_DEF, m->delay = 0, m->human = TANPURA_HUMAN_DEF;
@@ -458,6 +522,14 @@ void tanpura_set_param(tanpura_t *m, int id, int32_t v)
     case TANPURA_P_FIRST:  m->first = clampi(v, 0, TANPURA_FIRST_MAX); stage(m, 0); break;
     case TANPURA_P_CYCLE:  m->cycle = clampi(v, 25, 600); break;
     case TANPURA_P_DELAY:  m->delay = clampi(v, 0, TANPURA_DELAY_MAX_MS); break;
+    case TANPURA_P_THREAD_POS:
+        v = clampi(v, 0, 1);
+        if (v != m->thread_pos) {
+            m->thread_pos = v;
+            for (j = 0; j < TANPURA_NSTR; j++)
+                stage(m, j);
+        }
+        break;
     case TANPURA_P_HUMAN:  m->human = clampi(v, 0, 100); break;
     case TANPURA_P_PITCHVAR: m->pitchvar = clampi(v, 0, 100); break;
     case TANPURA_P_PHASE:  m->phase = clampi(v, 0, 100); break;
@@ -569,6 +641,7 @@ int32_t tanpura_get_param(const tanpura_t *m, int id)
     case TANPURA_P_PHASE:  return m->phase;
     case TANPURA_P_EXTRA:  return m->extra;
     case TANPURA_P_FILTER: return m->filter_hz;
+    case TANPURA_P_THREAD_POS: return m->thread_pos;
     default:               return 0;
     }
 }

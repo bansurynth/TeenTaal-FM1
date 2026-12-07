@@ -4,6 +4,98 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-07 — DEFAULT TANPURA AGGIORNATI
+- Default T1: Pa, jawari 6 per tutti i gruppi, volume 50%. Default T2: Ni, fase 50%, ritardo 250 ms, jawari 1 per tutti i gruppi, THREAD POS +0,5 mm e volume 50%. Irregolarità condivisa 50%, filtro condiviso 7,0 kHz.
+- Motivazione: configurazione richiesta da ElectroNick; il THREAD POS T2 era già al valore richiesto. Questa voce sostituisce i default discordanti indicati nella voce del 2026-12-07 più sotto.
+- Alternativa scartata: mantenere i default precedenti o applicare il jawari uguale ai due tanpura.
+
+### 2026-12-07 — RICALIBRAZIONE PITCH A 300 kN/m
+- Rigenerate le tabelle standard, registro alto, jawari 2/4 e THREAD POS +0,5 mm dopo aver ricompilato il probe con `model_kc = 300000 N/m`, così la compensazione pitch riflette la rigidità condivisa dalle due istanze.
+- L'overlay jawari passa alla scala 10.000 (0,0001 cent): con la precedente risoluzione di 0,001 cent una cella di bordo non poteva rispettare il gate stretto di 0,01 cent. La griglia di verifica passa: errore massimo standard 0,088 cent per prima corda, 0,068 Sa, 0,049 kharaj e 0,366 preview; gli overlay jawari 2/4 e THREAD POS restano entro i rispettivi gate.
+- I casi casuali fuori griglia non sono gate e mostrano errori maggiori; la precisione dichiarata vale sulla griglia verificata, non per ogni accordatura intermedia.
+- Regressioni host: 0 fallimenti dopo l'aggiornamento intenzionale dei golden audio; costo stimato massimo 79,68% di un core. Build `AFE450A0`, app 484.936 B (96.628 B liberi nello slot da 581.564 B). Flash app-only su richiesta, risorse escluse e bootloader/SPL preservati; verifica `FM-1_7700 [running]`.
+- Alternativa scartata: mantenere le tabelle calibrate alla vecchia rigidità o allentare il gate; entrambe avrebbero lasciato una correzione non coerente con il modello corrente o una tolleranza più debole.
+
+### 2026-12-07 — PROVA DI RIGIDITÀ DI CONTATTO COMUNE A 300 kN/m
+- Su richiesta di ElectroNick, T1 e T2 usano entrambi `model_kc = 300000 N/m` per verificare se la diversa rigidità contribuiva alla lieve dissonanza al jawari 6.
+- La lunghezza delle corde resta derivata dallo stesso Sa condiviso; regressione confronta le cinque corde corrispondenti su tutta l'estensione Sa supportata. È una prova d'ascolto, non una conclusione che il battimento sia risolto.
+
+### 2026-12-07 — TUTTI I MODI PA/NI SU SERIE ARMONICA
+- Per ogni corda impostata su Pa o Ni, il modo `n` viene portato a `n × f1`; la correzione è applicata in fase di calcolo dei coefficienti, non nel percorso per-campione. Il modello di contatto/jawari resta attivo, ma la dispersione delle frequenze modali dovuta alla rigidità della corda viene rimossa.
+- Motivazione: dopo l'ascolto della correzione limitata ai modi Pa 4q / Ni 16q condivisi con Sa, ElectroNick ha chiesto di armonizzare anche i modi non coincidenti. Per questi ultimi non esiste un parziale Sa intero a cui agganciarsi; si usa quindi la serie armonica ideale della corda.
+- Questa decisione supera, come comportamento runtime, la tabella di correzione dei soli modi condivisi descritta sotto; il CSV precedente resta come misura storica. Sa e gli altri swara non vengono armonizzati.
+
+### 2026-12-07 — ALLINEAMENTO ESATTO DEI MODI CONDIVISI PA/NI
+- Le correzioni si calibrano sulle frequenze dei modi effettivi (`tstring_coefs`), non sui massimi FFT: il jawari può sopprimere o dividere i picchi e il massimo locale portava ad associare parziali diverse.
+- La tabella interviene solo sui modi Pa 4q e Ni 16q che coincidono con Sa 3q e 15q; jawari e modi non condivisi restano senza correzione. È attiva solo con Just 7L, A4=440 Hz, fine tuning zero, jawari uguale tra corda prima e Sa, e i parametri predefiniti di lunghezza, rigidità e smorzamento.
+- La griglia completa ha residuo massimo 0,005 cent. Le correzioni arrivano a −180,56 cent (Pa) e −29,30 cent (Ni); 682 casi invertono l'ordine di due modi adiacenti.
+- ElectroNick ha scelto l'allineamento esatto di tutti i modi condivisi, accettando le inversioni. Alternative scartate: limitare le correzioni per preservare l'ordine (lasciando residui) o redistribuirle sui modi non condivisi (variazione più ampia del timbro).
+
+### 2026-12-07 — JUST 7L PREDEFINITO CON SCALA SHUDDHA 5-LIMIT
+- Il temperamento predefinito passa da EQUAL a JUST 7L nel firmware e nei renderer host/webapp. Per Sa, Re, Ga, Ma, Pa, Dha e Ni si usano rispettivamente 1/1, 9/8, 5/4, 4/3, 3/2, 5/3 e 15/8; i cinque swara cromatici mantengono i rapporti Just 7L esistenti.
+- Il renderer DAFx della webapp usa gli stessi rapporti (compreso l'ottava 2/1); il renderer firmware condivide `dsp/tuning.c`. Le opzioni EQUAL e JUST PYTH restano selezionabili.
+- Motivazione: richiesta di ElectroNick di usare la scala maggiore fornita come default, mantenendo le scelte cromatiche già concordate.
+- La precedente decisione EQUAL predefinito è superata; non si cambiano Sa, la scala Pythagorean o il pizzico da tastiera FX.
+
+### 2026-12-07 — WEBAPP: FILTRO FX INDIPENDENTE PER TANPURA
+- Aggiunti a ciascuna scheda i controlli FX per bypass, low-pass/band-pass/high-pass, frequenza 20–18.000 Hz e risonanza Q 0,1–18. Il default è bypassato per mantenere invariato il suono esistente.
+- Il filtro Web Audio è post-processato nel percorso di riproduzione del singolo tanpura, con ramo dry/wet e aggiornamento live; non entra nel payload di `/api/render` e non modifica il DSP firmware.
+- Motivazione: isolare l'effetto sul solo tanpura selezionato, senza alterare gli altri moduli o richiedere nuovi parametri al renderer.
+- Alternative scartate: filtro su un bus audio globale o elaborazione nel renderer condiviso, che non isolerebbero il singolo tanpura.
+
+### 2026-12-07 — JUST INTONATION 7-LIMIT PER GLI SWARA
+- La scala esplicita usa, in ordine Sa, re, Re, ga, Ga, Ma, Ma tivra, Pa, dha, Dha, ni, Ni: `1/1, 16/15, 9/8, 6/5, 5/4, 4/3, 7/5, 3/2, 8/5, 5/3, 7/4, 15/8`.
+- Motivazione: richiesta di ElectroNick di usare Just Intonation 7-limit al posto del profilo Just 5; una mappa dichiarata evita di trattare "7-limit" come una scala univoca.
+- Assunzione: si mantengono le scelte 5-limit già in uso quando musicalmente compatibili, con Ma tivra a `7/5` e Ni komal a `7/4` per includere i rapporti settimali caratteristici.
+- Alternativa scartata: conservare il profilo Just 5 o introdurre più varianti per lo stesso swara in questa revisione.
+
+### 2026-12-07 — GRIGLIA THREAD POS RIFERITA A JUST 7-LIMIT
+- La tabella di compensazione a +0,5 mm è stata ricalibrata sui nodi Just 7; il probe usa la stessa sequenza float32 del firmware e deve essere ricompilato dopo la generazione della tabella.
+- Verifica: 2.916 nodi, nessuno oltre 0,01 cent (massimo stampato 0,010). Nei 500 casi fuori griglia il massimo è 1,943 cent: riportato come limite misurato, non come gate.
+- Cross-check informativi: sulla stessa griglia, Equal arriva a 3,158 cent (607/2.916 oltre 0,1) e Pythagorean a 3,020 cent (625/2.916 oltre 0,1). La tabella non promette precisione equivalente negli altri temperamenti.
+- Motivazione: la correzione dipende dalla nota effettiva; cambiando l'asse swara da Just 5 a Just 7, la tabella precedente non era più valida per i nuovi nodi.
+- Alternativa scartata: lasciare attiva la griglia Just 5 o introdurre in questo aggiornamento una tabella distinta per ogni temperamento.
+- Build target `720D2366`: app 484.896 B, margine 96.668 B sullo slot da 581.564 B, inferiore di 3.332 B al margine di progetto di 100.000 B.
+- Su richiesta esplicita di ElectroNick, flash app-only eseguito con `fm1_install.py build/teentaal.fwsc --port "TEENTAAL FM-1" --no-resources --yes`: fast install, risorse escluse e staging OTA usato come autorizzato; bootloader e SPL originali preservati. La verifica post-riavvio riporta `FM-1_7700 [running]`; il build ID non è esposto dall'interrogazione `--info`.
+- Il margine sotto il minimo di progetto è stato segnalato prima del flash; l'installazione è stata comunque richiesta esplicitamente. Non è stato eseguito un test nell'emulatore target.
+
+### 2026-12-07 — DEFAULT TANPURA RICHIESTI DA ELECTRONICK
+- Default T1: prima corda Ni, irregolarità 0%, THREAD POS 0 mm, volume 40%. Default T2: prima corda Pa, fase 10%, THREAD POS +0,5 mm, volume 50%.
+- Motivazione: configurazione richiesta da ElectroNick per la prossima versione firmware.
+- Alternativa scartata: mantenere i default precedenti (T2 a fase 65%, THREAD POS 0 mm, volumi 50%/50%, irregolarità 100%).
+
+### 2026-12-07 — GRIGLIA THREAD POS RIFERITA A JUST 5 (SUPERATA IL 2026-12-07)
+- **Superata** dalla voce "GRIGLIA THREAD POS RIFERITA A JUST 7-LIMIT" sopra.
+- La griglia ad alta risoluzione di +0,5 mm usa i centesimi degli swara Just 5 come nodi di riferimento; il firmware interpola usando la nota effettiva, non un indice di temperamento.
+- Motivazione: richiesta di ElectroNick di rifare la calibrazione usando Just 5 come riferimento, preservando la regolazione fine e l'accordatura A4.
+- Alternativa scartata: mantenere nodi equabili da 100 cent o duplicare una tabella completa per ciascun temperamento.
+- Il probe imposta il pitch corretto con la stessa sequenza float32 del firmware (`fine + intervallo swara`); `note - Sa` introduceva un ULP e portava cinque celle appena oltre il gate. Allentare la soglia è stato scartato.
+- Il gate di accuratezza vale per la griglia Just 5. I cross-check Equal/Pythagorean restano diagnostici: con la singola griglia Just 5 misurano fino a 3,158 cent (593/2.916 casi Equal oltre 0,1 cent) e 3,020 cent (618/2.916 Pythagorean oltre 0,1 cent), quindi non si dichiara accuratezza equivalente fuori dal temperamento di riferimento.
+- Per garantire la stessa precisione in tutti i temperamenti servirebbe una calibrazione distinta o una griglia combinata; non inclusa in questo aggiornamento.
+
+### 2026-12-07 — THREAD POS PER TANPURA, SOLO CORDE SWARA
+- Il parametro diventa indipendente per T1 e T2. In ciascun tanpura l'offset +0,5 mm si applica alla prima corda e alla corda extra, se attiva; non si applica alle due corde Sa alte, al kharaj o alle preview.
+- La UI EDIT espone un valore per tanpura, entrambi predefiniti a 0 mm e persistiti separatamente.
+- La tabella di compensazione resta quella calibrata per il profilo swara con la configurazione T1; la rigidità di T2 (400 kN/m) non è stata ricalibrata, quindi la sua precisione pitch va verificata separatamente.
+- Motivazione: richiesta di ElectroNick di limitare THREAD POS alle corde nota e regolare i due tanpura indipendentemente.
+- Alternativa scartata: un solo valore globale applicato a tutte le corde.
+
+### 2026-12-07 — THREAD POS: TABELLA AD ALTA RISOLUZIONE E GATE 0,01 CENT
+- La tabella di correzione per +0,5 mm copre i jawari 1–6 e usa passi di 0,0001 cent (scala 10.000). La prima ricerca a passi di 0,001 cent lasciava quattro celle tra 0,011 e 0,014 cent; provando passi più fini è stato possibile rispettare il gate senza allentarlo.
+- La verifica completa della griglia ha superato il limite di 0,01 cent per prima corda, Sa e kharaj e 0,5 cent per preview. La calibrazione è riferita alla configurazione predefinita da 120 kN/m; T2 usa 400 kN/m e la sua accuratezza con la tabella condivisa resta da verificare.
+- Inclusa anche la posizione jawari 6 (9 mm), benché la richiesta specifichi 1–5, per non lasciare una posizione selezionabile priva di correzione. Da confermare con ElectroNick.
+- La build target è riuscita nel container Debian `linux/amd64` collegato al contesto Docker Colima, con Pillow/`libraqm`. App: 513.940 B su uno slot di 581.564 B, quindi 67.624 B liberi: 32.376 B sotto il margine minimo di 100.000 B. I margini RAM passano (`.data+.bss` 67.920/98.304 B; pool 211.996/344.064 B). Il simulatore host non è stato costruito perché il Python host ha Pillow senza `libraqm`; i test host DSP sono passati.
+- Su richiesta esplicita di ElectroNick è stato autorizzato lo staging OTA. Installazione `fm1_install.py ... --no-resources --yes` sulla porta `TEENTAAL FM-1`: fast install, solo settori cambiati, risorse escluse. Verifica post-riavvio: `FM-1_7700 [running]`. Il bootloader e lo SPL originali restano intatti. Il margine flash sotto il minimo è stato accettato per questa installazione; T2 resta da verificare.
+
+### 2026-12-07 — WEBAPP: QUATTRO TANPURA IN DUE COPPIE SINCRONIZZATE
+- Aggiunte le schede C e D con controlli e start/stop indipendenti, mantenendo i default di Sa e della prima corda copiati rispettivamente da A e B.
+- Su scelta di ElectroNick, Synch gestisce due coppie separate: A/B e C/D. Attivandolo, il ciclo del primo elemento di ciascuna coppia viene condiviso; avviare un elemento avvia il compagno, ma gli stop restano indipendenti.
+- Scartate la sincronizzazione unica di tutti e quattro e l'estensione di Synch alla sola coppia A/B.
+
+### 2026-12-07 — WEBAPP: SA PREDEFINITO E3 PER ENTRAMBI I TANPURA
+- Su richiesta di ElectroNick, i due controlli Sa della webapp partono da −800 cent rispetto a C4 (E3, circa 164,81 Hz con A4=440 Hz), allineandosi al default firmware.
+- Cambia solo il valore iniziale dei controlli; l'utente può continuare a regolare Sa indipendentemente per ciascun tanpura.
+
 ### 2026-12-07 — CALIBRAZIONE JAWARI 2 E CLAMP TANPURA ±1
 - Aggiunta una correzione pitch dedicata a jawari 2 (posizione del filo 5 mm), separata dalle tabelle di jawari 1 e 4. La tabella usa passi di 0,001 cent ed è generata da `tools/reference/calibrate_pitch.py`; si applica ai profili prima corda, Sa, kharaj e preview.
 - Criterio sulla griglia: massimo 0,01 cent per prima corda, Sa e kharaj, e 0,5 cent per preview. La verifica jawari 2 ha superato la griglia: 486 casi prima corda (massimo 0,010 cent), 27 Sa (0,010), 27 kharaj (0,009) e 1053 preview (0,303). I casi casuali fuori griglia sono informativi, non gate: massimi osservati 2,772 cent prima corda, 2,159 Sa, 0,656 kharaj e 3,670 preview.

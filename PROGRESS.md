@@ -1,5 +1,162 @@
 # PROGRESS
 
+## Default tanpura aggiornati (2026-12-07)
+
+- Impostati i default richiesti: T1 Pa, volume 50% e jawari 6 su tutti e quattro i gruppi; T2 Ni, fase 50%, ritardo 250 ms, volume 50%, jawari 1 su tutti i gruppi e THREAD POS +0,5 mm.
+- Irregolarità condivisa 50% e filtro condiviso 7,0 kHz.
+- Aggiornati i default iniziali e di ripristino, i controlli regressivi e i manuali. `sh tools/test/run_tests.sh` passa (0 regressioni, massimo stimato 79,68% di un core) e lo scenario `fw_basic.txt` passa, inclusi reset e riavvio.
+- `tools/fw.sh --host` non rigenera il font in questo ambiente perché Pillow non include libraqm; il simulatore è stato compilato usando l'header font già generato e lo scenario è stato eseguito con esito positivo. `perf_event_open` non è disponibile per misure CPU reali su macOS.
+- Build target `DD09033C`: app 484.988 B su slot 581.564 B, margine 96.576 B (3.424 B sotto il minimo progettuale). Su richiesta, flash app-only con `--no-resources`; completato e verificato al riavvio come `FM-1_7700 [running]`. Bootloader e SPL non sono stati aggiornati.
+
+## Completato: ricalibrazione pitch con rigidità di contatto a 300 kN/m (2026-12-07)
+
+- Feedback di ascolto sulla build `58F23286`: resta una lieve dissonanza al jawari 6 anche con THREAD POS di T2 a 0 mm.
+- Prova richiesta: portare la rigidità di contatto `model_kc` di entrambi i tanpura a 300.000 N/m, senza alterare gli altri parametri.
+- Verifica: test regressivo conferma `model_kc = 300000 N/m` su tutte le corde di T1 e T2. Le cinque lunghezze corrispondenti coincidono con scarto massimo stampato di 0,000 µm per 27 valori di Sa da −1900 a +700 cents.
+- Implementazione precedente: estendere l'allineamento a tutti i modi delle corde Pa/Ni, anche non coincidenti con Sa.
+- Implementazione completata: per Pa/Ni il modo `n` usa `n × f1`; il contatto jawari resta attivo, ma la rigidità non introduce più dispersione nelle frequenze modali. Sa e gli altri swara mantengono il modello precedente.
+- La tabella di 4.440 correzioni dei soli modi condivisi e il relativo codice di calibrazione sono stati rimossi dal runtime; il CSV in `renders/step-2b-pa-ni-partials/` resta solo come storico.
+- Verifica modale: 29.698 modi sull'intera griglia Sa −1900…+700 cents, jawari 1–6 e thread 0/+0,5 mm; errore massimo 0,0002 cent. I test verificano anche che Sa e gli altri swara non vengano armonizzati.
+- Regressioni: rigenerati intenzionalmente i 19 hash audio dei tanpura; `sh tools/test/run_tests.sh` passa senza aggiornare i golden (0 fallimenti; 3 test web). Costo stimato massimo 79,68% di un core; su macOS `perf_event_open` non è disponibile per misurare il costo reale.
+- `make -B build-host/render`: renderer host compilato con il DSP aggiornato.
+- Build target `7E4A18EF`: app 484.936 B su slot 581.564 B (96.628 B liberi, 3.372 B sotto il margine di progetto di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B e `.ram_text` 5.800/32.768 B. Il firmware rientra nello slot; pacchetto `build/teentaal.fwsc` 614.938 B.
+- Flash app-only del pacchetto `build/teentaal.fwsc` su richiesta esplicita: `platform/fm1-base/tools/fm1_install.py ... --port "TEENTAAL FM-1" --no-resources --yes`. Fast install completata (`done`), con scrittura dei soli settori cambiati; risorse escluse e bootloader/SPL originali preservati.
+- Flash app-only della build `7E4A18EF` su richiesta esplicita: `platform/fm1-base/tools/fm1_install.py build/teentaal.fwsc --port "TEENTAAL FM-1" --no-resources --yes`. Fast install completata (`done`), solo settori cambiati, risorse escluse e bootloader/SPL preservati.
+- Verifica post-riavvio con `fm1_install.py --info --port "TEENTAAL FM-1"`: `FM-1_7700 [running]`. L'identità restituita non espone il build ID.
+- Il build ID può resettare le impostazioni salvate; prima dell'ascolto verificare che THREAD POS di T2 sia ancora 0 mm, come nella prova precedente.
+- Dopo l'ascolto di `7E4A18EF`, ElectroNick riferisce che resta una differenza minima.
+- Misura host con probe DSP aggiornato: Sa E3, Just 7L, jawari 6, THREAD POS 0 su entrambi, rigidità 300 kN/m, centroide di potenza 0–4 s. La 5a parziale del Pa misura 617,9569 Hz e la 4a del Ni 618,0908 Hz contro 618,052 Hz teorici: differenza Pa−Ni −0,1339 Hz (−0,3752 cent), equivalente a un battimento lento di circa 7,5 s.
+- Ipotesi principale: le tabelle `pitch_compensation` sono state calibrate con la vecchia configurazione da 120 kN/m e non dipendono da `model_kc`; la correzione residua Pa/Ni quindi non si annulla a 300 kN/m. Il contatto jawari non lineare può aggiungere deriva con l'ampiezza; la deriva storica non è stata rimisurata in questa configurazione. Se dopo il flash T2 è tornato a THREAD POS +0,5 mm, quello aggiunge un'ulteriore differenza geometrica.
+- Richiesta esplicita di ElectroNick: rigenerare le tabelle di compensazione con `model_kc = 300000 N/m`.
+- Ricalibrazione completata dopo aver ricompilato `build-host/pitch_probe` con il modello a 300 kN/m. Rigenerate le tabelle standard, registro alto, jawari 2/4 e THREAD POS +0,5 mm; gli overlay jawari usano ora passi di 0,0001 cent.
+- `verify_pitch.py`: griglia standard superata (prima corda max 0,088 cent, Sa 0,068, kharaj 0,049, preview 0,366; nessun caso oltre i rispettivi gate 0,1/0,5 cent). Overlay jawari 2 e 4 e THREAD POS +0,5 mm superati: nessun punto oltre 0,01 cent per le corde calibrate; preview entro 0,5 cent. I casi casuali fuori griglia restano diagnostici e non gated.
+- `sh tools/test/run_tests.sh`: 0 fallimenti dopo aggiornamento intenzionale dei golden audio; costo stimato massimo 79,68% di un core. Su macOS `perf_event_open` non è disponibile.
+- Build target `AFE450A0`: app 484.936 B su slot 581.564 B (96.628 B liberi, 3.372 B sotto il margine di progetto di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B e `.ram_text` 5.800/32.768 B. Pacchetto `build/teentaal.fwsc` 614.938 B.
+- Su richiesta di ElectroNick: flash app-only `fm1_install.py build/teentaal.fwsc --port "TEENTAAL FM-1" --no-resources --yes`; fast install completata, risorse escluse e bootloader/SPL preservati.
+- Verifica post-riavvio: `fm1_install.py --info --port "TEENTAAL FM-1"` riporta `FM-1_7700 [running]`; il comando non espone il build ID. Il nuovo build può ripristinare i parametri salvati: verificare THREAD POS di T2 prima di confrontare con la prova a 0 mm (default firmware +0,5 mm).
+- **STOP** — attendere l'ascolto e il feedback di ElectroNick; firmware installato, nessuna ulteriore modifica o flash senza nuova richiesta.
+
+## Completato: Just 7L predefinito con scala shuddha 5-limit (2026-12-07)
+
+- JUST 7L è ora il default nel firmware e nei renderer host/webapp. Sa, Re, Ga, Ma, Pa, Dha e Ni usano 1/1, 9/8, 5/4, 4/3, 3/2, 5/3 e 15/8; sono mantenuti i rapporti Just 7L esistenti per i cinque swara cromatici e l'ottava 2/1.
+- Aggiornati i default di avvio/ripristino, il renderer DAFx, gli scenari, le regressioni audio e la documentazione. EQUAL e JUST PYTH restano selezionabili.
+
+### Verifiche
+- `sh tools/test/run_tests.sh`: regressioni superate dopo l'aggiornamento intenzionale dei golden audio; 0 fallimenti, costo stimato massimo 79,68% di un core. Su macOS `perf_event_open` non è disponibile.
+- `python3 tools/test/test_web_tuning.py`: 3 test superati, inclusi rapporti shuddha, mappature cromatiche mantenute e ottava.
+- `PATH="$HOME/.venvs/teentaal/bin:$PATH" sh tools/fw.sh --host`: build host e scenario firmware superati; default Just 7L, reset e persistenza verificati. Il PATH usa il venv esistente con supporto RAQM richiesto dalla generazione font.
+- Build target `A08ABF96`: app 484.896 B su slot 581.564 B (96.668 B liberi, 3.332 B sotto il margine di progetto di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B, `.ram_text` 5.800/32.768 B. Pacchetto `build/teentaal.fwsc` 614.938 B.
+- Flash su richiesta esplicita con `fm1_install.py build/teentaal.fwsc --port "TEENTAAL FM-1" --no-resources --yes`: fast install, solo settori cambiati, risorse escluse; bootloader e SPL originali preservati. Esito: `done: the FM-1 runs FM-1_7700`.
+- Verifica post-riavvio con `fm1_install.py --info --port "TEENTAAL FM-1"`: `FM-1_7700 [running]`. Colima era attivo; per build e' stato aggiunto `/opt/homebrew/bin` al PATH della shell.
+- **STOP** — attendere l'ascolto e il feedback di ElectroNick.
+
+## Completato: FX filtro indipendente per i tanpura nella webapp (2026-12-07)
+
+- Ogni scheda Tanpura A–D espone FX con bypass, Low-pass/Band-pass/High-pass, cutoff 20–18.000 Hz e risonanza Q 0,1–18. Default: bypass, 7.500 Hz, Q 0,7.
+- Il filtro Web Audio è in tempo reale, con ramo dry/wet, nel percorso di riproduzione del solo tanpura corrispondente; parametri non inviati a `/api/render`. DSP firmware invariato.
+- Browser test su localhost: tutte e quattro le schede espongono i controlli; A è stata avviata con filtro attivo, cambiata live da High-pass a Band-pass e regolata, mentre B è stata avviata con FX bypassato. Entrambi sono rimasti in riproduzione; gli stati FX sono rimasti indipendenti.
+- Verificati due payload `/api/render` senza campi FX e nessun errore JavaScript nel browser. `git diff --check` superato. `node --check` non disponibile perché Node.js non è installato.
+- **STOP** — attendere l'ascolto e il feedback di ElectroNick.
+
+## Completato: Just Intonation 7-limit e griglia THREAD POS (2026-12-07)
+
+- Sostituito il profilo Just 5 con la mappatura 7-limit documentata in `DECISIONS.md`; la griglia THREAD POS +0,5 mm è stata ricalibrata sul nuovo asse. La correzione vale per la prima corda e la corda extra, non per Sa, kharaj o preview.
+- La griglia calibra i 12 rapporti nell'ottava, le estensioni d'ottava, 27 valori di Sa e jawari 1–6. Il rapporto 7/5 è assegnato a Ma tivra e 7/4 a Ni komal; la mappatura completa è esplicita in `dsp/tuning.c`.
+
+### Verifiche
+- `make build-host/pitch_probe` eseguito dopo aver generato la tabella, così il probe usa i coefficienti nuovi.
+- `calibrate_pitch.py --generate --thread-pos05 --jobs 4`: 5.184 configurazioni; residuo massimo sulla griglia 0,01 cent alla precisione stampata.
+- `verify_pitch.py --thread-pos05 --jobs 4`: 2.916 nodi Just 7, nessuno oltre 0,01 cent; massimo stampato 0,010 cent. 500 casi fuori griglia: massimo 1,943 cent, informativo e non gated.
+- Cross-check sulla stessa griglia: Equal massimo 3,158 cent (607/2.916 oltre 0,1); Pythagorean massimo 3,020 cent (625/2.916 oltre 0,1). La precisione dichiarata non si estende agli altri temperamenti.
+- `sh tools/test/run_tests.sh`: 0 fallimenti dopo l'aggiornamento dei golden per i render cambiati intenzionalmente; costo stimato massimo 79,68% di un core. Su macOS `perf_event_open` non è disponibile.
+- `sh tools/fw.sh --host`: scenario firmware superato, inclusi Just 7, persistenza, default e controlli T1/T2.
+- Build target `720D2366`: app 484.896 B su slot 581.564 B; liberi 96.668 B, cioè 3.332 B sotto il margine di progetto di 100.000 B. `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B, `.ram_text` 5.800/32.768 B. Pacchetto `build/teentaal.fwsc` 614.938 B.
+
+### Flash e limiti
+- Su richiesta esplicita di ElectroNick, flash app-only eseguito con `fm1_install.py build/teentaal.fwsc --port "TEENTAAL FM-1" --no-resources --yes`: fast install, risorse escluse, staging OTA usato come autorizzato; bootloader e SPL originali preservati.
+- Verifica post-riavvio con `fm1_install.py --info --port "TEENTAAL FM-1"`: `FM-1_7700 [running]`. L'identità restituita non mostra il build ID, quindi non conferma autonomamente `720D2366`.
+- Il margine resta 96.668 B, 3.332 B sotto il minimo di progetto di 100.000 B; l'installazione è stata eseguita dopo l'esplicita richiesta di flash. L'emulatore target non è installato.
+- **STOP** — attendere l'ascolto e l'approvazione di ElectroNick prima di ulteriori modifiche.
+
+## Completato: nuovi default dei tanpura (2026-12-07)
+
+- T1: prima corda Ni, THREAD POS 0 mm, volume 40%; T2: prima corda Pa, fase 10%, THREAD POS +0,5 mm, volume 50%; irregolarità tanpura 0%.
+- Aggiornati i default di avvio e ripristino, lo scenario firmware, le regressioni audio e i manuali.
+
+### Verifiche
+- `sh tools/fw.sh --host`: scenario superato; valori verificati all'avvio, dopo reset e dopo riavvio.
+- `sh tools/test/run_tests.sh`: `regress ok` (0 fallimenti), costo massimo stimato 79,68% di un core; i golden audio sono stati aggiornati per la configurazione intenzionale.
+- Build target `82E0795D`: app `484.896 B` su slot `581.564 B`, liberi `96.668 B` (3.332 B sotto il margine di progetto di 100.000 B); `.data+.bss` `67.920/98.304 B`, pool `211.996/344.064 B`.
+- Flash app-only fast con `--no-resources`; risorse escluse e SPL/bootloader non modificati. Verifica post-riavvio: `FM-1_7700 [running]` su `TEENTAAL FM-1`.
+- **STOP** — attendere l'ascolto di ElectroNick.
+
+## Storico superato: griglia THREAD POS con riferimento Just 5 (2026-12-07)
+
+- Superata dalla griglia Just 7-limit riportata sopra. La tabella +0,5 mm era calibrata sui nodi Just 5 per i jawari 1–6. Corretto il probe di calibrazione: ricostruire i cents con `note - Sa` differiva di un ULP dal calcolo firmware. Cinque celle al limite erano state ricalibrate col percorso float del firmware.
+
+### Verifiche e installazione
+- `verify_pitch.py --thread-pos05 --jobs 4`: 2.916 nodi Just 5, nessuno oltre 0,01 cent (massimo 0,010 cent alla precisione stampata). I casi fuori griglia restano non gated; massimo misurato 1,943 cent.
+- Cross-check informativi: Equal massimo 3,158 cent (593/2.916 oltre 0,1); Pythagorean massimo 3,020 cent (618/2.916 oltre 0,1). La tabella non promette la stessa precisione fuori da Just 5.
+- `tools/test/run_tests.sh`: 0 regressioni fallite; costo stimato massimo 79,68% di un core. Su macOS `perf_event_open` non è disponibile, quindi i controlli CPU hardware non sono eseguiti. I golden hash sono stati aggiornati per la nuova griglia.
+- `tools/fw.sh --host`: scenario firmware superato, inclusi default T1 Ni / T2 Pa, T2 +0,5 mm, volumi 40%/50% e persistenza.
+- Build target `E16E54F7`: app 484.896 B su slot 581.564 B; liberi 96.668 B, 3.332 B sotto il margine di progetto di 100.000 B.
+- Flash app-only fast su `TEENTAAL FM-1`, con risorse escluse; bootloader e loader OTA preservati. Verifica post-riavvio: `FM-1_7700 [running]`.
+- **STOP** — attendere l'ascolto e l'approvazione di ElectroNick prima di procedere oltre.
+
+## Completato: THREAD POS solo sulle corde nota, indipendente T1/T2 (2026-12-07)
+
+- EDIT mostra due righe persistenti, una per tanpura, con 0 mm come default e +0,5 mm come alternativa. La versione delle impostazioni è passata a 16.
+- Offset, clamp e compensazione pitch dedicata valgono solo per la prima corda e la corda extra; le due corde Sa alte, il kharaj e la preview restano invariati. T1 e T2 non si inoltrano più il parametro.
+- Aggiornati regressioni, scenario UI e manuali.
+
+### Verifiche
+- `sh tools/test/run_tests.sh`: 0 fallimenti; costo massimo stimato 79,68% di un core.
+- `python3 tools/reference/verify_pitch.py --thread-pos05 --jobs 4`: griglia prima/extra superata, 2.916 casi, massimo 0,010 cent e nessun caso oltre 0,01 cent. I 500 casi casuali fuori griglia non sono gate (massimo 1,846 cent).
+- Simulatore host: `fw_basic.txt` superato, inclusi valori T1=+0,5/T2=0 persistiti e verificati dopo riavvio; 126.804 ms simulati.
+- Build target con Colima/Docker: superata, build ID `9D5291CB`; app `484.772 B` su slot `581.564 B`, margine `96.792 B` (3.208 B sotto il minimo di progetto di 100.000 B). `.ram_text` `5.800/32.768 B`, `.data+.bss` `67.920/98.304 B`, pool `211.996/344.064 B`.
+- Pacchetto `build/teentaal.fwsc` (`614.938 B`, SHA-256 `eef3cacaa8044c5871fbeb26989d849788c74e8edb58dc71a903155978ec756b`) flashato su richiesta esplicita con `fm1_install.py ... --no-resources --yes`: fast install, scritti solo i settori cambiati, risorse escluse. Verifica post-riavvio: `FM-1_7700 [running]` sulla porta `TEENTAAL FM-1`.
+
+### Limiti aperti
+- L'emulatore target non è installato (`refs/fm1-emu` e Cargo assenti); il firmware è stato verificato nel simulatore host e sul dispositivo, non nell'emulatore target.
+- Il margine flash è inferiore al minimo di progetto di 3.208 B, pur restando l'immagine entro lo slot applicazione.
+- La tabella di compensazione pitch è la calibrazione esistente per il profilo swara; la sua accuratezza specifica con la rigidità di T2 (400 kN/m) non è stata ricalibrata.
+- **STOP** — firmware installato; attendere l'ascolto e l'approvazione di ElectroNick prima di procedere oltre.
+
+## Stato precedente: THREAD POS condiviso +0,5 mm (build 63BD41B5)
+
+- Implementato un singolo parametro `THREAD POS` condiviso dai due tanpura, con offset a tutte le corde.
+- La tabella a +0,5 mm copriva i jawari 1–6. Usava una risoluzione di 0,0001 cent; la calibrazione completa della griglia passava il gate previsto.
+- La modifica è stata flashata su richiesta: FM-1_7700 [running]. La nuova richiesta restringe ora l'offset alle sole corde nota e rende il controllo indipendente tra T1 e T2.
+- Build flash con app `513.940 B` su slot `581.564 B`: margine libero `67.624 B`, inferiore al minimo richiesto di `100.000 B`. T2 a 400 kN/m non era stato calibrato separatamente.
+
+## Storico verifiche della calibrazione condivisa
+
+- Applicare l'offset a `x_c`, mantenendo il margine dal ponte e la calibrazione pitch per ciascuna posizione.
+- La tabella a +0,5 mm copre i jawari 1–6. Uso una risoluzione di 0,0001 cent: con 0,001 cent quattro celle restavano appena oltre il gate di 0,01 cent; la risoluzione più fine le porta entro soglia.
+- Corretta anche un'assegnazione nel generatore che duplicava l'ultima colonna jawari su tutte le colonne. La tabella è stata rigenerata e il controllo usa ora i valori distinti per jawari.
+- `python3 tools/reference/verify_pitch.py --thread-pos05 --jobs 4`: griglia superata, 2.916 casi prima corda (massimo 0,010 cent), 162 Sa (0,010), 162 kharaj (0,010) e 6.318 preview (0,145; limite 0,5). I casi casuali fuori griglia non sono gate: massimi osservati 3,442 cent prima corda, 2,431 Sa, 0,624 kharaj e 3,435 preview.
+- `sh tools/test/run_tests.sh`: 0 fallimenti; costo massimo stimato 79,68% di un core.
+- Build target completata nel container Debian `linux/amd64` tramite il contesto Docker Colima; Pillow con `libraqm` ha generato i font e tutti i controlli del firmware sono passati. Build ID `63BD41B5`; app `513.940 B` su slot `581.564 B`, restano `67.624 B`, sotto il margine minimo richiesto di `100.000 B` (mancano `32.376 B`). `.data+.bss` `67.920/98.304 B` e pool `211.996/344.064 B` rispettano i margini RAM; `.ram_text` `5.800/32.768 B`. Pacchetto `build/teentaal.fwsc`: `614.938 B`.
+- `sh tools/fw.sh --host` sul Python host resta bloccato perché Pillow non include `libraqm`; i test host separati risultano comunque passati.
+- La verifica pitch usa la configurazione tanpura predefinita (rigidità del filo 120 kN/m). La calibrazione specifica di T2, configurato a 400 kN/m, resta da verificare.
+- Su autorizzazione esplicita di ElectroNick a usare lo staging OTA, flash app-only eseguito con `fm1_install.py build/teentaal.fwsc --port "TEENTAAL FM-1" --no-resources --yes`: fast install, scritti solo i settori cambiati, risorse escluse. Esito `done: the FM-1 runs FM-1_7700`; verifica successiva `FM-1_7700 [running]`. SPL e bootloader originale non sono stati modificati.
+- Il flash è riuscito, ma il margine flash resta sotto il requisito minimo: app `513.940 B` su `581.564 B`, liberi `67.624 B` invece di almeno `100.000 B`. La calibrazione specifica di T2 (400 kN/m) resta da verificare.
+- Questa versione condivisa è stata sostituita dalla modifica corrente sopra. Jawari 6 era incluso oltre alla richiesta iniziale 1–5.
+
+## Completato: webapp con quattro tanpura in coppie sincronizzate (2026-12-07)
+
+- Aggiunti i tanpura C e D con controlli e start/stop indipendenti; il default Sa è −800 cent su tutti e quattro.
+- Con Synch attivo, A/B e C/D condividono ciascuno il proprio ciclo; avviare un elemento avvia il compagno, mentre gli stop restano indipendenti.
+- Verifica browser: quattro schede e quattro Sa a −800 cent; cicli A/B a 6 s e C/D a 7 s; avvio per coppia, stop indipendente e ritorno allo stato fermo superati.
+- Webapp attiva su `http://127.0.0.1:8794/`. Firmware DSP invariato.
+- **STOP** — attendo ascolto e feedback di ElectroNick.
+
+## Completato: Sa predefinito E3 nella webapp (2026-12-07)
+
+- Impostato il valore iniziale di entrambi gli slider Sa a −800 cent rispetto a C4; i due controlli restano indipendenti e regolabili.
+- Verificato ricaricando la webapp su `http://127.0.0.1:8794/`: Tanpura A e B mostrano entrambi −800 ¢. Motori firmware e DAFx invariati.
+- **STOP** — modifica limitata al default della webapp.
+
 ## Completato: calibrazione jawari 2 e clamp ±1 (2026-12-07)
 
 - Aggiunta una tabella di correzione pitch dedicata a jawari 2 (5 mm), generata dallo script di calibrazione e applicata alle corde principali e alle note preview. La calibrazione J4 resta invariata.

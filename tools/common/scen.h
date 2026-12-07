@@ -9,12 +9,12 @@
  *   mix.tanpura= mix.tabla= mix.ref=   0..100
  *   master=0..4096       MASTER's gain as the platform passes it (default 4096)
  *   tan.on=1  tan.first=Pa (or 0..11)  tan.jawari0..3=1..6 (group 0 nota, 1 nota aggiuntiva, 2 SA alto, 3 SA basso)
- *   tan.cycle=25..600 (tenths of s)  tan.human=0..100
+ *   tan.cycle=25..600 (tenths of s)  tan.human=0..100 (default 50)
  *   tan.fine0..4=-50..50 (cents), tan2.fine0=-50..50  tan.vol0..3=0..100
  *   tan2.jawari0..3=1..6 (the second tanpura's own jawari, same groups)
  *   tan.preview=G3       pluck a preview at this absolute note, with both tanpuras off
- *   tan2.on=0/1 (the second tanpura, default 1)  tan2.first=Ni (default)  tan2.phase=0..100 (% of the cycle, default 40)
- *   tan2.delay=0..500 (ms: the second tanpura's cycle is longer by this, default 0)
+ *   tan2.on=0/1 (the second tanpura, default 1)  tan2.first=Ni (default)  tan2.phase=0..100 (% of the cycle, default 50)
+ *   tan2.delay=0..500 (ms: the second tanpura's cycle is longer by this, default 250)
  *   tan.mute=0/1  tan2.mute=0/1 (on but silent while 1; the strings keep running)
  *   tab.hit=Dha  tab.hit=Dha/60    a bol (data/tabla/bols.json), dynamic 0..127 (default 100)   tab.stop=1
  *   taal.on=1  taal.taal=Ektaal (or 0..9)  taal.mpm=20..600  taal.human=0..100

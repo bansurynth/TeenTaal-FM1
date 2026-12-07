@@ -24,6 +24,7 @@ typedef struct {
     float xe, we;                    /* pluck: centre, width (m) */
     float fmax;                      /* truncate the mode series here (Hz; and always below Nyquist); the last 200 Hz are tapered to zero */
     int maxm;                        /* and at this many modes (<= TSTRING_MAXM) */
+    uint8_t harmonic_modes;          /* use n*f1 for each modal frequency */
 } tstring_par_t;
 
 /* the per-string constants of the update (the per-mode ones live in tmode_t) */

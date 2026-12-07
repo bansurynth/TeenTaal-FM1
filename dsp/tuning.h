@@ -17,8 +17,8 @@
 enum { SW_SA, SW_RE_K, SW_RE, SW_GA_K, SW_GA, SW_MA, SW_MA_T, SW_PA, SW_DHA_K, SW_DHA, SW_NI_K, SW_NI, SW_N };
 #define TUNING_SWARA_MAX 17         /* the tanpura's range: SW_SA .. the upper Sa (12) .. the upper Ma (17) */
 
-/* the swara intervals (DSP_P_TEMPERAMENT): equal, or just intonation in the 5-limit or Pythagorean ratios */
-enum { TUNING_TEMPERAMENT_EQUAL, TUNING_TEMPERAMENT_JUST5, TUNING_TEMPERAMENT_JUSTPYTH, TUNING_TEMPERAMENT_N };
+/* the swara intervals (DSP_P_TEMPERAMENT): equal, 7-limit just intonation, or Pythagorean */
+enum { TUNING_TEMPERAMENT_EQUAL, TUNING_TEMPERAMENT_JUST7, TUNING_TEMPERAMENT_JUSTPYTH, TUNING_TEMPERAMENT_N };
 
 typedef struct {
     int32_t a4_dhz;

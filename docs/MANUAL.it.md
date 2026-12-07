@@ -16,8 +16,8 @@ schermata. All'accensione è tutto spento; le impostazioni salvate tornano come 
  9 /16          KHALI                      ← la matra che suona ora: rossa sul sam, blu nel khali
  X       2       0       3                 ← il ciclo: una casella per matra, divise in vibhag
  ■ □ □ □ □ □ □ □ ■ □ □ □ □ □ □ □
- TANPURA ON     PA + MA' V100              ← tanpura 1: prima corda, corda extra dopo + (se attiva), volume
- TANPURA 2 ON   NI V75                     ← tanpura 2: prima corda, volume
+ TANPURA ON     PA V50                     ← tanpura 1: prima corda, volume (default 50%)
+ TANPURA 2 ON   NI V50                     ← tanpura 2: prima corda, volume (default 50%)
  TONE    OFF    SA V15                     ← swara del tono, ottava, volume (con un tasto tenuto: nome della nota)
  CPU …
 ```
@@ -40,7 +40,7 @@ la prima dopo ` + `.
 | **SELECT** | il tempo, 1 matra al minuto per scatto (**SEL + SELECT**: 10) |
 | **ALGORITHM** | il Sa al semitono successivo, su o giù, per scatto (i cents fini si perdono); **SEL + ALGORITHM**: di un cent |
 | **KNOB1** | volume dei tabla |
-| **KNOB2 / KNOB3** | volume del tanpura 1 / del tanpura 2 |
+| **KNOB2 / KNOB3** | volume del tanpura 1 / del tanpura 2 (default 40% / 50%) |
 | **KNOB4** | volume del tono |
 | **ENV** | il menu del jawari (sotto): KNOB1–4 regolano i quattro gruppi di corde del tanpura 1; ENV di nuovo passa al tanpura 2 |
 | **OCT− / OCT+** | l'ottava del tono, da tre sotto a tre sopra il Sa (mandra, madhya, tar); con un tasto tenuto, sposta di ottave la nota di quel tasto; sposta anche l'ottava del pizzico FX (vedi FX + un tasto) |
@@ -68,13 +68,14 @@ poi fa una pausa. Con EXTRA STRING attiva, la corda aggiuntiva viene pizzicata d
 seguono a 1,75, 2,5 e 3,25 secondi. Entrambi i tanpura sono spenti all'avvio. Ogni pressione di SEQ passa allo stato
 successivo: entrambi accesi; il secondo in MUTE (suona il primo); il primo in MUTE (suona il secondo); entrambi spenti.
 Un tanpura in MUTE continua il suo ciclo, quindi riparte in tempo; nella schermata principale compare MUTE al posto di ON.
-Il secondo tanpura ha la propria prima corda (NI di default), fase (40%), accordatura fine della prima corda e corda
+Il primo tanpura parte con PA come prima corda e volume 50%; il secondo con NI, fase 50%, THREAD POS a +0,5 mm
+e volume 50%. L'irregolarità del tanpura parte da 50%; il filtro condiviso parte da 7,0 kHz. Il secondo tanpura ha la propria prima corda, fase, accordatura fine della prima corda e corda
 aggiuntiva opzionale; il ciclo di pizzico e le altre accordature fini sono condivisi con il primo tanpura, tranne 2ND: DELAY, che allunga solo il ciclo del secondo.
 Ogni tanpura ha il proprio jawari (il ronzio della corda sul ponticello), regolato nel menu del jawari. **ENV** lo apre
 sul tanpura 1; **ENV** di nuovo passa al tanpura 2. Le quattro righe sono i gruppi di corde: **KNOB1** NOTA (prima
 corda), **KNOB2** NOTA AGGIUNTIVA (la corda extra, se EXTRA STRING è attiva), **KNOB3** SA ALTO (le due corde Sa più
 acute, regolate insieme) e **KNOB4** SA BASSO. Ogni valore va da 1 a 6, cioè la distanza di contatto sul ponticello da
-4 a 9 mm; il default è 4 (7 mm). **HOME** torna indietro. La schermata principale non mostra i valori del jawari.
+4 a 9 mm; i default sono 6 (9 mm) per T1 e 1 (4 mm) per T2, per tutti i gruppi. **HOME** torna indietro. La schermata principale non mostra i valori del jawari.
 
 ## Le impostazioni (EDIT)
 
@@ -83,18 +84,20 @@ dove sei nell'elenco.
 
 | Riga | Cosa regola |
 |---|---|
-| TEMPERAMENT | l'intonazione degli swara: EQUAL (default, temperamento equabile), JUST 5 (intonazione giusta a 5 limiti) o JUST PYTH (giusta pitagorica). Il Sa non cambia; la prima e la corda aggiuntiva di entrambi i tanpura e il tono di riferimento seguono la scelta; il pizzico FX dalla tastiera resta equabile |
+| TEMPERAMENT | l'intonazione degli swara: JUST 7L (default), EQUAL (temperamento equabile) o JUST PYTH (giusta pitagorica). JUST 7L usa per Sa, Re, Ga, Ma, Pa, Dha, Ni i rapporti 1/1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8; i cinque swara cromatici mantengono i rapporti 7-limit esistenti, inclusi 7/5 per Ma tivra e 7/4 per Ni komal. Il Sa non cambia; la prima e la corda aggiuntiva di entrambi i tanpura e il tono di riferimento seguono la scelta; il pizzico FX dalla tastiera resta equabile |
 | PLUCK CYCLE | la durata del ciclo di pizzico, condivisa dai due tanpura: 2,5–60 s (passi di 0,1 s fino a 10 s, poi 1 s) |
-| FIRST STRING | la prima corda del tanpura: Pa (default), Ma, Ni o qualsiasi swara |
+| FIRST STRING | la prima corda del tanpura: Pa (default), Ni, Ma o qualsiasi swara |
 | EXTRA STRING | OFF di default; scegli uno swara per aggiungere una corda dopo la prima e prima delle due corde Sa e del kharaj |
-| 2ND: FIRST STRING, 2ND: EXTRA STRING | la prima corda del secondo tanpura e la sua corda aggiuntiva indipendente, OFF di default |
+| 2ND: FIRST STRING, 2ND: EXTRA STRING | la prima corda del secondo tanpura (Ni di default) e la sua corda aggiuntiva indipendente, OFF di default |
 | FINE: 1ST STRING T1 | accordatura fine della prima corda del tanpura 1, ±50 cent |
 | FINE: 1ST STRING T2 | accordatura fine della prima corda del tanpura 2, ±50 cent |
 | FINE: EXTRA, SA (2ND), SA (3RD), KHARAJ | accordatura fine condivisa delle altre quattro corde, ±50 cent |
-| 2ND: PHASE | la fase del secondo tanpura |
-| 2ND: DELAY | 0, 250 o 500 ms in più al ciclo di pizzico del secondo tanpura (OFF = 0): i due tanpura si sfasano lentamente |
-| TANPURA IRREG. | quanto il pizzico è irregolare, come una mano vera |
+| 2ND: PHASE | la fase del secondo tanpura (50% di default) |
+| 2ND: DELAY | 0, 250 o 500 ms in più al ciclo di pizzico del secondo tanpura (250 ms di default): i due tanpura si sfasano lentamente |
+| TANPURA IRREG. | quanto il pizzico è irregolare, come una mano vera (50% di default; vale per entrambi) |
 | TANPURA PITCH VAR | variazione casuale del pitch a ogni pizzico, default 10% (circa ±1 cent); 100% arriva a circa ±10 cent. Non cambia i FINE né il tono di riferimento |
+| THREAD POS (1ST / 2ND) | indipendente per ciascun tanpura; default T1 0 mm e T2 +0,5 mm, solo sulla prima corda e sull'eventuale corda aggiuntiva. Le due corde Sa alte e il kharaj non cambiano |
+| TANPURA FILTER | filtro passa-basso condiviso, 2,0–8,5 kHz (7,0 kHz di default) |
 | TABLA IRREG. | lo stesso per i tabla (tempi e forza dei colpi) |
 | TONE SWARA | lo swara del tono acceso con ARP |
 | A REFERENCE | il La di riferimento, 415–466 Hz (default 440) |
@@ -108,7 +111,7 @@ ricompilare.
 
 ## Salvare
 
-**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i quattro volumi (i due tanpura, i tabla, il tono), il jawari dei quattro gruppi di entrambi i tanpura, prima corda, accordature fini, ciclo del tanpura, le irregolarità, swara e ottava del tono. Non salva se le sorgenti sono accese:
+**SAVE** salva: Sa, La di riferimento, il taal e il tempo, i quattro volumi (i due tanpura, i tabla, il tono), il jawari dei quattro gruppi di entrambi i tanpura, le posizioni del filo indipendenti, prima corda, accordature fini, ciclo del tanpura, le irregolarità, swara e ottava del tono. Non salva se le sorgenti sono accese:
 all'accensione l'FM-1 parte in silenzio. Durante il salvataggio il suono si abbassa per un istante (meno di un decimo di secondo): la scrittura nella
 memoria flash ferma l'audio per circa 12 ms, e il firmware sfuma prima e dopo per non fare un click.
 

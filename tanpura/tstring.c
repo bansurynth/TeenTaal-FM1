@@ -81,9 +81,13 @@ void tstring_coefs(tstring_coefs_t *c, const tstring_par_t *p, float fs)
         float k = 0.5f * p->L * (p->EI * b2 * b2 + T * b2);
         float alpha = p->s0 + p->s1 * beta + p->s3 * b2 * beta;
         float w2 = k / m - alpha * alpha, w, R, omR, h, g, den, b;
-        if (w2 <= 0.0f)
-            break;
-        w = fm_sqrtf(w2);
+        if (p->harmonic_modes) {
+            w = (float)(i + 1) * w1;
+        } else {
+            if (w2 <= 0.0f)
+                break;
+            w = fm_sqrtf(w2);
+        }
         if (w >= wmax || w * dt >= FM_PI)
             break;
         /* eq. 33 without cancellation: den = (1 - R)^2 + 2 R (1 + cos), num = (1 - R)^2 + 2 R (1 - cos), with

@@ -7,3 +7,4 @@ set -e
 cd "$(dirname "$0")/../.."
 make -s build-host/regress
 build-host/regress tools/test
+python3 tools/test/test_web_tuning.py
