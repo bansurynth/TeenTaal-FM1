@@ -17,8 +17,8 @@ silent; the saved settings come back as you left them.
  9 /16         KHALI                     <- the matra playing now: red on sam, blue in khali
  X       2       0       3               <- the cycle: a cell for each matra, grouped by vibhag
  # . . . . . . . # . . . . . . .
- TANPURA ON    PA V50                    <- tanpura 1: first string and volume (50% by default)
- TANPURA 2 ON  NI V50                    <- tanpura 2: first string and volume (50% by default)
+ TANPURA ON    NI V50                    <- tanpura 1: first string and volume (50% by default)
+ TANPURA 2 ON  PA V50                    <- tanpura 2: first string and volume (50% by default)
  TONE    OFF   SA V15                    <- the tone's swara, octave, volume (the note's name while a key is held)
  CPU ...
 ```
@@ -66,26 +66,30 @@ The default tanpura cycle (5 seconds) plucks its first string, Sa, Sa and the lo
 then pauses. With EXTRA STRING enabled, it plucks after the first string; the two Sa strings and kharaj follow at 1.75,
 2.5 and 3.25 seconds. Both tanpuras start off. Each SEQ press moves to the next state: both tanpuras on; the second
 muted (the first plays); the first muted (the second plays); both off. A muted tanpura keeps its cycle running, so it
-comes back in time. While a tanpura is muted, the main page shows MUTE instead of ON. Tanpura 1 starts with PA as its first string and volume 50%; tanpura 2 starts with NI, phase 50%, THREAD POS at +0.5 mm,
-and volume 50%. Tanpura irregularity starts at 50%; the shared filter defaults to 7.0 kHz. The second tanpura has its own first string, phase, first-string fine tuning and optional extra
+comes back in time. While a tanpura is muted, the main page shows MUTE instead of ON. Tanpura 1 starts with NI as its first string and volume 50%; tanpura 2 starts with PA, phase 50%,
+and volume 50%. THREAD POS is fixed at 0 mm for T1 and +0.5 mm for T2. Tanpura irregularity starts at 50%; the shared filter defaults to 7.0 kHz. The second tanpura has its own first string, phase, first-string fine tuning and optional extra
 string; the pluck cycle and the other fine tunings are shared with the first tanpura, except 2ND: DELAY, which lengthens only the second tanpura's cycle.
 Each tanpura has its own jawari (the buzz of the string on the bridge), set in the jawari menu. **ENV** opens it on
 tanpura 1; **ENV** again switches to tanpura 2. Its four rows are the string groups: **KNOB1** FIRST NOTE, **KNOB2**
 EXTRA NOTE (the extra string, when EXTRA STRING is on), **KNOB3** SA HIGH (the two higher Sa strings, moved together)
 and **KNOB4** SA LOW. Each value goes from 1 to 6, which is the contact distance on the bridge from 4 to 9 mm; the
-defaults are 6 (9 mm) for T1 and 1 (4 mm) for T2, for all groups. **HOME** goes back. The main screen does not show the jawari values.
+defaults are **T1: 1/1/1/1** and **T2: 6/6/6/6**, in the order first note, extra note, upper Sa, lower Sa. **HOME** goes back. The main screen does not show the jawari values.
 
 ## Settings (EDIT)
 
 SELECT picks the row, PRESETS changes the value, ALGORITHM sets Sa, HOME goes back. The dots at the bottom show where you are in the list.
 
+The swara scale is fixed, not a setting. In order (Sa, komal Re, Re, komal Ga, Ga, Ma, tivra Ma, Pa, komal Dha, Dha,
+komal Ni, Ni, upper Sa, upper komal Re, upper Re, upper komal Ga, upper Ga, upper Ma), the supplied ratios are
+0.500, 0.527, 0.562, 0.593, 0.625, 0.667, 0.703, 0.750, 0.790, 0.833, 0.889, 0.949, 1.000, 1.053, 1.125, 1.185,
+1.250, 1.333. The values are normalized to the lower Sa at 0.500.
+
 | Row | What it sets |
 |---|---|
-| TEMPERAMENT | the tuning of the swaras: JUST 7L (default), EQUAL (equal temperament) or JUST PYTH (Pythagorean just intonation). JUST 7L uses 1/1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8 for Sa, Re, Ga, Ma, Pa, Dha and Ni; the five chromatic swaras retain their existing 7-limit ratios, including 7/5 for tivra Ma and 7/4 for komal Ni. Sa itself does not change; the first and extra strings of both tanpuras and the reference tone follow the choice; the keyboard pluck (FX) stays equal |
 | PLUCK CYCLE | the length of the plucking cycle, shared by both tanpuras: 2.5–60 s (steps of 0.1 s up to 10 s, then 1 s) |
-| FIRST STRING | the tanpura's first string: Pa (default), Ni, Ma or any swara |
+| FIRST STRING | the tanpura's first string: Ni (default), Pa, Ma or any swara |
 | EXTRA STRING | OFF by default; select a swara to add a string after the first string and before the two Sa strings and kharaj |
-| 2ND: FIRST STRING, 2ND: EXTRA STRING | the second tanpura's first string (Ni by default) and its independent optional string, OFF by default |
+| 2ND: FIRST STRING, 2ND: EXTRA STRING | the second tanpura's first string (Pa by default) and its independent optional string, OFF by default |
 | FINE: 1ST STRING T1 | fine tuning of tanpura 1's first string, ±50 cents |
 | FINE: 1ST STRING T2 | fine tuning of tanpura 2's first string, ±50 cents |
 | FINE: EXTRA, SA (2ND), SA (3RD), KHARAJ | shared fine tuning of the other four strings, ±50 cents |
@@ -93,7 +97,6 @@ SELECT picks the row, PRESETS changes the value, ALGORITHM sets Sa, HOME goes ba
 | 2ND: DELAY | 0, 250 or 500 ms added to the second tanpura's pluck cycle (250 ms by default): the two tanpuras slowly drift out of phase |
 | TANPURA IRREG. | how irregular the plucking is, like a real hand (50% by default; applies to both) |
 | TANPURA PITCH VAR | per-pluck random pitch variation, default 10% (about ±1 cent); 100% reaches about ±10 cents. It does not change the FINE settings or the reference tone |
-| THREAD POS (1ST / 2ND) | independent for each tanpura; defaults are 0 mm for T1 and +0.5 mm for T2, on the first and optional extra swara strings only. The two high Sa strings and kharaj are unchanged |
 | TANPURA FILTER | shared low-pass filter, 2.0–8.5 kHz (7.0 kHz by default) |
 | TABLA IRREG. | the same for the tabla (timing and strength of the strokes) |
 | TONE SWARA | the swara of the tone switched on with ARP |

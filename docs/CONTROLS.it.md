@@ -66,7 +66,7 @@ mostra dove sono gli swara rispetto al Sa scelto.
 SELECT sceglie la riga, PRESETS cambia il valore, HOME torna indietro.
 
 - La di riferimento (415–466 Hz, a passi di 0,1 Hz)
-- prima corda del tanpura (qualsiasi swara; default Pa) e accordatura fine in cents di ogni corda
+- prima corda del tanpura (qualsiasi swara; default Ni per T1 e Pa per T2) e accordatura fine in cents di ogni corda
 - velocità del ciclo di pizzico, irregolarità umana (tanpura e tabla)
 - accordatura del dayan rispetto al Sa (se serve, step 4–5)
 
@@ -100,7 +100,7 @@ cella della matra corrente accesa.
 |---|---|
 | **tasto da solo** | tono di riferimento su quello swara finché è premuto, nell'ottava impostata con OCT− / OCT+ (più tasti: l'ultimo premuto; poi il tono torna com'era) |
 | **SAVE** | salva le impostazioni (UNSAVED sullo schermo e luce di SAVE accesa finché ci sono modifiche) |
-| **EDIT** | 24 righe: temperamento, ciclo condiviso, prime e corde aggiuntive dei due tanpura, FINE T1/T2, altri FINE condivisi, fase e ritardo T2, irregolarità, pitch variation, tono, La, Bluetooth e filtro |
+| **EDIT** | 23 righe: ciclo condiviso, prime e corde aggiuntive dei due tanpura, FINE T1/T2, altri FINE condivisi, fase e ritardo T2, irregolarità, pitch variation, tono, La, Bluetooth e filtro. Scala swara e THREAD POS sono fissi |
 
 Luci dei tasti: dal Sa in su, Sa e Pa accesi, Re Ga Ma Dha Ni tenui. Manuale d'uso: `docs/MANUAL.md`.
 
@@ -118,8 +118,8 @@ tutti e due i tanpura, un gruppo di corde per volta.
 | **KNOB4** | SA BASSO (la corda kharaj) |
 | **HOME** | torna alla schermata principale |
 
-Valori da 1 a 6, cioè una distanza di contatto da 4 a 9 mm; i default sono 6 (9 mm) per T1 e 1 (4 mm) per T2, per
-ogni gruppo. La schermata principale non mostra i valori.
+Valori da 1 a 6, cioè una distanza di contatto da 4 a 9 mm; i default correnti sono **T1: 1/1/1/1** e
+**T2: 6/6/6/6**, nell'ordine nota, nota aggiuntiva, Sa alto, Sa basso. La schermata principale non mostra i valori.
 
 ## Knob della schermata principale (aggiornamento)
 

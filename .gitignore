@@ -11,6 +11,12 @@ __pycache__/
 refs/
 # - development renders (hundreds of MB); short demos are in docs/audio/
 renders/
+# Keep the compact Pa/Ni modal calibration table; audio renders remain local.
+!renders/
+renders/*
+!renders/step-2b-pa-ni-partials/
+renders/step-2b-pa-ni-partials/*
+!renders/step-2b-pa-ni-partials/partials.csv
 # - a dataset (CC BY 4.0) evaluated and not used
 docs/references/tabla_fourway/
 # - the paper authors' sound examples (no licence to redistribute)

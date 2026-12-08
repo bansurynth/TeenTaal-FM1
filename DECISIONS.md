@@ -4,6 +4,53 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-08 — DEFAULT TANPURA T1 NI / T2 PA, JAWARI 1 / 6
+- Su richiesta aggiornata di ElectroNick, T1 parte con prima corda Ni e jawari `1/1/1/1`; T2 parte con prima corda Pa e jawari `6/6/6/6`. L'ordine dei gruppi è first, extra, Sa alto, kharaj.
+- Nella Tanpura Lab web, il singolo slider Jawari per ciascun tanpura rappresenta il gruppo della prima corda: T1 parte da `1` e T2 da `6`; i due menu della prima corda partono da Ni e Pa rispettivamente.
+- Motivazione: rendere espliciti i default richiesti per ciascuno strumento.
+- I valori persistiti dall'utente restano invariati; la modifica si applica ai nuovi default/reset, non migra le impostazioni già salvate.
+- Decisione precedente superata: T1 `1/1/1/6`, T2 `1/1/6/1`, prima corda T1 Pa e T2 Ni.
+
+### 2026-12-08 — PA/Ni: PRESERVARE IL PITCH DELLE NOTE, SENZA MATCHING INCROCIATO
+- Su richiesta aggiornata di ElectroNick, rimuovere gli offset nascosti T1/T2 e i target modali condivisi; le fondamentali seguono i rapporti custom Pa=0,750 e Ni=0,949. Le singole corde Pa e Ni restano armoniche, ma i loro parziali tra corde diverse possono non coincidere.
+- Al default E3, jawari T1/T2 6/1, i test misurano Pa a −0,03 cent da 123,610 Hz e Ni a +1,75 cent da 156,408 Hz; il 5° modo Pa e il 4° modo Ni differiscono di 17,96 cent.
+- Motivazione: ElectroNick preferisce il pitch corretto delle note anche quando i modi Pa/Ni non sono perfettamente allineati.
+- Alternativa scartata: matching selettivo dei modi con spostamento di entrambe le fondamentali fino a ±4 cent, introdotto nella decisione immediatamente precedente.
+
+### 2026-12-08 — PA/Ni: ESTENDERE IL MATCHING MODALE ENTRO ±4 CENT SU ENTRAMBE LE FONDAMENTALI
+- **Decisione superata il 2026-12-08** dalla voce "PRESERVARE IL PITCH DELLE NOTE, SENZA MATCHING INCROCIATO" sopra.
+- La coppia Pa/Ni seleziona modalità vicine nelle famiglie di rapporti 5:4, 19:15, 24:19, 43:34 e 67:53. I conflitti tra coppie condivise sono risolti assegnando ogni modo una sola volta, privilegiando lo scarto iniziale minore.
+- L'offset medio di ciascuna fondamentale viene distribuito tra T1 e T2 in direzioni opposte; il delta relativo è limitato a ±8 cent, quindi ogni fondamentale resta entro ±4 cent. Le frequenze dei modi selezionati vengono poi portate allo stesso target durante il calcolo dei coefficienti, non nel loop per campione.
+- La griglia regressiva copre 1.944 configurazioni (972 Sa/jawari per ciascun orientamento Pa/Ni): 18.432 coppie 5:4 e 8.928 coppie aggiuntive sono state selezionate senza riutilizzare modalità; le coppie selezionate coincidono entro 0,02 cent. Le modalità non selezionate non sono promesse prive di battimenti.
+- Motivazione: ElectroNick preferisce l'armonia dei parziali alla perfetta intonazione assoluta e autorizza fino a ±4 cent anche su T1.
+- Alternativa scartata: allineare solo la famiglia 5:4 oppure alterare uniformemente ogni modo Pa/Ni, che avrebbe ridotto il numero di coincidenze o modificato anche i modi non abbinati.
+
+### 2026-12-08 — RAPPORTI SWARA CUSTOM E CONTROLLI LEGACY NON MODIFICABILI
+- I 18 rapporti richiesti da ElectroNick sono il profilo swara unico. Il valore 0,500 è Sa grave; la normalizzazione produce Sa=1/1 e Sa superiore=2/1.
+- TEMPERAMENT resta solo come campo legacy compatibile con le impostazioni salvate, ma non cambia più l'accordatura e non è esposto in UI. THREAD POS è fissato a 0 mm su T1 e +0,5 mm su T2; i campi persistenti preesistenti non vengono rimossi.
+- Motivazione: rispettare la scala e semplificare i controlli senza invalidare il formato persistito.
+- Alternativa scartata: conservare opzioni di temperamento o regolazioni THREAD POS che non fanno più parte dell'interfaccia richiesta.
+
+### 2026-12-08 — PA/Ni: PRESERVARE IL PITCH DELLE NOTE, NON ALLINEARE I MODI
+- Su richiesta aggiornata di ElectroNick, Pa e Ni mantengono i pitch previsti dai rapporti custom; non si applica più la correzione incrociata di T2 per far coincidere i modi Pa/Ni.
+- Le singole corde Pa e Ni mantengono le proprie serie armoniche. I parziali tra le due corde possono quindi non coincidere: sulle 972 configurazioni Sa/jawari il test misura almeno 9,72 cent di distanza tra il 5° modo Pa e il 4° modo Ni.
+- Al default E3, jawari T1/T2 6/1, il test audio misura Pa a −0,03 cent da 123,610 Hz e Ni a +1,75 cent da 156,408 Hz.
+- Motivazione: privilegiare il corretto intervallo musicale tra le fondamentali rispetto alla coincidenza di un sottoinsieme dei parziali.
+- Alternativa scartata: mantenere l'allineamento selettivo dei modi con uno spostamento della fondamentale di T2 fino a 4 cent; la decisione precedente è superata.
+
+### 2026-12-08 — PA/Ni: ALLINEAMENTO SELETTIVO DEI MODI, FUNDAMENTAL T2 ENTRO 4 CENT
+- **Decisione superata il 2026-12-08** dalla voce "PA/Ni: PRESERVARE IL PITCH DELLE NOTE, NON ALLINEARE I MODI" sopra.
+- Su richiesta di ElectroNick, dare priorità all'allineamento modale esatto rispetto all'intonazione assoluta di T2, con errore della fondamentale limitato a ±4 cent.
+- Per la coppia Pa/Ni, mantenere la fondamentale T2 entro il limite e correggere selettivamente in T2 i modi corrispondenti ai modi Pa/Ni condivisi, così le coppie si allineano senza spostare l'intera nota oltre soglia. La verifica coprirà la griglia Sa e tutte le coppie jawari configurabili.
+- Motivazione: con i rapporti forniti (Pa 0,750, Ni 0,949), allineare la coppia Pa 5 / Ni 4 spostando tutta la fondamentale di T2 richiede circa −18 cent. La correzione selettiva permette di conservare tale allineamento e rispettare il limite di pitch di ±4 cent.
+- Alternativa scartata: limitare la correzione alla sola fondamentale, che lascia un battimento residuo sui modi condivisi; spostare tutta T2 di circa −18 cent, oltre il limite.
+
+### 2026-12-08 — NESSUN OFFSET GLOBALE PER I PARZIALI
+- **Decisione superata il 2026-12-08** dalla voce "PA/Ni: ALLINEAMENTO SELETTIVO DEI MODI, FUNDAMENTAL T2 ENTRO 4 CENT" sopra, dopo la scelta esplicita di ElectroNick.
+- L'audit completo delle combinazioni discrete mostra che l'offset ottimo T2 varia con swara, jawari, THREAD POS e Sa; per il default Pa/Ni servono +3,143 cent per l'allineamento modale esatto, oltre il limite di circa 0,5 cent accettato da ElectroNick.
+- Non applicare un offset universale: sulle 15.552 configurazioni armoniche Just 7L gli offset ottimi vanno da −11,39 a +11,39 cent e l'ottimo globale è −0,009 cent. L'offset +0,5 cent migliora solo parzialmente il default, senza garantire un miglioramento per tutte le coppie.
+- EQUAL resta scartato come soluzione al battimento Pa/Ni: non allinea i loro parziali e le misure preliminari mostrano uno scarto maggiore nel caso predefinito. Nessuna modifica DSP finché ElectroNick non ascolta gli A/B e sceglie se vuole correzioni locali, eventualmente oltre il limite accettato.
+
 ### 2026-12-07 — DEFAULT TANPURA AGGIORNATI
 - Default T1: Pa, jawari 6 per tutti i gruppi, volume 50%. Default T2: Ni, fase 50%, ritardo 250 ms, jawari 1 per tutti i gruppi, THREAD POS +0,5 mm e volume 50%. Irregolarità condivisa 50%, filtro condiviso 7,0 kHz.
 - Motivazione: configurazione richiesta da ElectroNick; il THREAD POS T2 era già al valore richiesto. Questa voce sostituisce i default discordanti indicati nella voce del 2026-12-07 più sotto.

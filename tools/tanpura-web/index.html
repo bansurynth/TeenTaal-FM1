@@ -21,8 +21,8 @@
 
     <section class="intro">
       <p class="eyebrow">LABORATORIO LOCALE · AUDIO NEL BROWSER</p>
-      <h1>Due corde di drone.<br><em>Una alla volta, o insieme.</em></h1>
-      <p class="lede">Regola e ascolta due tanpura indipendenti. Scegli il DSP del firmware o il modello fisico DAFx-16; Synch riallinea i cicli senza unire gli stop.</p>
+      <h1>Quattro tanpura.<br><em>Una alla volta, o in coppia.</em></h1>
+      <p class="lede">Regola e ascolta quattro tanpura indipendenti. Scegli il DSP del firmware o il modello fisico DAFx-16; Synch riallinea le coppie A/B e C/D senza unire gli stop.</p>
     </section>
 
     <div class="notice">
@@ -36,7 +36,7 @@
         <span class="switch"></span>
         <strong>Synch</strong>
       </label>
-      <p>Con Synch attivo, il ciclo di A diventa comune. Avviando uno dei due, entrambi ripartono insieme; puoi comunque fermarli separatamente.</p>
+      <p>Con Synch attivo, A/B e C/D condividono ciascuno il proprio ciclo. Avviando un tanpura parte il suo compagno; puoi fermarli separatamente.</p>
     </section>
 
     <section class="instruments" aria-label="Tanpura">
@@ -52,14 +52,14 @@
         <div class="settings">
           <label class="control">
             <span class="control-title">Sa <output data-value="sa"></output></span>
-            <input name="sa" type="range" min="-1900" max="700" step="1" value="-300">
+            <input name="sa" type="range" min="-1900" max="700" step="1" value="-800">
             <span class="ends"><span>F2</span><span>G4</span></span>
           </label>
           <label class="control">
             <span class="control-title">Prima corda <output data-value="first-name"></output></span>
             <select name="first">
-              <option value="7" selected>Pa</option><option value="5">Ma</option><option value="6">Ma tivra</option>
-              <option value="11">Ni</option><option value="10">ni komal</option><option value="9">Dha</option>
+              <option value="7">Pa</option><option value="5">Ma</option><option value="6">Ma tivra</option>
+              <option value="11" selected>Ni</option><option value="10">ni komal</option><option value="9">Dha</option>
               <option value="8">dha komal</option><option value="4">Ga</option><option value="3">ga komal</option>
               <option value="2">Re</option><option value="1">re komal</option><option value="0">Sa</option>
               <option value="12">Sa' (alto)</option><option value="13">re' komal (alto)</option>
@@ -69,7 +69,7 @@
           </label>
           <label class="control">
             <span class="control-title">Jawari <output data-value="jawari"></output></span>
-            <input name="jawari" type="range" min="1" max="6" step="1" value="4">
+            <input name="jawari" type="range" min="1" max="6" step="1" value="1">
             <span class="ends"><span>morbido</span><span>marcato</span></span>
           </label>
           <label class="control">
@@ -78,6 +78,34 @@
             <span class="ends"><span>0</span><span>100</span></span>
           </label>
         </div>
+        <details class="fine fx" open>
+          <summary>FX · FILTRO <span>+</span></summary>
+          <div class="fine-grid">
+            <label class="control">
+              <span class="control-title">Filtro <output data-value="fx-enabled"></output></span>
+              <span class="checkline"><input name="fx_enabled" type="checkbox"> Attiva solo su questo tanpura</span>
+            </label>
+            <label class="control">
+              <span class="control-title">Tipo</span>
+              <select name="fx_type">
+                <option value="lowpass">Low-pass · passa-basso</option>
+                <option value="bandpass">Band-pass · passa-banda</option>
+                <option value="highpass">High-pass · passa-alto</option>
+              </select>
+            </label>
+            <label class="control">
+              <span class="control-title">Frequenza / cutoff <output data-value="fx_frequency"></output></span>
+              <input name="fx_frequency" type="range" min="20" max="18000" step="10" value="7500">
+              <span class="ends"><span>20 Hz</span><span>18 kHz</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">Risonanza / Q <output data-value="fx_q"></output></span>
+              <input name="fx_q" type="range" min="0.1" max="18" step="0.1" value="0.7">
+              <span class="ends"><span>0,1</span><span>18</span></span>
+            </label>
+          </div>
+          <p class="fine-note">FX applicato in tempo reale solo all'audio di questo tanpura. Disattivato di default; non modifica tabla o tono di riferimento.</p>
+        </details>
         <details class="fine">
           <summary>Parametri fini del modello <span>+</span></summary>
           <div class="fine-grid">
@@ -178,14 +206,14 @@
         <div class="settings">
           <label class="control">
             <span class="control-title">Sa <output data-value="sa"></output></span>
-            <input name="sa" type="range" min="-1900" max="700" step="1" value="-300">
+            <input name="sa" type="range" min="-1900" max="700" step="1" value="-800">
             <span class="ends"><span>F2</span><span>G4</span></span>
           </label>
           <label class="control">
             <span class="control-title">Prima corda <output data-value="first-name"></output></span>
             <select name="first">
-              <option value="7">Pa</option><option value="5">Ma</option><option value="6">Ma tivra</option>
-              <option value="11" selected>Ni</option><option value="10">ni komal</option><option value="9">Dha</option>
+              <option value="7" selected>Pa</option><option value="5">Ma</option><option value="6">Ma tivra</option>
+              <option value="11">Ni</option><option value="10">ni komal</option><option value="9">Dha</option>
               <option value="8">dha komal</option><option value="4">Ga</option><option value="3">ga komal</option>
               <option value="2">Re</option><option value="1">re komal</option><option value="0">Sa</option>
               <option value="12">Sa' (alto)</option><option value="13">re' komal (alto)</option>
@@ -195,7 +223,7 @@
           </label>
           <label class="control">
             <span class="control-title">Jawari <output data-value="jawari"></output></span>
-            <input name="jawari" type="range" min="1" max="6" step="1" value="4">
+            <input name="jawari" type="range" min="1" max="6" step="1" value="6">
             <span class="ends"><span>morbido</span><span>marcato</span></span>
           </label>
           <label class="control">
@@ -204,6 +232,34 @@
             <span class="ends"><span>0</span><span>100</span></span>
           </label>
         </div>
+        <details class="fine fx" open>
+          <summary>FX · FILTRO <span>+</span></summary>
+          <div class="fine-grid">
+            <label class="control">
+              <span class="control-title">Filtro <output data-value="fx-enabled"></output></span>
+              <span class="checkline"><input name="fx_enabled" type="checkbox"> Attiva solo su questo tanpura</span>
+            </label>
+            <label class="control">
+              <span class="control-title">Tipo</span>
+              <select name="fx_type">
+                <option value="lowpass">Low-pass · passa-basso</option>
+                <option value="bandpass">Band-pass · passa-banda</option>
+                <option value="highpass">High-pass · passa-alto</option>
+              </select>
+            </label>
+            <label class="control">
+              <span class="control-title">Frequenza / cutoff <output data-value="fx_frequency"></output></span>
+              <input name="fx_frequency" type="range" min="20" max="18000" step="10" value="7500">
+              <span class="ends"><span>20 Hz</span><span>18 kHz</span></span>
+            </label>
+            <label class="control">
+              <span class="control-title">Risonanza / Q <output data-value="fx_q"></output></span>
+              <input name="fx_q" type="range" min="0.1" max="18" step="0.1" value="0.7">
+              <span class="ends"><span>0,1</span><span>18</span></span>
+            </label>
+          </div>
+          <p class="fine-note">FX applicato in tempo reale solo all'audio di questo tanpura. Disattivato di default; non modifica tabla o tono di riferimento.</p>
+        </details>
         <details class="fine">
           <summary>Parametri fini del modello <span>+</span></summary>
           <div class="fine-grid">

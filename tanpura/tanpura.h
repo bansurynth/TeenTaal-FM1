@@ -1,6 +1,6 @@
 /* tanpura.h — the tanpura: four strings (DAFx-16 model, tanpura/tstring.c), the plucking cycle, the body.
  *
- * Strings: 0 the first string (a swara in the mandra octave: Pa by default), 4 the optional extra swara, 1 and 2 Sa,
+ * Strings: 0 the first string (a swara in the mandra octave: Ni by default), 4 the optional extra swara, 1 and 2 Sa,
  * 3 kharaj (Sa an octave below, bronze). The extra is silent by default. The instrument follows Sa: the large
  * tanpura of step 2a (1.1 m, steel 0.16 mm, kharaj bronze
  * 0.25 mm) at Sa A2 and below, the smaller one (0.85 m, 0.13 / 0.18 mm) at A3, interpolated (0.7 m at G4).
@@ -13,8 +13,8 @@
  * Parameters (tanpura_set_param), besides the shared tuning (DSP_P_A4_DHZ, DSP_P_SA_CENTS, DSP_P_TEMPERAMENT):
  *   TANPURA_P_ON        0 / 1      1 starts the cycle; 0 stops plucking and fades out in 0.3 s
  *   TANPURA_P_MUTE      0 / 1      1: the output fades out in 20 ms, the strings keep plucking (the cycle stays in phase)
- *   TANPURA_P_FIRST     0..17      the first string's swara (SW_PA default; 12..17: the upper Sa .. Ma shuddha)
- *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (T1 default 6, T2 default 1); the groups
+ *   TANPURA_P_FIRST     0..17      the first string's swara (SW_NI default; 12..17: the upper Sa .. Ma shuddha)
+ *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (T1 default 1/1/1/1, T2 6/6/6/6); the groups
  *                      are the first string, the extra, the two Sa strings together, and the kharaj
  *   TANPURA_P_CYCLE     25..600    the cycle in tenths of a second (default 55: 5.5 s; 600: 60 s)
  *   TANPURA_P_DELAY     0..500     the pause before each cycle is longer by this many ms (default 0; engine sets tanpura 2 to 250)
@@ -45,9 +45,9 @@
 #define TANPURA_FS (DSP_FS / (float)TANPURA_OS)
 #define TANPURA_NGRP 4                           /* jawari groups (TANPURA_G_*) */
 #define TANPURA_JAWARI_MIN 1                     /* the contact distance is 3 mm + the value: 4 .. 9 mm */
-#define TANPURA_JAWARI_DEF 6                     /* 9 mm; tanpura 2 is set to 1 (4 mm) by the engine */
+#define TANPURA_JAWARI_DEF 1                     /* 4 mm; first, extra and Sa groups */
 #define TANPURA_JAWARI_MAX 6
-#define TANPURA_FIRST_DEF SW_PA
+#define TANPURA_FIRST_DEF SW_NI
 #define TANPURA_CYCLE_DEF 55
 #define TANPURA_HUMAN_DEF 50
 #define TANPURA_PITCHVAR_DEF 0
@@ -110,7 +110,9 @@ typedef struct {
     float sfd[DSP_BLOCK / TANPURA_OS], sfn[DSP_BLOCK / TANPURA_OS];   /* one voice's forces, before its envelope */
 } tanpura_preview_t;
 
-typedef struct {
+typedef struct tanpura tanpura_t;
+
+struct tanpura {
     tanpura_config_t cfg;
     tuning_t tuning;
     int32_t on, mute, first, extra, cycle, delay, human, pitchvar, phase, phase_done, filter_hz, thread_pos;
@@ -138,7 +140,7 @@ typedef struct {
     float lp[2][2], lp_coef[2][5], lp_stage[2][5];
     volatile int32_t lp_stage_ready;
     float eqs[2];                                /* the brightness correction's state */
-} tanpura_t;
+};
 
 void tanpura_default_config(tanpura_config_t *cfg);
 void tanpura_init(tanpura_t *m, const tanpura_config_t *cfg);   /* cfg NULL: the defaults */

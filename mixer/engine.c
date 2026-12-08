@@ -14,7 +14,8 @@ void engine_init(engine_t *e)
     cfg.model_kc = ENGINE_TAN2_THREAD_STIFFNESS_N_M;
     tanpura_init(&e->tanpura2, &cfg);
     for (j = 0; j < TANPURA_NGRP; j++)
-        tanpura_set_param(&e->tanpura2, TANPURA_P_JAWARI + j, ENGINE_TANPURA2_JAWARI_DEF);
+        tanpura_set_param(&e->tanpura2, TANPURA_P_JAWARI + j,
+                          ENGINE_TANPURA2_JAWARI_DEF);
     tanpura_set_param(&e->tanpura2, TANPURA_P_FIRST, ENGINE_TAN2_FIRST);
     tanpura_set_param(&e->tanpura2, TANPURA_P_PHASE, ENGINE_TAN2_PHASE);
     tanpura_set_param(&e->tanpura2, TANPURA_P_DELAY, ENGINE_TAN2_DELAY);
@@ -42,8 +43,9 @@ void engine_set_param(engine_t *e, int target, int id, int32_t v)
         if (id == TANPURA_P_ON) {
             e->tan_on = v != 0;
         } else if (id != TANPURA_P_FIRST && id != TANPURA_P_PHASE && id != TANPURA_P_EXTRA && id != TANPURA_P_MUTE
-                   && id != TANPURA_P_DELAY && id != TANPURA_P_FINE && id != TANPURA_P_THREAD_POS && !is_jawari(id))
+                   && id != TANPURA_P_DELAY && id != TANPURA_P_FINE && id != TANPURA_P_THREAD_POS && !is_jawari(id)) {
             tanpura_set_param(&e->tanpura2, id, v);
+        }
     }
     if (target == ENG_TANPURA2) {
         if (id == TANPURA_P_ON) {

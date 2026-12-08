@@ -6,7 +6,7 @@
  *   PLAY       tabla (the taal) on / off          SELECT     the row
  *   SEQ        both, T1, T2, off                  PRESETS    its value
  *   ARP        reference tone on / off            HOME       back to the main page
- *   PRESETS    the taal (while playing: from the  rows: temperament (EQUAL, JUST 7L, JUST PYTH), pluck cycle (both tanpuras), first string, extra string, the cents
+ *   PRESETS    the taal (while playing: from the  rows: pluck cycle (both tanpuras), first string, extra string, the cents
  *              end of the cycle; ElectroNick, step 6)        of each string (FINE), the same for the 2ND tanpura,
  *                                                            its phase and delay, tanpura and tabla irregularity,
  *                                                            tone swara, A reference,
@@ -33,18 +33,17 @@ static const char *const UI_SWARA[TANPURA_FIRST_MAX + 1] = {"SA", "RE", "RE", "G
                                            "GA'", "GA'", "MA'"};
 /* the komal swaras: their names are underlined (the shuddha ones are not), see ui_swara */
 static const uint8_t UI_KOMAL[TANPURA_FIRST_MAX + 1] = {0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0};
-enum { ROW_TEMPERAMENT, ROW_CYCLE, ROW_FIRST, ROW_EXTRA, ROW_TAN2_FIRST, ROW_TAN2_EXTRA, ROW_FINE0, ROW_TAN2_FINE0,
+enum { ROW_CYCLE, ROW_FIRST, ROW_EXTRA, ROW_TAN2_FIRST, ROW_TAN2_EXTRA, ROW_FINE0, ROW_TAN2_FINE0,
        ROW_FINE1, ROW_FINE2,
        ROW_FINE3, ROW_FINE4, ROW_TAN2_PHASE, ROW_TAN2_DELAY, ROW_HUMAN, ROW_TABLA_HUMAN, ROW_TONE, ROW_A4, ROW_BT, ROW_BT_DEV, ROW_BT_LINK,
-       ROW_BT_OUT, ROW_FILTER, ROW_PITCHVAR, ROW_THREAD_POS, ROW_TAN2_THREAD_POS, NROWS };
-static const char *const UI_TEMPERAMENT[TUNING_TEMPERAMENT_N] = {"EQUAL", "JUST 7L", "JUST PYTH"};
-static const char *const ROW_NAME[NROWS] = {"TEMPERAMENT", "PLUCK CYCLE", "FIRST STRING", "EXTRA STRING",
+       ROW_BT_OUT, ROW_FILTER, ROW_PITCHVAR, NROWS };
+static const char *const ROW_NAME[NROWS] = {"PLUCK CYCLE", "FIRST STRING", "EXTRA STRING",
                                             "2ND: FIRST STRING", "2ND: EXTRA STRING", "FINE: 1ST STRING T1",
                                             "FINE: 1ST STRING T2", "FINE: EXTRA",
                                             "FINE: SA (2ND)", "FINE: SA (3RD)", "FINE: KHARAJ",
                                             "2ND: PHASE", "2ND: DELAY", "TANPURA IRREG.", "TABLA IRREG.", "TONE SWARA",
                                             "A REFERENCE", "BLUETOOTH", "BT SPEAKER", "BT LINK", "BT OUTPUT",
-                                            "TANPURA FILTER", "TANPURA PITCH VAR", "1ST: THREAD POS", "2ND: THREAD POS"};
+                                            "TANPURA FILTER", "TANPURA PITCH VAR"};
 /* the FINE rows follow the pluck order; the first string is separate on T1/T2, all other strings remain shared */
 static const int UI_FINE_STRING[TANPURA_NFINE] = {0, 4, 1, 2, 3};
 static int ui_is_fine(int row) { return row >= ROW_FINE0 && row <= ROW_FINE4; }
@@ -140,10 +139,10 @@ static void ui_settings_now(ui_settings_t *p)
     p->vol_tone = (uint8_t)ui_get(ENG_REFTONE, REFTONE_P_VOLUME);
     p->extra = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_EXTRA);
     p->extra2 = (int8_t)ui_get(ENG_TANPURA2, TANPURA_P_EXTRA);
-    p->temperament = (int8_t)ui_get(ENG_ALL, DSP_P_TEMPERAMENT);
+    p->temperament = TUNING_TEMPERAMENT_JUST7;
     p->tan_filter_hz = (uint16_t)ui_get(ENG_TANPURA, TANPURA_P_FILTER);
-    p->thread_pos = (uint8_t)ui_get(ENG_TANPURA, TANPURA_P_THREAD_POS);
-    p->tan2_thread_pos = (uint8_t)ui_get(ENG_TANPURA2, TANPURA_P_THREAD_POS);
+    p->thread_pos = 0;
+    p->tan2_thread_pos = ENGINE_TAN2_THREAD_POS;
 }
 
 /* Sa on the device: the engine's whole range (tuning.h: F2 .. G4, default E3): the tanpura plays at the note shown */
@@ -218,7 +217,7 @@ static void ui_settings_apply(const ui_settings_t *p)
     int j;
     engine_set_param(ui_eng, ENG_ALL, DSP_P_A4_DHZ, p->a4_dhz);
     engine_set_param(ui_eng, ENG_ALL, DSP_P_SA_CENTS, p->sa_cents);
-    engine_set_param(ui_eng, ENG_ALL, DSP_P_TEMPERAMENT, p->temperament);
+    engine_set_param(ui_eng, ENG_ALL, DSP_P_TEMPERAMENT, TUNING_TEMPERAMENT_JUST7);
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_FIRST, p->first);
     for (j = 0; j < TANPURA_NFINE; j++)
         engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_FINE + j, p->fine[j]);
@@ -239,8 +238,8 @@ static void ui_settings_apply(const ui_settings_t *p)
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_EXTRA, p->extra);
     engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_EXTRA, p->extra2);
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_FILTER, p->tan_filter_hz);
-    engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_THREAD_POS, p->thread_pos);
-    engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_THREAD_POS, p->tan2_thread_pos);
+    engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_THREAD_POS, 0);
+    engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_THREAD_POS, ENGINE_TAN2_THREAD_POS);
     engine_set_param(ui_eng, ENG_TAAL, TAAL_P_HUMAN, p->tabla_human);
     engine_set_param(ui_eng, ENG_TAAL, TAAL_P_TAAL, p->taal);
     engine_set_param(ui_eng, ENG_TAAL, TAAL_P_MPM, p->mpm);
@@ -587,7 +586,6 @@ static void ui_row_value(char *t, int row)
     char u[16];
     t[0] = 0;
     switch (row) {
-    case ROW_TEMPERAMENT: ui_cat(t, UI_TEMPERAMENT[ui_get(ENG_ALL, DSP_P_TEMPERAMENT)]); break;
     case ROW_A4:       ui_dec1(t, ui_get(ENG_ALL, DSP_P_A4_DHZ)); ui_cat(t, " HZ"); break;
     case ROW_CYCLE:
         ui_dec1(t, ui_get(ENG_TANPURA, TANPURA_P_CYCLE)); ui_cat(t, " S"); break;
@@ -595,8 +593,6 @@ static void ui_row_value(char *t, int row)
     case ROW_TAN2_DELAY: ui_num(u, ui_get(ENG_TANPURA2, TANPURA_P_DELAY), 0); ui_cat(t, u); ui_cat(t, " MS"); break;
     case ROW_HUMAN:    ui_num(u, ui_get(ENG_TANPURA, TANPURA_P_HUMAN), 0); ui_cat(t, u); ui_cat(t, " %"); break;
     case ROW_PITCHVAR: ui_num(u, ui_get(ENG_TANPURA, TANPURA_P_PITCHVAR), 0); ui_cat(t, u); ui_cat(t, " %"); break;
-    case ROW_THREAD_POS: ui_cat(t, ui_get(ENG_TANPURA, TANPURA_P_THREAD_POS) ? "0.5 MM" : "0 MM"); break;
-    case ROW_TAN2_THREAD_POS: ui_cat(t, ui_get(ENG_TANPURA2, TANPURA_P_THREAD_POS) ? "0.5 MM" : "0 MM"); break;
     case ROW_BT:       ui_cat(t, ui_bt_on ? "ON" : "OFF"); break;
     case ROW_BT_DEV:   ui_bt_name(t, ui_bt_dev); break;
     case ROW_BT_LINK:  ui_bt_state(t); break;
@@ -706,9 +702,6 @@ static void ui_draw_all(void)
 static void ui_edit_step(int row, int32_t d)
 {
     switch (row) {
-    case ROW_TEMPERAMENT:
-        ui_set(ENG_ALL, DSP_P_TEMPERAMENT, clamp(ui_get(ENG_ALL, DSP_P_TEMPERAMENT) + d, 0, TUNING_TEMPERAMENT_N - 1));
-        break;
     case ROW_FIRST:
         ui_set(ENG_TANPURA, TANPURA_P_FIRST, clamp(ui_get(ENG_TANPURA, TANPURA_P_FIRST) + d, 0, TANPURA_FIRST_MAX));
         break;
@@ -741,14 +734,6 @@ static void ui_edit_step(int row, int32_t d)
         ui_set(ENG_TANPURA, TANPURA_P_FILTER,
                clamp(ui_get(ENG_TANPURA, TANPURA_P_FILTER) + 100 * d,
                      TANPURA_FILTER_MIN_HZ, TANPURA_FILTER_MAX_HZ));
-        break;
-    case ROW_THREAD_POS:
-        ui_set(ENG_TANPURA, TANPURA_P_THREAD_POS,
-               clamp(ui_get(ENG_TANPURA, TANPURA_P_THREAD_POS) + d, 0, 1));
-        break;
-    case ROW_TAN2_THREAD_POS:
-        ui_set(ENG_TANPURA2, TANPURA_P_THREAD_POS,
-               clamp(ui_get(ENG_TANPURA2, TANPURA_P_THREAD_POS) + d, 0, 1));
         break;
     default:
         if (ui_is_fine(row)) {

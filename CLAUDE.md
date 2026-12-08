@@ -45,7 +45,7 @@ Ogni decisione tecnica non banale (algoritmo scelto, compromesso di qualità, fo
 L'FM-1 ha **un solo banco di flash e nessun header di debug**. Un aggiornamento fallito può rendere il dispositivo non avviabile; il recupero richiede un dongle hardware che ElectroNick al momento non ha.
 
 Regole vincolanti:
-- Usa solo aggiornamenti dell'applicazione (app-only) che preservano il bootloader originale. Non modificare mai bootloader, SPL o loader OTA.
+- Usa solo aggiornamenti dell'applicazione (app-only) che preservano il bootloader originale. Non modificare mai bootloader, SPL o loader OTA (escluso staging).
 - Non scrivere nelle regioni di flash che non appartengono all'app o allo storage dati dell'app.
 
 ---

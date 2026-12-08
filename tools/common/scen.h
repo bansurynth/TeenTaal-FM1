@@ -3,7 +3,7 @@
  * An event is "T:name=value", T in seconds. Names and values:
  *   a4=440.0             reference A4 in Hz (one decimal)
  *   sa=C#3  sa=C#3+25  sa=-1100     Sa: a note name with optional cents, or cents above C4
- *   temperament=equal (the default), just5 or justpyth (or 0..2): the swara intervals of every module
+ *   temperament=equal, just5 or justpyth (or 0..2): legacy setting accepted but ignored; swara ratios are fixed
  *   ref.on=1  ref.swara=Pa (or 0..11)  ref.oct=-1..1  ref.vol=0..100
  *   ref.note=G4 (a note name, or cents above C4)  the tone at this absolute pitch, whatever Sa is
  *   mix.tanpura= mix.tabla= mix.ref=   0..100

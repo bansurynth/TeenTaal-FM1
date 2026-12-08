@@ -329,7 +329,7 @@ void tanpura_default_config(tanpura_config_t *cfg)
 }
 
 /* the string parameters for string j at the current settings */
-void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
+static void tanpura_string_par_base(const tanpura_t *m, int j, tstring_par_t *p)
 {
     int32_t fine = j < TANPURA_NFINE ? m->fine[j] : 0;
     float cents = (float)fine, pitch_note = (float)fine, r, rho, E, k = 1.0f;
@@ -388,23 +388,35 @@ void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
     p->harmonic_modes = profile == PITCH_PROFILE_FIRST && (swara == SW_PA || swara == SW_NI);
 }
 
+void tanpura_string_par(const tanpura_t *m, int j, tstring_par_t *p)
+{
+    tanpura_string_par_base(m, j, p);
+}
+
 /* prepare string j's coefficients for tanpura_take (main loop). A retune within a semitone keeps the string
  * sounding (tuning by ear while the drone plays); a larger one would change its stiffness, and so the energy its
  * state holds, too much: the render fades out, then tanpura_take silences the strings, takes it, and starts the cycle
  * again */
+static void stage_build(tanpura_t *m, int j);
+
 static void stage(tanpura_t *m, int j)
+{
+    m->stage_ready[j] = 0;
+    stage_build(m, j);
+    m->stage_ready[j] = 1;
+}
+
+static void stage_build(tanpura_t *m, int j)
 {
     tstring_par_t p;
     float r;
     tanpura_string_par(m, j, &p);
-    m->stage_ready[j] = 0;                       /* (the render skips a half-written stage) */
     tstring_coefs(&m->stage[j], &p, TANPURA_FS);
     r = p.f1 / (m->f1_now[j] > 0.0f ? m->f1_now[j] : p.f1);
-    if (r > 1.0595f || r < 0.9439f)              /* more than a semitone */
+    if (r > 1.0595f || r < 0.9439f)
         m->restart = 1;
     m->f1_now[j] = p.f1;
     level_targets(m);
-    m->stage_ready[j] = 1;
 }
 
 static uint32_t rnd(tanpura_t *m)                /* xorshift32 */

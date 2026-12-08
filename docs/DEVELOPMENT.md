@@ -36,7 +36,7 @@ ending with a stop for ElectroNick to listen and approve:
 ## Layout
 
 ```
-dsp/        shared DSP: constants, tuning (equal temperament, Sa in cents, A reference), sine table, ramps
+dsp/        shared DSP: constants, fixed custom swara ratios, Sa in cents, A reference, sine table, ramps
 tanpura/    the tanpura: modal strings with bridge contact (tstring.c), the plucking cycle and body (tanpura.c)
 tabla/      the tabla: ADPCM voices, choke, round robin, dynamics, dayan retuning; generated sample and bol tables
 taal/       the taal engine: exact integer position, events to the tabla; generated taal tables
@@ -125,6 +125,9 @@ frequencies. This is done when the modal coefficients are prepared, outside the 
 contact model remains active. `tools/test/regress.c` checks every included Pa/Ni mode across the full supported Sa
 range, all jawari values and both thread positions. The CSV in `renders/step-2b-pa-ni-partials/` records the previous
 shared-mode calibration for comparison; it is no longer used by the firmware.
+
+The two tanpuras do not cross-lock their Pa/Ni modes: each fundamental follows the custom swara ratio. Regression
+checks the Pa/Ni pitch and confirms that their fifth/fourth modes remain intentionally unaligned.
 
 ## Measurements (version 1.0, all sources on)
 

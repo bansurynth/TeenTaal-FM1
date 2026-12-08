@@ -1,5 +1,106 @@
 # PROGRESS
 
+## Stato corrente Step 2b — priorità al pitch Pa/Ni (2026-12-08)
+
+### Iterazione richiesta — default jawari per gruppo
+- Impostare T1 con prima corda Ni e jawari 1/1/1/1, T2 con prima corda Pa e jawari 6/6/6/6, nell'ordine first/extra/Sa/kharaj.
+- Allineare firmware, reset/fresh settings, Tanpura Lab, test e documentazione; verificare default e persistenza.
+- Eseguire i test, buildare e flashare app-only su richiesta esplicita, poi creare il commit senza includere i WAV non tracciati.
+
+### Esito — default jawari per gruppo
+- Default finali: T1 Ni con jawari `1/1/1/1`, T2 Pa con jawari `6/6/6/6` (first/extra/Sa/kharaj). Aggiornati motore, impostazioni nuove/reset, Tanpura Lab, manuali e test; i settings di una build precedente vengono ignorati dal normale controllo `FM1B_BUILD`.
+- `sh tools/test/run_tests.sh`: 0 regressioni fallite e 4 test web superati; costo stimato massimo 79,68% di un core. Su macOS `perf_event_open` non è disponibile. `PATH="$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH" sh tools/fw.sh --host` supera lo scenario completo, inclusi reset e persistenza.
+- Build target `8171BC22`: app 484.748 B su slot 581.564 B (96.816 B liberi); `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B e `.ram_text` 5.800/32.768 B. Nessuna routine soft-double.
+- Flash app-only con `fm1_install.py build/teentaal.fwsc --no-resources --yes --port "TEENTAAL FM-1"`: fast install riuscita, scritti solo i settori cambiati; risorse escluse. L'installer ha verificato il riavvio come `FM-1_7700 [running]`; bootloader e SPL originali preservati.
+- `git diff --check` superato.
+
+### Iterazione richiesta — ripristino del pitch Pa/Ni
+- Rimuovere il matching incrociato dei modi e gli offset nascosti delle fondamentali per la coppia Pa/Ni, mantenendo l'armonicità interna delle singole corde e il pitch definito dai rapporti custom.
+- Verificare su host le fondamentali Pa/Ni a E3, la loro distanza modale, il costo CPU e un sample di 30 s con T1 Pa/jawari 6 e T2 Ni/jawari 1.
+- Dopo il superamento dei test, build target e flash app-only esplicitamente richiesto da ElectroNick, senza risorse né modifiche a bootloader/SPL.
+
+### Esito — pitch-priority ripristinato
+- Rimosso il matching cross-modale e i relativi target per modo/offset nascosti; resta attiva l'armonizzazione interna delle singole corde Pa e Ni.
+- A E3, jawari T1/T2 6/1, la regressione misura Pa a −0,03 cent da 123,610 Hz e Ni a +1,75 cent da 156,408 Hz (gate ±2 cent). Il 5° modo Pa e il 4° modo Ni restano separati di 17,96 cent.
+- `sh tools/test/run_tests.sh`: 0 regressioni fallite e 3 test web superati; costo stimato massimo 79,68% di un core. Aggiornati intenzionalmente gli 11 hash golden audio modificati. Lo scenario `fw.sh --host` passa; su macOS `perf_event_open` non è disponibile per misure CPU hardware.
+- Sample host di 30,01 s: [pa_ni_e3_pitch-priority.wav](renders/step-2b-pitch-priority/pa_ni_e3_pitch-priority.wav), picco −14,8 dBFS, 0 campioni clipped, SHA-256 `c163ff559bb540fedc01053b7cfdd15f11ceffe2dba818a00a868b7bb136a825`.
+- Build target `E57DD3F9`: app 484.748 B su slot 581.564 B (96.816 B liberi, 3.184 B sotto il margine progettuale di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B e `.ram_text` 5.800/32.768 B. Nessuna routine soft-double.
+- Flash app-only con `--no-resources --yes`: fast install completata, scritti solo i settori cambiati; risorse, bootloader e SPL preservati. La verifica post-riavvio riporta `FM-1_7700 [running]`; `--info` non espone il build ID.
+- `git diff --check` superato.
+
+### STOP
+- In attesa dell'ascolto di ElectroNick sul nuovo sample e sul dispositivo. I pitch delle fondamentali rispettano i rapporti custom; il test conferma che i parziali Pa/Ni possono restare disallineati.
+- Non passare allo step successivo senza approvazione esplicita.
+
+### Storico — esito del matching modale esteso (superato)
+- La selezione include le famiglie 5:4, 19:15, 24:19, 43:34 e 67:53; i conflitti sono risolti assegnando ogni modo una sola volta e privilegiando le coppie con minore scarto.
+- La regressione copre 1.944 configurazioni: 27 Sa × 6 jawari T1 × 6 jawari T2, per entrambi gli orientamenti Pa/Ni. Sono state allineate 18.432 coppie 5:4 e 8.928 coppie aggiuntive; ogni coppia selezionata resta entro 0,02 cent. Le coppie non selezionate non sono garantite senza battimenti.
+- Entrambe le fondamentali restano entro ±4 cent. Nel caso E3 predefinito il test misura T1 Pa a +4,00 cent e T2 Ni a −3,71 cent dai rispettivi rapporti custom.
+- `sh tools/test/run_tests.sh`: 0 regressioni fallite e 3 test web superati; costo stimato massimo 79,68% di un core. Su macOS `perf_event_open` non è disponibile per misure CPU hardware. `PATH="$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH" sh tools/fw.sh --host` supera lo scenario del simulatore firmware.
+- Sample host di 30,01 s: [pa_ni_e3_modal-lock-extended.wav](renders/step-2b-modal-lock/pa_ni_e3_modal-lock-extended.wav), picco −17,5 dBFS, 0 campioni clipped, SHA-256 `c2267b31f72bf7e7419d0617663bcc5654f44ac0befb26b1dc6b67737e9fd3a5`.
+- Build target `2A5B3A6D`: app 486.500 B su slot 581.564 B (95.064 B liberi, 4.936 B sotto il margine progettuale di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 212.772/344.064 B e `.ram_text` 5.800/32.768 B. Verificata assenza di routine soft-double.
+- Flash app-only su richiesta esplicita, con `--no-resources --yes`: installazione rapida completata e scritti solo i settori cambiati; bootloader, SPL e risorse preservati. La verifica post-riavvio riporta `FM-1_7700 [running]`; il comando `--info` non espone il build ID.
+- `git diff --check` superato.
+
+### STOP della prova modal-lock (superato)
+- In attesa dell'ascolto di ElectroNick sul nuovo sample e sul dispositivo. I test coprono entrambi gli orientamenti e l'intera griglia discreta, ma non garantiscono l'assenza percettiva di battimenti tra modalità non selezionate o tra valori continui fuori griglia.
+- Non passare allo step successivo senza approvazione esplicita.
+
+### Storico — flash precedente con allineamento modale
+- Il build `81A908D4` era stato flashato app-only come prova precedente; è stato sostituito dal build pitch-priority qui sotto.
+- Quella build aveva app 485.396 B su slot 581.564 B, `.data+.bss` 67.920/98.304 B, pool 212.004/344.064 B e `.ram_text` 5.800/32.768 B.
+
+### Storico — prova temporanea con priorità all'intonazione Pa/Ni (superata)
+- Interpretazione di "pitch corretto": rispettare i rapporti custom per Pa e Ni senza l'offset selettivo che spostava T2 fino a 4 cent per allineare i modi.
+- Restano armoniche le singole corde Pa/Ni; è stato rimosso l'allineamento incrociato dei modi tra i due tanpura. La decisione è registrata in `DECISIONS.md` e la modalità precedente è marcata come superata.
+
+### Esito della prova pitch-priority (superato)
+- Test pitch al default E3, jawari T1/T2 6/1: Pa misurato a −0,03 cent da 123,610 Hz; Ni a +1,75 cent da 156,408 Hz. La tolleranza del test è ±2 cent.
+- Verificati 972 casi (27 Sa × 6 jawari T1 × 6 jawari T2); il 5° modo Pa e il 4° modo Ni restano intenzionalmente separati, con distanza minima di 9,72 cent.
+- `sh tools/test/run_tests.sh`: regressioni host superate (0 fallite), 3 test web superati; costo stimato massimo 79,68% di un core. `perf_event_open` non è disponibile su macOS, quindi non è una misura CPU hardware.
+- `PATH="$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH" sh tools/fw.sh --host`: scenario firmware superato, inclusi navigazione EDIT, valori fine/extra, reset e persistenza.
+- Sample Pa/Ni E3, T1 jawari 6, T2 jawari 1, 30,01 s: [pa_ni_e3_pitch-priority.wav](renders/step-2b-pitch-priority/pa_ni_e3_pitch-priority.wav). Picco −16,3 dBFS, nessun clipping; SHA-256 `ffc5a330e23b8d23395fbc6224f795f7cffde8527bacd7a7d38f816b62bf34cb`.
+- Build target `0606090B`: app 484.744/581.564 B (96.820 B liberi, 3.180 B sotto il margine progettuale di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B e `.ram_text` 5.800/32.768 B. Nessuna routine soft-double.
+- Flash eseguito app-only con `--no-resources --yes` sulla porta `TEENTAAL FM-1`; installazione rapida completata, risorse escluse. Pre- e post-flash `--info`: `FM-1_7700 [running]`. Bootloader e SPL preservati.
+- `git diff --check` superato.
+
+### STOP della prova pitch-priority (superato)
+- In attesa dell'ascolto di ElectroNick sul nuovo sample e sul dispositivo. I test misurano il pitch delle fondamentali e la separazione modale, non garantiscono l'assenza percettiva di battimenti per ogni configurazione.
+- Non passare allo step successivo senza approvazione esplicita.
+
+## Audit precedente della scala Just 7L (storico, superato)
+
+> Le misure, i piani e i render sotto si riferiscono alla scala Just 7L precedente e non descrivono il DSP custom corrente. La regressione `modal_match` e i WAV in `renders/step-2b-custom-scale/` sono i riferimenti aggiornati.
+
+### Nuova richiesta: profilo swara unico (2026-12-08)
+- Implementare i 18 rapporti richiesti, interpretando SA 0,500 come Sa grave e normalizzando per 0,500 (Sa di riferimento = 1/1; Sa superiore = 2/1).
+- Rendere questo l'unico profilo di accordatura disponibile, senza opzioni EQUAL/Just/Pyth; mantenere i controlli di Sa/A4 e gli altri parametri indipendenti.
+- Rimuovere i controlli THREAD POS per entrambi i tanpura, bloccando T1 a 0 mm e T2 al default attuale di +0,5 mm per non cambiare il suono.
+- Per Pa/Ni, privilegiare l'allineamento modale esatto rispetto all'intonazione assoluta di T2, con deviazione massima di 4 cent: mantenere la fondamentale di T2 entro tale limite e correggere selettivamente i modi corrispondenti.
+- Aggiornare firmware, web renderer, UI e documentazione; testare i 18 intervalli, i default fissati e l'allineamento dei modi sulla griglia Sa/jawari. Produrre WAV host per ascolto. Nessun flash senza richiesta.
+
+### Piano
+- Misurare i battimenti tra le coppie di parziali dei due tanpura per tutte le combinazioni discrete configurabili: swara (0–17) × temperamento × jawari T1/T2 (1–6) × THREAD POS T1/T2 (0/0,5 mm), ai 27 nodi Sa supportati.
+- Separare coincidenze armoniche teoriche previste dal temperamento da scarti prodotti da compensazione pitch, dispersione o jawari; non alterare gli intervalli musicali per eliminare battimenti intenzionali.
+- Considerare EQUAL come alternativa, come autorizzato da ElectroNick, ma cambiare temperamento solo se le misure lo giustificano. Aggiungere uno strumento host ripetibile, rendere WAV A/B del default e del caso peggiore e intervenire solo sui parziali con discrepanza verificata. Verificare anche i nodi Sa, i test host e il costo CPU.
+
+### Verifica prevista
+- Test modal-match Pa/Ni su tutti i 27 nodi Sa e le 36 coppie jawari T1/T2: modi accoppiati identici entro la tolleranza numerica, offset della fondamentale T2 sempre entro ±4 cent.
+- Verificare anche la scala esatta dei 18 swara, la persistenza dei setting legacy, la rimozione dei controlli THREAD POS e i test host/web. Riportare il costo CPU, i casi non coperti (altre coppie di swara e valori continui) e produrre WAV A/B. Nessun flash target senza nuova richiesta.
+
+### Misure preliminari
+- Regressioni host prima delle modifiche: 0 fallimenti; costo stimato massimo 79,68% di un core. Nessuna modifica DSP ancora applicata.
+- Con Sa E3/A4 440, T1 Pa/jawari 6/THREAD POS 0 e T2 Ni/jawari 1/THREAD POS +0,5 mm, le prime otto coppie Pa 5k/Ni 4k in JUST 7L differiscono di 0,35–1,89 Hz. In EQUAL la prima coppia differisce di 4,39 Hz e l'ottava di 36,99 Hz: tornare a EQUAL peggiora questa causa di battimento.
+- ElectroNick ha scelto di privilegiare l'allineamento dei parziali, accettando offset fino a circa 0,5 cent. La prova +0,5 cent resta un A/B host: nessun offset runtime è stato applicato.
+- Anche le corde Sa uguali con jawari 6/1 mostrano differenze spettrali di 0,17–0,50 Hz nei primi sei modi. Il jawari cambia l'evoluzione spettrale nel tempo; l'allineamento di un singolo pitch offset non garantisce di coincidere su tutti i parziali.
+
+### Audit modale completato (2026-12-08)
+- Aggiunto `make build-host/verify_partials`: analizza 1.259.712 configurazioni per temperamento (27 Sa × 18 swara T1 × 18 swara T2 × jawari 6×6 × THREAD POS 2×2), a A4=440 e fine tuning zero. Sono state conteggiate 638.711 coppie teoriche in EQUAL, 10.198.149 in JUST 7L e 8.160.207 in PYTH. Per Sa e swara inarmonici, l'accoppiamento di indici è diagnostico, non una misura del battimento udibile; la stima pitch-offset è limitata alle coppie di corde Pa/Ni a modi armonici e ai primi otto modi comuni sotto 8,5 kHz.
+- Default E3, JUST 7L, T1 Pa/jawari 6/thread 0, T2 Ni/jawari 1/thread +0,5 mm: i modi 5/4 sono 608,724/607,620 Hz, scarto 1,104 Hz. Allineare esattamente i primi otto modi comuni richiede +3,143 cent su T2, oltre il limite concordato; limitando l'offset a +0,5 cent, l'RMS non pesato dei primi otto scarti passa da 5,575 a 4,689 Hz.
+- Sulle 15.552 configurazioni armoniche JUST 7L, l'offset ottimo locale varia da −11,39 a +11,39 cent; solo 4.122 ottimi rientrano in ±0,5 cent. Un offset globale ottimo è praticamente nullo (−0,009 cent), quindi non esiste una correzione globale che sistemi tutte le coppie. PYTH ha uno scarto RMS più basso sulla propria griglia; EQUAL non crea coincidenze Pa/Ni e dalle misure preliminari peggiora il default. Non cambio temperamento né DSP.
+- WAV A/B mono da 12 s, renderer firmware host, stessi livelli per ogni coppia: [pa_ni_current.wav](./renders/step-2b-partials-audit/pa_ni_current.wav), [pa_ni_t2_plus_0.5cent.wav](./renders/step-2b-partials-audit/pa_ni_t2_plus_0.5cent.wav), [pa_ni_high_sa_current.wav](./renders/step-2b-partials-audit/pa_ni_high_sa_current.wav), [pa_ni_high_sa_t2_plus_0.5cent.wav](./renders/step-2b-partials-audit/pa_ni_high_sa_t2_plus_0.5cent.wav). I render sono prove d'ascolto, non una validazione percettiva automatica.
+- `sh tools/test/run_tests.sh`: 0 regressioni fallite, 3 test web superati; costo stimato massimo 79,68% di un core. Nessuna modifica DSP e nessun flash. ElectroNick non ha potuto valutare gli A/B; Step 2b resta in STOP, senza offset applicati, in attesa di feedback d'ascolto o di una nuova indicazione sul compromesso.
+
 ## Default tanpura aggiornati (2026-12-07)
 
 - Impostati i default richiesti: T1 Pa, volume 50% e jawari 6 su tutti e quattro i gruppi; T2 Ni, fase 50%, ritardo 250 ms, volume 50%, jawari 1 su tutti i gruppi e THREAD POS +0,5 mm.
