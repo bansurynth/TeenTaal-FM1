@@ -68,14 +68,14 @@ poi fa una pausa. Con EXTRA STRING attiva, la corda aggiuntiva viene pizzicata d
 seguono a 1,75, 2,5 e 3,25 secondi. Entrambi i tanpura sono spenti all'avvio. Ogni pressione di SEQ passa allo stato
 successivo: entrambi accesi; il secondo in MUTE (suona il primo); il primo in MUTE (suona il secondo); entrambi spenti.
 Un tanpura in MUTE continua il suo ciclo, quindi riparte in tempo; nella schermata principale compare MUTE al posto di ON.
-Il primo tanpura parte con NI come prima corda e volume 50%; il secondo con PA, fase 50% e volume 50%. THREAD POS è
-fisso a 0 mm per T1 e +0,5 mm per T2. L'irregolarità del tanpura parte da 50%; il filtro condiviso parte da 7,0 kHz. Il secondo tanpura ha la propria prima corda, fase, accordatura fine della prima corda e corda
+Il primo tanpura parte con PA come prima corda e volume 50%; il secondo con NI, fase 50% e volume 50%. Entrambi usano
+la distanza jawari selezionata per i rispettivi gruppi di corde, senza un offset THREAD POS aggiuntivo. L'irregolarità del tanpura parte da 50%; il filtro condiviso parte da 7,0 kHz. Il secondo tanpura ha la propria prima corda, fase, accordatura fine della prima corda e corda
 aggiuntiva opzionale; il ciclo di pizzico e le altre accordature fini sono condivisi con il primo tanpura, tranne 2ND: DELAY, che allunga solo il ciclo del secondo.
 Ogni tanpura ha il proprio jawari (il ronzio della corda sul ponticello), regolato nel menu del jawari. **ENV** lo apre
 sul tanpura 1; **ENV** di nuovo passa al tanpura 2. Le quattro righe sono i gruppi di corde: **KNOB1** NOTA (prima
 corda), **KNOB2** NOTA AGGIUNTIVA (la corda extra, se EXTRA STRING è attiva), **KNOB3** SA ALTO (le due corde Sa più
 acute, regolate insieme) e **KNOB4** SA BASSO. Ogni valore va da 1 a 6, cioè la distanza di contatto sul ponticello da
-4 a 9 mm; i default sono **T1: 1/1/1/1** e **T2: 6/6/6/6**, nell'ordine nota, nota aggiuntiva, Sa alto, Sa basso. **HOME** torna indietro. La schermata principale non mostra i valori del jawari.
+4 a 9 mm; i default sono **T1: 6/6/6/6** e **T2: 1/1/1/1**, nell'ordine nota, nota aggiuntiva, Sa alto, Sa basso. **HOME** torna indietro. La schermata principale non mostra i valori del jawari.
 
 ## Le impostazioni (EDIT)
 

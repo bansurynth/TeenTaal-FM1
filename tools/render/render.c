@@ -7,7 +7,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <string.h>
 #include "tools/common/scen.h"
+#include "tools/common/modal_snap.h"
 
 int main(int argc, char **argv)
 {
@@ -16,9 +18,9 @@ int main(int argc, char **argv)
     int32_t *lr;
     uint32_t frames, f;
     double secs, peak = 0;
-    int i, nev;
+    int i, nev = 0, modal_limit = -1;
     if (argc < 3) {
-        fprintf(stderr, "usage: render OUT.wav SECONDS [T:name=value ...]   (events: tools/common/scen.h)\n");
+        fprintf(stderr, "usage: render OUT.wav SECONDS [--modal-lock=CENTS] [T:name=value ...]\n");
         return 2;
     }
     secs = atof(argv[2]);
@@ -26,11 +28,23 @@ int main(int argc, char **argv)
         fprintf(stderr, "render: SECONDS 0..600\n");
         return 2;
     }
-    nev = argc - 3;
-    ev = calloc((size_t)(nev ? nev : 1), sizeof *ev);
-    for (i = 0; i < nev; i++)
-        if (scen_parse(argv[3 + i], &ev[i]))
+    ev = calloc((size_t)(argc > 3 ? argc - 3 : 1), sizeof *ev);
+    for (i = 3; i < argc; i++) {
+        if (!strncmp(argv[i], "--modal-lock=", 13)) {
+            char *end;
+            long value = strtol(argv[i] + 13, &end, 10);
+            if (modal_limit >= 0 || *end || value < 0 || value > 50) {
+                fprintf(stderr, "render: --modal-lock must be specified once, from 0 to 50 cents\n");
+                free(ev);
+                return 2;
+            }
+            modal_limit = (int)value;
+        } else if (scen_parse(argv[i], &ev[nev])) {
+            free(ev);
             return 2;
+        } else
+            nev++;
+    }
     frames = scen_frames(secs);
     lr = malloc((size_t)frames * 2u * sizeof *lr);
     if (!ev || !lr)
@@ -39,6 +53,23 @@ int main(int argc, char **argv)
     for (f = 0; f < frames; f += SCEN_PLAT_BLOCK) {
         r.frame = f;
         scen_apply_due(&r);
+        if (f == 0 && modal_limit >= 0) {
+            modal_snap_result_t result = {0};
+            if (modal_snap_apply(&r.eng, modal_limit, &result)) {
+                fprintf(stderr, "render: modal lock requires T1 Pa and T2 Ni and ordered, finite modes\n");
+                free(lr);
+                free(ev);
+                return 2;
+            }
+            printf("modal lock: T1 %+d/T2 %+d cents before correction; %d/%d pairs, "
+                   "RMS gap %.3f cents, max pair error %.3f -> %.4f cents, "
+                   "max mode retune %.3f, total mode shift RMS/max %.3f/%.3f cents\n",
+                   result.pa_shift_cents, result.ni_shift_cents,
+                   result.matched_pairs, result.candidate_pairs,
+                   result.rms_pair_error_before_cents, result.max_pair_error_before_cents,
+                   result.max_pair_error_after_cents, result.max_mode_shift_cents,
+                   result.rms_total_mode_shift_cents, result.max_total_mode_shift_cents);
+        }
         engine_render(&r.eng, lr + 2u * f, SCEN_PLAT_BLOCK, r.master);
     }
     for (f = 0; f < 2u * frames; f++)

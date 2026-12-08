@@ -3,12 +3,7 @@
 #include "dsp/dsp.h"
 #include "fastmath.h"
 
-/* User-supplied ratios from mandra Sa=0.500 through upper Ma=1.333, normalized to mandra Sa=1/1. */
 static const char *const SWARA_NAME[SW_N] = {"Sa", "re", "Re", "ga", "Ga", "Ma", "Ma'", "Pa", "dha", "Dha", "ni", "Ni"};
-static const float SWARA_RATIO[TUNING_SWARA_MAX + 1] = {
-    0.500f, 0.527f, 0.562f, 0.593f, 0.625f, 0.667f, 0.703f, 0.750f, 0.790f,
-    0.833f, 0.889f, 0.949f, 1.000f, 1.053f, 1.125f, 1.185f, 1.250f, 1.333f
-};
 
 static int32_t clampi(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -16,7 +11,7 @@ void tuning_default(tuning_t *t)
 {
     t->a4_dhz = TUNING_A4_DHZ_DEFAULT;
     t->sa_cents = TUNING_SA_DEFAULT;
-    t->temperament = TUNING_TEMPERAMENT_JUST7;
+    t->temperament = TUNING_TEMPERAMENT_EQUAL;
 }
 
 int tuning_set_param(tuning_t *t, int id, int32_t v)
@@ -26,7 +21,7 @@ int tuning_set_param(tuning_t *t, int id, int32_t v)
     else if (id == DSP_P_SA_CENTS)
         t->sa_cents = clampi(v, TUNING_SA_MIN, TUNING_SA_MAX);
     else if (id == DSP_P_TEMPERAMENT)
-        t->temperament = TUNING_TEMPERAMENT_JUST7;
+        t->temperament = TUNING_TEMPERAMENT_EQUAL;
     else
         return 0;
     return 1;
@@ -36,7 +31,7 @@ float tuning_swara_cents(const tuning_t *t, int swara)
 {
     int s = clampi(swara, 0, TUNING_SWARA_MAX);
     (void)t;
-    return 1200.0f * fm_log2f(SWARA_RATIO[s] * 2.0f);
+    return 100.0f * (float)s;
 }
 
 const char *tuning_swara_name(int swara)

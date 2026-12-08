@@ -13,15 +13,14 @@
  * Parameters (tanpura_set_param), besides the shared tuning (DSP_P_A4_DHZ, DSP_P_SA_CENTS, DSP_P_TEMPERAMENT):
  *   TANPURA_P_ON        0 / 1      1 starts the cycle; 0 stops plucking and fades out in 0.3 s
  *   TANPURA_P_MUTE      0 / 1      1: the output fades out in 20 ms, the strings keep plucking (the cycle stays in phase)
- *   TANPURA_P_FIRST     0..17      the first string's swara (SW_NI default; 12..17: the upper Sa .. Ma shuddha)
- *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (T1 default 1/1/1/1, T2 6/6/6/6); the groups
+ *   TANPURA_P_FIRST     0..17      the first string's swara (SW_PA default; 12..17: the upper Sa .. Ma shuddha)
+ *   TANPURA_P_JAWARI + g  1..6  the jawari of group g (TANPURA_G_*): 1..6 = 4..9 mm (T1 default 6/6/6/6, T2 1/1/1/1); the groups
  *                      are the first string, the extra, the two Sa strings together, and the kharaj
  *   TANPURA_P_CYCLE     25..600    the cycle in tenths of a second (default 55: 5.5 s; 600: 60 s)
  *   TANPURA_P_DELAY     0..500     the pause before each cycle is longer by this many ms (default 0; engine sets tanpura 2 to 250)
  *   TANPURA_P_PHASE     0..100     the plucks' offset in % of the cycle (default 0; engine sets tanpura 2 to 50)
  *   TANPURA_P_EXTRA     -1..17     optional extra string: -1 off, otherwise SW_SA..SW_NI and upper Sa..Ma (default off)
  *   TANPURA_P_FILTER    2000..8500 shared low-pass cutoff in Hz (default 7000)
- *   TANPURA_P_THREAD_POS 0 / 1     thread position offset for the first/extra swara strings: 0 or +0.5 mm (default 0)
  *   TANPURA_P_HUMAN     0..100     irregularity: 100 = plucks +-50 ms and +-30 % (default 50)
  *   TANPURA_P_PITCHVAR  0..100     per-pluck pitch variation: 100 = +-10 cents (default 0)
  *   TANPURA_P_FINE + j  -50..50    strings 0..4 fine tuning in cents (4: the extra string)
@@ -45,9 +44,9 @@
 #define TANPURA_FS (DSP_FS / (float)TANPURA_OS)
 #define TANPURA_NGRP 4                           /* jawari groups (TANPURA_G_*) */
 #define TANPURA_JAWARI_MIN 1                     /* the contact distance is 3 mm + the value: 4 .. 9 mm */
-#define TANPURA_JAWARI_DEF 1                     /* 4 mm; first, extra and Sa groups */
+#define TANPURA_JAWARI_DEF 6                     /* 9 mm; all groups */
 #define TANPURA_JAWARI_MAX 6
-#define TANPURA_FIRST_DEF SW_NI
+#define TANPURA_FIRST_DEF SW_PA
 #define TANPURA_CYCLE_DEF 55
 #define TANPURA_HUMAN_DEF 50
 #define TANPURA_PITCHVAR_DEF 0
@@ -76,7 +75,6 @@ enum {
     TANPURA_P_FILTER,
     TANPURA_P_MUTE,
     TANPURA_P_DELAY,
-    TANPURA_P_THREAD_POS,
     TANPURA_P_END
 };
 
@@ -115,9 +113,10 @@ typedef struct tanpura tanpura_t;
 struct tanpura {
     tanpura_config_t cfg;
     tuning_t tuning;
-    int32_t on, mute, first, extra, cycle, delay, human, pitchvar, phase, phase_done, filter_hz, thread_pos;
+    int32_t on, mute, first, extra, cycle, delay, human, pitchvar, phase, phase_done, filter_hz;
     int32_t jawari[TANPURA_NGRP];
     int32_t fine[TANPURA_NFINE], vol[TANPURA_NSTR];
+    int32_t modal_pitch_offset_cents;             /* internal audition offset, added before pitch compensation */
     volatile int32_t start_req, extra_silence_req; /* main-loop changes taken between render blocks */
     tstring_t str[TANPURA_NSTR];
     tstring_coefs_t stage[TANPURA_NSTR];         /* retunes prepared by set_param, taken by render */
@@ -145,6 +144,7 @@ struct tanpura {
 void tanpura_default_config(tanpura_config_t *cfg);
 void tanpura_init(tanpura_t *m, const tanpura_config_t *cfg);   /* cfg NULL: the defaults */
 void tanpura_set_param(tanpura_t *m, int param_id, int32_t value);
+void tanpura_set_modal_pitch_offset(tanpura_t *m, int32_t cents);
 int32_t tanpura_get_param(const tanpura_t *m, int param_id);
 void tanpura_attach_preview(tanpura_t *m, tanpura_preview_t *pv);   /* the FX voices' pool: once, after tanpura_init */
 void tanpura_preview(tanpura_t *m, int32_t cents_above_c4);    /* an FX pluck (a Sa-model string at this pitch): a free voice, else the oldest; dropped while the tanpura plays or fades */

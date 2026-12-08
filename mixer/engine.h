@@ -17,15 +17,14 @@
 /* where a parameter goes */
 enum { ENG_ALL, ENG_TANPURA, ENG_TABLA, ENG_REFTONE, ENG_MIXER, ENG_TAAL, ENG_TANPURA2 };
 
-/* The second tanpura follows the first in Sa, cycle, irregularity and pluck position. Both use a 300 kN/m contact
- * thread stiffness; jawari, first string, fine tuning, phase, delay, extra string, thread position, on/off and volume
- * remain independent. Defaults: T1 Ni/jawari 1, T2 Pa/jawari 6. Each is a mixer source at 0.75. */
-#define ENGINE_TAN2_FIRST SW_PA
+/* The second tanpura follows the first in Sa, cycle, irregularity and pluck position. Both use a 450 kN/m contact
+ * thread stiffness; jawari, first string, fine tuning, phase, delay, extra string, on/off and volume remain
+ * independent. Defaults: T1 Pa/jawari 6, T2 Ni/jawari 1. Each is a mixer source at 0.75. */
+#define ENGINE_TAN2_FIRST SW_NI
 #define ENGINE_TAN2_PHASE 50
 #define ENGINE_TAN2_DELAY 250
-#define ENGINE_TAN2_THREAD_POS 1
-#define ENGINE_TANPURA2_JAWARI_DEF 6
-#define ENGINE_TAN2_THREAD_STIFFNESS_N_M 300000.0f
+#define ENGINE_TANPURA2_JAWARI_DEF 1
+#define ENGINE_TAN2_THREAD_STIFFNESS_N_M 450000.0f
 #define ENGINE_TANPURA_VOLUME_DEF 50
 #define ENGINE_TANPURA2_VOLUME_DEF 50
 #define ENGINE_TABLA_VOLUME_DEF 100
@@ -40,11 +39,13 @@ typedef struct {
     reftone_t reftone;
     mixer_t mixer;
     volatile int32_t muted;        /* engine_panic: silence at once */
+    int32_t modal_lock_enabled, modal_lock_dirty, modal_lock_active, modal_lock_error;
     int32_t buf[MIX_NSRC][DSP_BLOCK];
     int32_t tan[ENGINE_MAXN], tan2[ENGINE_MAXN];   /* engine_render's own tanpura blocks */
 } engine_t;
 
 void engine_init(engine_t *e);
+void engine_modal_lock_enable_10c(engine_t *e);
 /* ENG_ALL sends the shared tuning (DSP_P_A4_DHZ, DSP_P_SA_CENTS, DSP_P_TEMPERAMENT) to every module */
 void engine_set_param(engine_t *e, int target, int param_id, int32_t value);
 int32_t engine_get_param(const engine_t *e, int target, int param_id);

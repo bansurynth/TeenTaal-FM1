@@ -10,7 +10,7 @@
  *              end of the cycle; ElectroNick, step 6)        of each string (FINE), the same for the 2ND tanpura,
  *                                                            its phase and delay, tanpura and tabla irregularity,
  *                                                            tone swara, A reference,
- *                                                            bluetooth, tanpura filter, independent thread position
+ *                                                            bluetooth and tanpura filter
  *   ALGORITHM  Sa to the next semitone up / down (the cents dropped); SEL + ALGORITHM: by a cent
  *   key        the reference tone on that key's swara while held (its octave is the one set with OCT-/+)
  *   FX + key   with both tanpuras off, pluck the key's note, F2..G4 (up to 4 at once), in the tone's octave
@@ -88,11 +88,11 @@ typedef struct {
     int32_t a4_dhz, sa_cents;
     int8_t first, tone_swara, tone_oct, fine[TANPURA_NFINE], tan2_fine0;
     uint8_t jawari[TANPURA_NGRP], tan2_jawari[TANPURA_NGRP];   /* one per string group: FIRST, EXTRA, SA (2 strings), KHARAJ */
-    uint8_t tan_human, tan_pitchvar, thread_pos, tan2_thread_pos, tabla_human, taal, vol_tanpura, vol_tanpura2,
+    uint8_t tan_human, tan_pitchvar, tabla_human, taal, vol_tanpura, vol_tanpura2,
             vol_tabla, vol_tone;
     int16_t mpm, tan2;                      /* tan2: bit 15 set = valid; bits 7..11 first string, bits 0..6 phase */
     int8_t extra, extra2;
-    int8_t temperament;                     /* TUNING_TEMPERAMENT_*: EQUAL, JUST 7-limit, JUST Pythagorean */
+    int8_t temperament;                     /* legacy field; the swara scale is fixed to equal temperament */
     uint32_t tan_filter_hz;
     uint16_t cycle;                         /* tenths of a second, for both tanpuras: 16 bits, up to 60 s */
     uint16_t tan2_delay;                    /* ms, 0..500: the 2ND tanpura's pluck cycle is longer by this */
@@ -111,7 +111,7 @@ static void ui_settings_now(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 16, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 17, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = ui_get(ENG_ALL, DSP_P_A4_DHZ);
     p->sa_cents = ui_get(ENG_ALL, DSP_P_SA_CENTS);
     p->first = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_FIRST);
@@ -139,10 +139,8 @@ static void ui_settings_now(ui_settings_t *p)
     p->vol_tone = (uint8_t)ui_get(ENG_REFTONE, REFTONE_P_VOLUME);
     p->extra = (int8_t)ui_get(ENG_TANPURA, TANPURA_P_EXTRA);
     p->extra2 = (int8_t)ui_get(ENG_TANPURA2, TANPURA_P_EXTRA);
-    p->temperament = TUNING_TEMPERAMENT_JUST7;
+    p->temperament = TUNING_TEMPERAMENT_EQUAL;
     p->tan_filter_hz = (uint16_t)ui_get(ENG_TANPURA, TANPURA_P_FILTER);
-    p->thread_pos = 0;
-    p->tan2_thread_pos = ENGINE_TAN2_THREAD_POS;
 }
 
 /* Sa on the device: the engine's whole range (tuning.h: F2 .. G4, default E3): the tanpura plays at the note shown */
@@ -154,7 +152,7 @@ static void ui_settings_defaults(ui_settings_t *p)
     int j;
     for (j = 0; j < (int)sizeof *p; j++)
         ((uint8_t *)p)[j] = 0;
-    p->magic = UI_SET_MAGIC, p->version = 16, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
+    p->magic = UI_SET_MAGIC, p->version = 17, p->size = (uint16_t)sizeof *p, p->build = FM1B_BUILD;
     p->a4_dhz = TUNING_A4_DHZ_DEFAULT, p->sa_cents = UI_SA_DEFAULT;
     p->first = TANPURA_FIRST_DEF;
     for (j = 0; j < TANPURA_NGRP; j++) {
@@ -169,9 +167,8 @@ static void ui_settings_defaults(ui_settings_t *p)
     p->vol_tanpura = ENGINE_TANPURA_VOLUME_DEF, p->vol_tanpura2 = ENGINE_TANPURA2_VOLUME_DEF;
     p->vol_tabla = ENGINE_TABLA_VOLUME_DEF, p->vol_tone = REFTONE_VOLUME_DEF;
     p->extra = p->extra2 = -1;
-    p->temperament = TUNING_TEMPERAMENT_JUST7;
+    p->temperament = TUNING_TEMPERAMENT_EQUAL;
     p->tan_filter_hz = TANPURA_FILTER_DEF_HZ;
-    p->thread_pos = 0, p->tan2_thread_pos = ENGINE_TAN2_THREAD_POS;
 }
 
 static int32_t ui_sa_clamp(int32_t c) { return c < UI_SA_MIN ? UI_SA_MIN : c > UI_SA_MAX ? UI_SA_MAX : c; }
@@ -180,7 +177,7 @@ static int32_t ui_sa_clamp(int32_t c) { return c < UI_SA_MIN ? UI_SA_MIN : c > U
 static int ui_settings_valid(const ui_settings_t *p)
 {
     int j;
-    if (p->magic != UI_SET_MAGIC || p->version != 16 || p->size != sizeof *p || p->build != FM1B_BUILD)
+    if (p->magic != UI_SET_MAGIC || p->version != 17 || p->size != sizeof *p || p->build != FM1B_BUILD)
         return 0;
     for (j = 0; j < TANPURA_NGRP; j++)
         if (p->jawari[j] < TANPURA_JAWARI_MIN || p->jawari[j] > TANPURA_JAWARI_MAX
@@ -193,8 +190,6 @@ static int ui_settings_valid(const ui_settings_t *p)
         || p->taal >= taal_count() || p->mpm < TAAL_MPM_MIN || p->mpm > TAAL_MPM_MAX || p->tone_swara < 0
         || p->tone_swara >= SW_N         || p->tone_oct < REFTONE_OCT_MIN || p->tone_oct > REFTONE_OCT_MAX || p->vol_tanpura > 100
         || p->vol_tanpura2 > 100 || p->vol_tabla > 100 || p->vol_tone > 100)
-        return 0;
-    if (p->thread_pos > 1 || p->tan2_thread_pos > 1)
         return 0;
     if ((p->tan2 & 0x8000) && (((p->tan2 >> 7) & 31) > TANPURA_FIRST_MAX || (p->tan2 & 127) > 100))
         return 0;
@@ -217,7 +212,7 @@ static void ui_settings_apply(const ui_settings_t *p)
     int j;
     engine_set_param(ui_eng, ENG_ALL, DSP_P_A4_DHZ, p->a4_dhz);
     engine_set_param(ui_eng, ENG_ALL, DSP_P_SA_CENTS, p->sa_cents);
-    engine_set_param(ui_eng, ENG_ALL, DSP_P_TEMPERAMENT, TUNING_TEMPERAMENT_JUST7);
+    engine_set_param(ui_eng, ENG_ALL, DSP_P_TEMPERAMENT, TUNING_TEMPERAMENT_EQUAL);
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_FIRST, p->first);
     for (j = 0; j < TANPURA_NFINE; j++)
         engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_FINE + j, p->fine[j]);
@@ -238,8 +233,6 @@ static void ui_settings_apply(const ui_settings_t *p)
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_EXTRA, p->extra);
     engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_EXTRA, p->extra2);
     engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_FILTER, p->tan_filter_hz);
-    engine_set_param(ui_eng, ENG_TANPURA, TANPURA_P_THREAD_POS, 0);
-    engine_set_param(ui_eng, ENG_TANPURA2, TANPURA_P_THREAD_POS, ENGINE_TAN2_THREAD_POS);
     engine_set_param(ui_eng, ENG_TAAL, TAAL_P_HUMAN, p->tabla_human);
     engine_set_param(ui_eng, ENG_TAAL, TAAL_P_TAAL, p->taal);
     engine_set_param(ui_eng, ENG_TAAL, TAAL_P_MPM, p->mpm);

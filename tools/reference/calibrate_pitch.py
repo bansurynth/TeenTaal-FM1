@@ -10,8 +10,9 @@ Generate the high-resolution jawari-4 overlay:
   python3 tools/reference/calibrate_pitch.py --generate --jawari4 --jobs 4
 Generate the high-resolution jawari-2 overlay:
   python3 tools/reference/calibrate_pitch.py --generate --jawari2 --jobs 4
-Generate the high-resolution +0.5 mm thread-position correction:
-  python3 tools/reference/calibrate_pitch.py --generate --thread-pos05 --jobs 4
+
+Regenerate only selected jawari columns:
+  python3 tools/reference/calibrate_pitch.py --generate --jawari-values 1 6 --jobs 16
 
 The probe renders the same string, body and output filters used by the firmware.
 The pitch is the power-weighted centroid within 80 cents of the requested
@@ -27,6 +28,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from typing import Union
@@ -57,10 +59,7 @@ PREVIEW_FAIL_CENTS = 0.5  # FX plucks: the centroid still sees their transients,
 MAX_PROBES = 6
 TABLE_SCALE = 100  # the int16 tables hold the correction in 0.01 cent
 JAWARI_OVERLAY_TABLE_SCALE = 10000  # high-resolution overlays hold the correction in 0.0001 cent
-THREAD_POS_TABLE_SCALE = 10000  # finer steps are needed to meet the strict residual gate
 TUNING_EQUAL = 0
-TUNING_JUST7 = 1
-TUNING_JUSTPYTH = 2
 JAWARI_OVERLAY_FAIL_CENTS = 0.01
 STOP_CENTS = 0.05  # a correction this close to the target ends the search early
 SCAN_RANGE = 0.3  # cents of correction scanned around the secant estimate, at table resolution
@@ -85,11 +84,10 @@ def firmware_correction(cents, table_scale=TABLE_SCALE):
 
 def render_pitch(sa, jawari, kind, selection, offset=0, fine=0, a4=4400,
                  correction: Union[str, float] = "auto",
-                 xc_offset_um=0, thread_pos=0, temperament=TUNING_EQUAL):
+                 xc_offset_um=0, temperament=TUNING_EQUAL):
     args = [
         str(PROBE), str(sa), str(jawari), kind, str(selection), str(fine), str(a4),
-        str(correction), str(MEASURE_SECONDS), str(offset), str(xc_offset_um), str(thread_pos),
-        str(temperament),
+        str(correction), str(MEASURE_SECONDS), str(offset), str(xc_offset_um), str(temperament),
     ]
     result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if result.returncode:
@@ -116,7 +114,7 @@ def render_pitch(sa, jawari, kind, selection, offset=0, fine=0, a4=4400,
 
 
 def calibrate(job, table_scale=TABLE_SCALE, string_limit=FAIL_CENTS, strict_limit=False,
-              thread_pos=0, temperament=TUNING_EQUAL):
+              temperament=TUNING_EQUAL):
     table, row, sa_index, jawari_index, sa, jawari, kind, selection, offset = job
     measured = {}
     decimals = len(str(table_scale)) - 1
@@ -127,7 +125,7 @@ def calibrate(job, table_scale=TABLE_SCALE, string_limit=FAIL_CENTS, strict_limi
         if correction not in measured:
             _, measured[correction] = render_pitch(sa, jawari, kind, selection, offset,
                                                    correction=firmware_correction(correction, table_scale),
-                                                   thread_pos=thread_pos, temperament=temperament)
+                                                   temperament=temperament)
         return measured[correction]
 
     def best():
@@ -201,30 +199,57 @@ def save_cache(path, cache):
         os.replace(temporary, path)
 
 
-def generate(output, jobs, cache_path, upper=False, jawari4=False, jawari2=False, thread_pos05=False):
-    fixed_overlay = jawari2 or jawari4
-    precise = fixed_overlay or thread_pos05
-    selected_jawari = 2 if jawari2 else 4 if jawari4 else None
-    overlay = f"jawari{selected_jawari}" if fixed_overlay else "thread-pos05" if thread_pos05 else None
-    specs = ((TABLES[0],) + UPPER_TABLES if thread_pos05 else
-             TABLES + UPPER_TABLES if precise else UPPER_TABLES if upper else TABLES)
-    table_scale = (THREAD_POS_TABLE_SCALE if thread_pos05 else
-                   JAWARI_OVERLAY_TABLE_SCALE if precise else TABLE_SCALE)
-    string_limit = JAWARI_OVERLAY_FAIL_CENTS if precise else FAIL_CENTS
-    strict_limit = precise
-    temperament = TUNING_JUST7 if thread_pos05 else TUNING_EQUAL
+def existing_tables(path, specs):
+    if not path.is_file():
+        raise RuntimeError(f"selective calibration needs an existing table to preserve other jawari columns: {path}")
+    text = path.read_text(encoding="utf-8")
     tables = {}
     for name, _, selections in specs:
-        shape = (len(selections), len(STANDARD_SA)) if fixed_overlay else (
-            len(selections), len(STANDARD_SA), len(JAWARI))
-        tables[name] = np.empty(shape, dtype=np.int32 if precise else np.int16)
+        match = re.search(
+            rf"static const int16_t {re.escape(name)}\[[^\n]*\] = \{{(.*?)^\}};",
+            text, re.MULTILINE | re.DOTALL)
+        if not match:
+            raise RuntimeError(f"cannot find {name} in existing calibration table {path}")
+        body = re.sub(r"/\*.*?\*/", "", match.group(1), flags=re.DOTALL)
+        values = np.fromstring(body.replace("{", " ").replace("}", " ").replace(",", " "), sep=" ",
+                               dtype=np.int16)
+        shape = (len(selections), len(STANDARD_SA), len(JAWARI))
+        if values.size != math.prod(shape):
+            raise RuntimeError(f"{name} in {path} has {values.size} values; expected {math.prod(shape)}")
+        tables[name] = values.reshape(shape)
+    return tables
+
+
+def generate(output, jobs, cache_path, upper=False, jawari4=False, jawari2=False, jawari_values=None):
+    fixed_overlay = jawari2 or jawari4
+    precise = fixed_overlay
+    selected_jawari = 2 if jawari2 else 4 if jawari4 else None
+    overlay = f"jawari{selected_jawari}" if fixed_overlay else None
+    if jawari_values and fixed_overlay:
+        raise ValueError("selective jawari columns cannot be combined with a high-resolution overlay")
+    specs = TABLES + UPPER_TABLES if precise else UPPER_TABLES if upper else TABLES
+    table_scale = JAWARI_OVERLAY_TABLE_SCALE if precise else TABLE_SCALE
+    string_limit = JAWARI_OVERLAY_FAIL_CENTS if precise else FAIL_CENTS
+    strict_limit = precise
+    temperament = TUNING_EQUAL
+    if jawari_values:
+        tables = existing_tables(output, specs)
+    else:
+        tables = {}
+        for name, _, selections in specs:
+            shape = (len(selections), len(STANDARD_SA)) if fixed_overlay else (
+                len(selections), len(STANDARD_SA), len(JAWARI))
+            tables[name] = np.empty(shape, dtype=np.int32 if precise else np.int16)
     work = list(calibration_jobs(specs))
     if fixed_overlay:
         work = [job for job in work if job[5] == selected_jawari]
+    elif jawari_values:
+        work = [job for job in work if job[5] in jawari_values]
     signature = hashlib.sha256(PROBE.read_bytes()).hexdigest()
     cache = {
-        "version": 9, "probe": signature, "numpy": np.__version__, "scale": table_scale,
+        "version": 11, "probe": signature, "numpy": np.__version__, "scale": table_scale,
         "jawari": selected_jawari, "profile": overlay or "standard", "temperament": temperament,
+        "jawari_values": list(jawari_values) if jawari_values else None,
         "results": {},
     }
     if cache_path:
@@ -232,7 +257,7 @@ def generate(output, jobs, cache_path, upper=False, jawari4=False, jawari2=False
         if cache_path.exists():
             saved = json.loads(cache_path.read_text(encoding="utf-8"))
             if any(saved.get(key) != cache[key] for key in
-                   ("version", "probe", "numpy", "scale", "jawari", "profile", "temperament")):
+                   ("version", "probe", "numpy", "scale", "jawari", "profile", "temperament", "jawari_values")):
                 raise RuntimeError(f"calibration cache does not match the probe or NumPy: {cache_path}")
             cache = saved
     done = 0
@@ -260,7 +285,7 @@ def generate(output, jobs, cache_path, upper=False, jawari4=False, jawari2=False
         for _ in range(min(2 * jobs, len(remaining))):
             job = next(todo)
             pending[pool.submit(calibrate, job, table_scale, string_limit, strict_limit,
-                                1 if thread_pos05 else 0, temperament)] = job
+                                temperament)] = job
         while pending:
             finished, _ = wait(pending, return_when=FIRST_COMPLETED)
             for future in finished:
@@ -286,7 +311,7 @@ def generate(output, jobs, cache_path, upper=False, jawari4=False, jawari2=False
                 next_job = next(todo, None)
                 if next_job is not None:
                     pending[pool.submit(calibrate, next_job, table_scale, string_limit, strict_limit,
-                                        1 if thread_pos05 else 0, temperament)] = next_job
+                                        temperament)] = next_job
     if cache_path:
         save_cache(cache_path, cache)
     if failed:
@@ -313,26 +338,12 @@ def generate(output, jobs, cache_path, upper=False, jawari4=False, jawari2=False
         ]
     else:
         lines = [
-            ("/* Generated by tools/reference/calibrate_pitch.py --generate --thread-pos05."
-             if thread_pos05 else "/* Generated by tools/reference/calibrate_pitch.py --generate."),
-            (" * Just-7-limit swara-reference corrections for +0.5 mm thread position, in 0.0001 cent."
-             if thread_pos05 else
-             " * Audible fundamental, power-weighted average over 0-4 s after a pluck. Values are 0.01 cent."),
+            "/* Generated by tools/reference/calibrate_pitch.py --generate.",
+            " * Audible fundamental, power-weighted average over 0-4 s after a pluck. Values are 0.01 cent.",
             " * Audible fundamental, power-weighted average over 0-4 s after a pluck.",
             " * Columns are jawari 1..6 (4..9 mm), each calibrated; the firmware indexes them directly.",
         ]
-        if thread_pos05:
-            lines += [
-                " * Applies only to the first and extra swara strings.",
-                " */",
-                "#pragma once",
-                "#include <stdint.h>",
-                '#include "pitch_coefs.h"',
-                '#include "pitch_upper_coefs.h"',
-                f"#define PITCH_THREAD_POS_SCALE {table_scale}",
-                "",
-            ]
-        elif upper:
+        if upper:
             lines += [
                 " * Fixed string geometry, pitch shifted by -200 or +200 cents.",
                 " * Regenerate with --generate --upper. */",
@@ -364,8 +375,6 @@ def generate(output, jobs, cache_path, upper=False, jawari4=False, jawari2=False
                      "PITCH_PREVIEW_N" if name == "PITCH_PREVIEW" else "PITCH_SHIFT_N")
         if fixed_overlay:
             lines.append(f"static const int32_t {name}{suffix}[{row_count}][PITCH_STANDARD_SA_N] = {{")
-        elif thread_pos05:
-            lines.append(f"static const int32_t {name}_TP05[{row_count}][PITCH_STANDARD_SA_N][PITCH_JAWARI_N] = {{")
         else:
             lines.append(f"static const int16_t {name}[{row_count}][PITCH_STANDARD_SA_N][PITCH_JAWARI_N] = {{")
         for row, value in enumerate(selections):
@@ -416,8 +425,8 @@ def main():
                         help="generate a 0.0001-cent overlay for jawari 4 only")
     parser.add_argument("--jawari2", action="store_true",
                         help="generate a 0.0001-cent overlay for jawari 2 only")
-    parser.add_argument("--thread-pos05", action="store_true",
-                        help="generate Just 7-limit-referenced 0.0001-cent corrections for +0.5 mm thread position")
+    parser.add_argument("--jawari-values", metavar="N", type=int, nargs="+", choices=range(1, 7),
+                        help="regenerate only these jawari columns; preserve all others from the existing table")
     parser.add_argument("--jobs", type=int, default=4, help="parallel calibration workers (default: 4)")
     parser.add_argument("--output", type=Path, help="output header (default: tanpura/pitch[_upper]_coefs.h)")
     parser.add_argument("--cache", type=Path, help="resume a calibration using this intermediate cache")
@@ -426,20 +435,26 @@ def main():
         parser.error("--jobs must be positive")
     if args.upper and not args.generate:
         parser.error("--upper requires --generate")
-    if sum((args.jawari2, args.jawari4, args.thread_pos05)) > 1:
-        parser.error("--jawari2, --jawari4, and --thread-pos05 cannot be combined")
-    if (args.jawari2 or args.jawari4 or args.thread_pos05) and (not args.generate or args.upper):
+    if sum((args.jawari2, args.jawari4)) > 1:
+        parser.error("--jawari2 and --jawari4 cannot be combined")
+    if (args.jawari2 or args.jawari4) and (not args.generate or args.upper):
         parser.error("high-resolution tables require --generate and cannot be combined with --upper")
+    if args.jawari_values and (args.jawari2 or args.jawari4):
+        parser.error("--jawari-values cannot be combined with a high-resolution overlay")
+    if args.jawari_values and len(set(args.jawari_values)) != len(args.jawari_values):
+        parser.error("--jawari-values must not contain duplicates")
+    if args.jawari_values and not args.generate:
+        parser.error("--jawari-values requires --generate")
     if not PROBE.is_file():
         parser.error("build the calibration probe first: make build-host/pitch_probe")
     if args.generate:
-        default_output = ("pitch_thread_pos_coefs.h" if args.thread_pos05 else
-                          "pitch_jawari2_coefs.h" if args.jawari2 else
+        default_output = ("pitch_jawari2_coefs.h" if args.jawari2 else
                           "pitch_jawari4_coefs.h" if args.jawari4 else
                           "pitch_upper_coefs.h" if args.upper else "pitch_coefs.h")
         output = args.output or ROOT / "tanpura" / default_output
+        jawari_values = tuple(sorted(args.jawari_values)) if args.jawari_values else None
         generate(output, args.jobs, args.cache, upper=args.upper, jawari4=args.jawari4, jawari2=args.jawari2,
-                 thread_pos05=args.thread_pos05)
+                 jawari_values=jawari_values)
         return 0
     return measure_examples()
 

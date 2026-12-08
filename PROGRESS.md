@@ -1,6 +1,74 @@
 # PROGRESS
 
+## Iterazione completata — default T1 Pa/jawari 6, T2 Ni/jawari 1 (2026-12-08)
+- T1 parte con Pa e jawari `6/6/6/6`; T2 parte con Ni e jawari `1/1/1/1`. Aggiornati test, scenario host e manuali; gli altri parametri restano invariati.
+- `sh tools/test/run_tests.sh`: regressioni superate e 4 test web superati; costo stimato massimo 79,68% di un core. `tools/fw.sh --host`: scenario superato, 125.944 ms simulati, 3.279 blit, render allo 0,3% del tempo reale.
+- Build target `572D8103`: app 467.308 B, `.data+.bss` 67.920/98.304 B, pool 212.012/344.064 B, `.ram_text` 5.800/32.768 B.
+- Flash app-only con risorse escluse: l'installer conferma `FM-1_7700` in esecuzione; bootloader e SPL originali preservati.
+- Commit pubblicato sul remote GitHub tracciato `fork/main`.
+
+## Iterazione completata — rigidità di contatto a 450 kN/m (2026-12-08)
+- `model_kc` portato da 300.000 a 450.000 N/m per tutte le corde di T1 e T2; il test regressivo verifica il valore su tutte le corde e conferma smorzamento invariato a 0,8 kg/s.
+- Rigenerate con 16 worker solo le colonne jawari 1 e 6 nelle griglie standard (3.402 configurazioni) e upper (756). Verifica differenziale: colonne 2–5 identiche al baseline; overlay jawari 2/4 invariati.
+- `verify_pitch.py --jawari-values 1 6 --jobs 16`: griglia gated superata; massimi 0,103 cent per prima corda (0 casi oltre gate 0,1), 0,046 Sa, 0,047 kharaj e 0,398 preview (gate 0,5). I casi fuori griglia restano diagnostici.
+- Rigenerati i golden audio per il cambiamento intenzionale. `sh tools/test/run_tests.sh`: 0 regressioni fallite, 4 test web superati; costo stimato massimo 79,68% di un core. `perf_event_open` non è disponibile su macOS.
+- Build host e scenario superati: 125.944 ms simulati, 3.279 blit, render allo 0,3% del tempo reale. Build target `A1E6C26E`: app 467.308 B, `.data+.bss` 67.920/98.304 B, pool 212.012/344.064 B, `.ram_text` 5.800/32.768 B; nessuna routine soft-double.
+- Su richiesta, flash app-only con `--no-resources --yes`: fast install, solo settori cambiati, risorse escluse. Verifica prima e dopo il riavvio: `FM-1_7700 [running]`; bootloader e SPL originali preservati.
+
+## Iterazione completata — scala equabile e rimozione THREAD POS (2026-12-08)
+- Tutti gli swara dei tanpura restano equabili: 100 cent per indice, Ni a 1100 cent e Sa superiore a 1200 cent. Rimosso l'offset geometrico +0,5 mm di T2; entrambi i tanpura usano ora la geometria jawari senza offset aggiuntivi.
+- Rimossi parametro, campi persistenti, riferimenti runtime, opzioni degli strumenti di calibrazione e tabella generata dedicata a THREAD POS. Aggiornati manuali, controlli, documentazione di sviluppo e scenario host.
+- Aggiornati i golden per il cambiamento intenzionale della geometria. Regressioni host: 0 fallimenti, costo stimato massimo 79,68% di un core; test web: 4 superati.
+- `verify_pitch.py --jobs 4`: griglia superata, massimi 0,088 cent (prima corda), 0,068 (Sa), 0,049 (kharaj) e 0,366 (preview); nessun punto oltre i gate 0,1/0,5 cent. I casi fuori griglia restano diagnostici.
+- `calibrate_pitch.py` ha riportato residui fuori griglia per gli esempi con fine tuning continuo (+0,36 cent a +37 cent e −0,24 cent con A4=415); la verifica gated sulla griglia resta superata.
+- Il primo tentativo di `tools/fw.sh --host` col Python globale si era fermato perché Pillow non includeva `libraqm`. Ripetendo con `PATH="$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH"`, il venv verificato (Pillow 11.3.0, `libraqm=True`) ha completato la generazione font e lo scenario host: 125.944 ms simulati, render al 0,3% del tempo reale.
+- Build target con lo stesso `PATH` e Colima/QEMU `x86_64`: superata, build ID `C98686EA`; app 467.308 B, pacchetto `teentaal.fwsc` 614.938 B, `.data+.bss` 67.920/98.304 B, pool 212.012/344.064 B e `.ram_text` 5.800/32.768 B.
+- Su richiesta esplicita, flash app-only con `fm1_install.py build/teentaal.fwsc --no-resources --yes --port "TEENTAAL FM-1"`: fast install, solo settori cambiati, risorse escluse. Verifica prima e dopo il riavvio: `FM-1_7700 [running]`; bootloader e SPL originali preservati.
+
+## Ripristino firmware dal commit GitHub — completato (2026-12-08)
+- Sorgente: branch pubblicato `bansurynth/TeenTaal-FM1:main`, commit `a7f2b4a220e3f686d2e608ff81958e09daa98c8d` (`a7f2b4a`); `ELENICK97/TeenTaal-FM1:main` è più vecchio. Build effettuata in un worktree detached pulito, lasciando intatte le modifiche locali non committate.
+- Verifiche sul commit esatto: regressioni 0 fallite; scenario host superato (125.944 ms simulati, nessun crash). Build target con Colima superata, ID `8171BC22`; app 484.748 B su slot 581.564 B (96.816 B liberi, 3.184 B sotto il margine progettuale), `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B, `.ram_text` 5.800/32.768 B.
+- Flash app-only su `TEENTAAL FM-1` con `fm1_install.py ... --no-resources --yes`: completato, risorse escluse e solo settori cambiati scritti. Verifica post-riavvio: `FM-1_7700 [running]`; bootloader e SPL originali preservati.
+- Il firmware sperimentale ±10 è stato sostituito. Il build ID diverso invalida i settings salvati dal firmware di prova: il dispositivo riparte dai default del commit ripristinato.
+
 ## Stato corrente Step 2b — priorità al pitch Pa/Ni (2026-12-08)
+
+### Esito — pitch Pa/Ni prima della griglia modale (limite ±2 cent)
+- Confermato nel codice corrente: Pa/Ni hanno già i modi legati alla fondamentale (`w = n × w1`). Il `partials.csv` allegato non era disponibile dopo il ripristino; le misure sono state rigenerate dai coefficienti effettivi del modello host.
+- La ricerca opposta entro ±2 cent sceglie T1 Pa `+2` e T2 Ni `−2` prima della compensazione pitch e della griglia modale storica. Le fondamentali misurate sull'audio sono Pa `+2,00` cent e Ni `−1,80` cent dai rapporti custom.
+- Su E3, jawari T1 `6/6/6/6`, T2 `1/1/1/1`, 14/14 coppie modali selezionate senza riuso: prima della correzione, RMS dello scarto `14,538 → 11,955` cent (−17,8%) e massimo `17,964 → 14,022` cent (−21,9%). Dopo la correzione, residuo massimo `0,0000` cent. Il retune locale massimo scende `8,982 → 7,011` cent; includendo il pre-shift, RMS dello spostamento di tutti i modi sale `4,100 → 4,412` cent e il massimo resta circa `8,983` cent. Quindi l'allineamento iniziale migliora, ma non è una riduzione uniforme dello spostamento totale.
+- A/B host di 30,01 s, peak `−17,7 dBFS`, 0 clipped:
+  - baseline senza pre-shift: [pa_ni_e3_pitch-first_grid-0c.wav](./renders/step-2b-modal-lock/pa_ni_e3_pitch-first_grid-0c.wav), SHA-256 `8fe5a1936a52462c81c715bf68cb70408af5a7e2788ae7490d931ea4073b858f`;
+  - pre-shift entro ±2 cent: [pa_ni_e3_pitch-first_grid-2c.wav](./renders/step-2b-modal-lock/pa_ni_e3_pitch-first_grid-2c.wav), SHA-256 `22a2206ae010c668634c00db978082abe581df755332dce3b6a0c2a3db3c0ca4`.
+- Build host e regressioni superati: 0 fallimenti, costo stimato massimo `79,68%` di un core; `git diff --check` superato. Esperimento solo host, senza modifica al DSP firmware, build target o flash. STOP in attesa dell'ascolto.
+
+### Iterazione richiesta — build pitch-first grid 0c e sample host ±4
+- Per il firmware usare la baseline pitch-first grid 0c: nessun pre-shift Pa/Ni e nessun matching modale sperimentale. Questa indicazione aggiorna la precedente richiesta di portare nel firmware la variante ±2.
+- Il render host ±4 resta separato dal firmware: 30,01 s, 14/14 coppie, picco −17,0 dBFS, nessun clipping, Sa finale a 164,814 Hz. SHA-256 `b3ae490299ad97355eff93cf64c5041dccd48b9ae883133720a30e21b283779f`.
+- Simulatore host superato, inclusi reset e persistenza. Build target `3B2019B4`: app 484.748 B su slot 581.564 B (96.816 B liberi); `.data+.bss` 67.920/98.304 B, pool 211.996/344.064 B e `.ram_text` 5.800/32.768 B. La build usa il DSP firmware esistente, senza il helper host modal-lock.
+- Il test del pacchetto in fm1-emu non è stato eseguito: `refs/fm1-emu` non è presente nel workspace. Il simulatore host ha invece eseguito con successo lo scenario firmware.
+- Flash app-only completato con `fm1_install.py build/teentaal.fwsc --no-resources --yes --port "TEENTAAL FM-1"`: installazione rapida, solo settori cambiati, risorse escluse. Verifica post-riavvio: `FM-1_7700 [running]`; bootloader e SPL preservati.
+- STOP per l'ascolto di ElectroNick sul firmware grid 0c e sul sample host ±4. Non promuovere il render ±4 a firmware senza una nuova richiesta.
+
+### Nuova iterazione richiesta — prova firmware pitch-first grid ±4
+- Su richiesta aggiornata, provare sul dispositivo la variante già renderizzata su host: E3, T1 Pa/jawari 6 con pre-shift +4 cent; T2 Ni/jawari 1 con pre-shift −4 cent; poi matching delle stesse famiglie modali.
+- Applicare la prova solo quando la configurazione corrisponde al caso E3 Pa/Ni; niente lavoro per campione. Mantenere i parametri fine utente separati dagli offset sperimentali.
+- Il matching è condiviso da host e target e usa solo float; gli offset interni ±4 non cambiano i fine tuning salvati. L'attivazione è confinata a Sa E3/A4 440, T1 Pa/fine 0/jawari first 6, T2 Ni/fine 0/jawari first 1, con extra disattivata. Il matching si esegue a blocco, fuori dal loop per-campione; fuori profilo gli offset vengono rimossi.
+- `sh tools/test/run_tests.sh`: regressioni 0 fallimenti, costo stimato massimo 79,68% di un core e 4 test web superati. Il test dedicato verifica 14/14 coppie allineate entro 0,02 cent e rimozione degli offset uscendo dal profilo. `tools/fw.sh --host` supera lo scenario del simulatore, inclusi reset e persistenza.
+- Render host ±4 aggiornato: T1 +4/T2 −4 cent, 14/14 coppie, RMS gap 10,274 cent, massimo 12,851 → 0,0000 cent, retune modale massimo 6,426 cent, spostamento totale RMS/massimo 5,236/8,984 cent. WAV 30,01 s, picco −17,1 dBFS, 0 clipping, SHA-256 `f29055258d1dcb8f3516a753227d42a07185fd43186fe8b2bee93989c85b5da6`.
+- Build target `A408ED2F`: app 489.060 B su slot 581.564 B (92.504 B liberi, 7.496 B sotto il margine progettuale di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 212.020/344.064 B e `.ram_text` 5.800/32.768 B. Nessuna routine soft-double.
+- Flash app-only completato con `--no-resources`: fast install, scritti solo i settori cambiati. Verifica post-riavvio: `FM-1_7700 [running]`; bootloader e SPL preservati. Il test pacchetto in fm1-emu non era disponibile perché `refs/fm1-emu` manca nel workspace.
+- Il nuovo build ID può azzerare le impostazioni persistite: per attivare la prova impostare Sa E3, T1 Pa/jawari first 6 e T2 Ni/jawari first 1, con fine 0 ed extra off; poi avviare i due tanpura. STOP per l'ascolto di ElectroNick.
+
+### Nuova iterazione richiesta — prova pitch-first grid ±10
+- Su richiesta di ElectroNick, ripetere l'audition Pa/Ni a E3 con limite massimo ±10 cent, mantenendo le stesse famiglie modali e la stessa configurazione del test ±4.
+- Il renderer host seleziona T1 +5/T2 −5 cent entro il limite ±10; 14/14 coppie, RMS gap 9,926 cent, massimo 14,822 → 0,0000 cent. Il firmware userà lo stesso pre-shift selezionato.
+- Sample host: 30,01 s, picco −17,7 dBFS, 0 clipping, Sa finale 164,814 Hz. SHA-256 `2b54a94eea39ac4b2fde73952722978a62137011ea05e0381c677bef808b4da6`.
+- Regressioni: 0 fallite; costo audio stimato massimo 79,68% di un core. Scenario host superato (125.944 ms simulati, nessun crash).
+- Build target con Colima (`linux/x86_64`): ID `1CE2A75B`; app 489.060 B su slot 581.564 B (92.504 B liberi, 7.496 B sotto il margine progettuale di 100.000 B); `.data+.bss` 67.920/98.304 B, pool 212.020/344.064 B, `.ram_text` 5.800/32.768 B. Pacchetto 614.938 B; controlli target superati.
+- Flash app-only su `TEENTAAL FM-1` con `fm1_install.py build/teentaal.fwsc --port "TEENTAAL FM-1" --no-resources --yes`: completato, fast install dei soli settori cambiati, risorse escluse. Verifica post-riavvio: `FM-1_7700 [running]`; bootloader e SPL originali preservati.
+- Il nuovo build ID può resettare i settings. Per attivare il profilo audition: Sa E3/A4 440, T1 Pa/fine 0/jawari first 6, T2 Ni/fine 0/jawari first 1, extra disattivata; avviare entrambi i tanpura.
+- STOP per l'ascolto di ElectroNick sul dispositivo e sul [sample host](./renders/step-2b-modal-lock/pa_ni_e3_pitch-first_grid-10c.wav).
 
 ### Iterazione richiesta — default jawari per gruppo
 - Impostare T1 con prima corda Ni e jawari 1/1/1/1, T2 con prima corda Pa e jawari 6/6/6/6, nell'ordine first/extra/Sa/kharaj.

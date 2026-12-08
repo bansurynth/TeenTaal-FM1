@@ -66,14 +66,14 @@ The default tanpura cycle (5 seconds) plucks its first string, Sa, Sa and the lo
 then pauses. With EXTRA STRING enabled, it plucks after the first string; the two Sa strings and kharaj follow at 1.75,
 2.5 and 3.25 seconds. Both tanpuras start off. Each SEQ press moves to the next state: both tanpuras on; the second
 muted (the first plays); the first muted (the second plays); both off. A muted tanpura keeps its cycle running, so it
-comes back in time. While a tanpura is muted, the main page shows MUTE instead of ON. Tanpura 1 starts with NI as its first string and volume 50%; tanpura 2 starts with PA, phase 50%,
-and volume 50%. THREAD POS is fixed at 0 mm for T1 and +0.5 mm for T2. Tanpura irregularity starts at 50%; the shared filter defaults to 7.0 kHz. The second tanpura has its own first string, phase, first-string fine tuning and optional extra
+comes back in time. While a tanpura is muted, the main page shows MUTE instead of ON. Tanpura 1 starts with PA as its first string and volume 50%; tanpura 2 starts with NI, phase 50%,
+and volume 50%. Both use the jawari distance selected for their string groups, with no additional THREAD POS offset. Tanpura irregularity starts at 50%; the shared filter defaults to 7.0 kHz. The second tanpura has its own first string, phase, first-string fine tuning and optional extra
 string; the pluck cycle and the other fine tunings are shared with the first tanpura, except 2ND: DELAY, which lengthens only the second tanpura's cycle.
 Each tanpura has its own jawari (the buzz of the string on the bridge), set in the jawari menu. **ENV** opens it on
 tanpura 1; **ENV** again switches to tanpura 2. Its four rows are the string groups: **KNOB1** FIRST NOTE, **KNOB2**
 EXTRA NOTE (the extra string, when EXTRA STRING is on), **KNOB3** SA HIGH (the two higher Sa strings, moved together)
 and **KNOB4** SA LOW. Each value goes from 1 to 6, which is the contact distance on the bridge from 4 to 9 mm; the
-defaults are **T1: 1/1/1/1** and **T2: 6/6/6/6**, in the order first note, extra note, upper Sa, lower Sa. **HOME** goes back. The main screen does not show the jawari values.
+defaults are **T1: 6/6/6/6** and **T2: 1/1/1/1**, in the order first note, extra note, upper Sa, lower Sa. **HOME** goes back. The main screen does not show the jawari values.
 
 ## Settings (EDIT)
 
@@ -127,7 +127,7 @@ new file there (format: [data/taal/FORMAT.md](../data/taal/FORMAT.md)) and rebui
 
 ## Saving
 
-**SAVE** keeps: Sa, the reference A, the taal and tempo, the four volumes (both tanpuras, tabla, tone), the jawari of the four groups of both tanpuras, the independent thread position of each tanpura, first string, the strings' fine
+**SAVE** keeps: Sa, the reference A, the taal and tempo, the four volumes (both tanpuras, tabla, tone), the jawari of the four groups of both tanpuras, first string, the strings' fine
 tuning, the tanpura's cycle, both irregularities, the tone's swara and octave. Which sounds are on is not
 saved: the FM-1 always starts silent. While it saves, the sound dips for a moment (under a tenth of a second): writing
 the flash stops the audio for about 12 ms, and the firmware fades out and in around it to avoid a click.

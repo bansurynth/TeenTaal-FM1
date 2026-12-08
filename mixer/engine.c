@@ -1,5 +1,6 @@
 /* engine.c — see engine.h */
 #include "mixer/engine.h"
+#include "mixer/modal_snap.h"
 #include "dsp/sine.h"
 
 void engine_init(engine_t *e)
@@ -19,7 +20,6 @@ void engine_init(engine_t *e)
     tanpura_set_param(&e->tanpura2, TANPURA_P_FIRST, ENGINE_TAN2_FIRST);
     tanpura_set_param(&e->tanpura2, TANPURA_P_PHASE, ENGINE_TAN2_PHASE);
     tanpura_set_param(&e->tanpura2, TANPURA_P_DELAY, ENGINE_TAN2_DELAY);
-    tanpura_set_param(&e->tanpura2, TANPURA_P_THREAD_POS, ENGINE_TAN2_THREAD_POS);
     e->tan_on = 0, e->tan2_on = 0;
     tabla_init(&e->tabla, 0);
     taal_init(&e->taal, 0);
@@ -28,6 +28,7 @@ void engine_init(engine_t *e)
     mixer_set_param(&e->mixer, MIX_P_LEVEL + MIX_TANPURA, ENGINE_TANPURA_VOLUME_DEF);
     mixer_set_param(&e->mixer, MIX_P_LEVEL + MIX_TANPURA2, ENGINE_TANPURA2_VOLUME_DEF);
     e->muted = 0;
+    e->modal_lock_enabled = e->modal_lock_dirty = e->modal_lock_active = e->modal_lock_error = 0;
 }
 
 /* the jawari of each tanpura is its own: TANPURA_P_JAWARI + group, never forwarded between the two */
@@ -36,14 +37,44 @@ static int is_jawari(int id)
     return id >= TANPURA_P_JAWARI && id < TANPURA_P_JAWARI + TANPURA_NGRP;
 }
 
+static void modal_lock_mark_dirty(engine_t *e, int target, int id)
+{
+    int tanpura_param = id == TANPURA_P_FIRST || id == TANPURA_P_FINE ||
+                        id == TANPURA_P_EXTRA || is_jawari(id);
+    if (!e->modal_lock_enabled)
+        return;
+    if ((target == ENG_ALL && (id == DSP_P_SA_CENTS || id == DSP_P_A4_DHZ)) ||
+        ((target == ENG_ALL || target == ENG_TANPURA || target == ENG_TANPURA2) && tanpura_param))
+        e->modal_lock_dirty = 1;
+}
+
+static int modal_lock_profile_matches(const engine_t *e)
+{
+    return e->tanpura.tuning.sa_cents == -800 && e->tanpura.tuning.a4_dhz == 4400 &&
+           e->tanpura.first == SW_PA && e->tanpura2.first == SW_NI &&
+           e->tanpura.fine[0] == 0 && e->tanpura2.fine[0] == 0 &&
+           e->tanpura.extra == -1 && e->tanpura2.extra == -1 &&
+           e->tanpura.jawari[TANPURA_G_FIRST] == 6 &&
+           e->tanpura2.jawari[TANPURA_G_FIRST] == 1;
+}
+
+void engine_modal_lock_enable_10c(engine_t *e)
+{
+    if (e) {
+        e->modal_lock_enabled = 1;
+        e->modal_lock_dirty = 1;
+    }
+}
+
 void engine_set_param(engine_t *e, int target, int id, int32_t v)
 {
+    modal_lock_mark_dirty(e, target, id);
     if (target == ENG_ALL || target == ENG_TANPURA) {
         tanpura_set_param(&e->tanpura, id, v);
         if (id == TANPURA_P_ON) {
             e->tan_on = v != 0;
         } else if (id != TANPURA_P_FIRST && id != TANPURA_P_PHASE && id != TANPURA_P_EXTRA && id != TANPURA_P_MUTE
-                   && id != TANPURA_P_DELAY && id != TANPURA_P_FINE && id != TANPURA_P_THREAD_POS && !is_jawari(id)) {
+                   && id != TANPURA_P_DELAY && id != TANPURA_P_FINE && !is_jawari(id)) {
             tanpura_set_param(&e->tanpura2, id, v);
         }
     }
@@ -52,7 +83,7 @@ void engine_set_param(engine_t *e, int target, int id, int32_t v)
             e->tan2_on = v != 0;
             tanpura_set_param(&e->tanpura2, id, e->tan2_on);
         } else if (id == TANPURA_P_FIRST || id == TANPURA_P_PHASE || id == TANPURA_P_EXTRA || id == TANPURA_P_MUTE
-                   || id == TANPURA_P_DELAY || id == TANPURA_P_FINE || id == TANPURA_P_THREAD_POS || is_jawari(id))
+                   || id == TANPURA_P_DELAY || id == TANPURA_P_FINE || is_jawari(id))
             tanpura_set_param(&e->tanpura2, id, v);
     }
     if (target == ENG_ALL || target == ENG_TABLA)
@@ -82,6 +113,32 @@ int32_t engine_get_param(const engine_t *e, int target, int id)
 
 void engine_tanpura_take(engine_t *e)
 {
+    if (e->modal_lock_enabled && e->modal_lock_dirty) {
+        modal_snap_result_t result;
+        tanpura_set_modal_pitch_offset(&e->tanpura, 0);
+        tanpura_set_modal_pitch_offset(&e->tanpura2, 0);
+        tanpura_take(&e->tanpura);
+        tanpura_take(&e->tanpura2);
+        e->modal_lock_active = 0;
+        e->modal_lock_error = 0;
+        if (modal_lock_profile_matches(e)) {
+            tanpura_set_modal_pitch_offset(&e->tanpura, 5);
+            tanpura_set_modal_pitch_offset(&e->tanpura2, -5);
+            tanpura_take(&e->tanpura);
+            tanpura_take(&e->tanpura2);
+            if (modal_snap_apply_current(&e->tanpura.str[0], &e->tanpura2.str[0], &result) == 0)
+                e->modal_lock_active = 1;
+            else {
+                e->modal_lock_error = 1;
+                tanpura_set_modal_pitch_offset(&e->tanpura, 0);
+                tanpura_set_modal_pitch_offset(&e->tanpura2, 0);
+                tanpura_take(&e->tanpura);
+                tanpura_take(&e->tanpura2);
+            }
+        }
+        e->modal_lock_dirty = 0;
+        return;
+    }
     tanpura_take(&e->tanpura);
     tanpura_take(&e->tanpura2);
 }

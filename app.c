@@ -70,6 +70,7 @@ void app_init(void)
 {
     engine_init(&eng);
     ui_init_state(&eng);
+    engine_modal_lock_enable_10c(&eng);
     cpu2_started = app_cpu2_set(1) == 0;   /* (only here: at power-on, before the audio and the timers) */
 }
 
@@ -154,8 +155,6 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "tan2_delay")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_DELAY);
     else if (!strcmp(what, "tan_filter")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_FILTER);
     else if (!strcmp(what, "tan2_filter")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_FILTER);
-    else if (!strcmp(what, "thread_pos")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_THREAD_POS);
-    else if (!strcmp(what, "tan2_thread_pos")) *got = (int)engine_get_param(&eng, ENG_TANPURA2, TANPURA_P_THREAD_POS);
     else if (!strcmp(what, "tan_sa")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_SA_NOW);
     else if (!strcmp(what, "jawari0")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_JAWARI + 0);
     else if (!strcmp(what, "jawari1")) *got = (int)engine_get_param(&eng, ENG_TANPURA, TANPURA_P_JAWARI + 1);

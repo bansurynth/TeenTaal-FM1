@@ -22,7 +22,7 @@ settings live on one separate page (EDIT), and the jawari of the strings on anot
 | KNOB1 | volume of tabla | the same |
 | KNOB2, KNOB3 | volume of tanpura 1, tanpura 2 | the same |
 | KNOB4 | volume of tone | the same |
-| EDIT / HOME | to the EDIT page / back | cycle, first string, tuning, irregularity, shared tanpura low-pass cutoff (2.0-8.5 kHz), and other settings; the swara scale and thread positions are fixed |
+| EDIT / HOME | to the EDIT page / back | cycle, first string, tuning, irregularity, shared tanpura low-pass cutoff (2.0-8.5 kHz), and other settings; the swara scale and bridge geometry are fixed |
 | SAVE | save settings; hold SEL+SAVE for 2 s to restore TeenTaal defaults and stop playback | save settings |
 | LFO, GLO, REC | not used | |
 

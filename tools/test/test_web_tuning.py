@@ -29,18 +29,17 @@ class JawariDefaultsParser(HTMLParser):
             self.in_first_select = False
 
 
-class CustomWebTuningTests(unittest.TestCase):
-    def test_all_requested_swara_ratios(self):
-        ratios = (0.500, 0.527, 0.562, 0.593, 0.625, 0.667, 0.703, 0.750, 0.790,
-                  0.833, 0.889, 0.949, 1.000, 1.053, 1.125, 1.185, 1.250, 1.333)
-        for swara, value in enumerate(ratios):
+class EqualTemperamentWebTests(unittest.TestCase):
+    def test_all_swara_ratios_are_equal_tempered(self):
+        for swara in range(18):
             with self.subTest(swara=swara):
-                self.assertTrue(math.isclose(swara_ratio(swara), value / 0.5, rel_tol=1e-12))
+                self.assertTrue(math.isclose(swara_ratio(swara), 2.0 ** (swara / 12.0), rel_tol=1e-12))
 
     def test_octave_and_first_string_register(self):
         self.assertEqual(swara_ratio(12), 2)
-        self.assertTrue(math.isclose(first_string_hz(440, 2), 440 * 0.562, rel_tol=1e-12))
-        self.assertTrue(math.isclose(first_string_hz(440, 7), 440 * 0.750, rel_tol=1e-12))
+        self.assertTrue(math.isclose(first_string_hz(440, 2), 220 * 2.0 ** (2 / 12), rel_tol=1e-12))
+        self.assertTrue(math.isclose(first_string_hz(440, 7), 440 * 2.0 ** (-5 / 12), rel_tol=1e-12))
+        self.assertTrue(math.isclose(first_string_hz(440, 11), 440 * 2.0 ** (-1 / 12), rel_tol=1e-12))
         self.assertTrue(math.isclose(first_string_hz(440, 12), 440, rel_tol=1e-12))
 
     def test_invalid_swara_is_rejected(self):

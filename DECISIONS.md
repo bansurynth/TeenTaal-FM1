@@ -4,6 +4,54 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-08 — DEFAULT TANPURA T1 PA/JAWARI 6 E T2 NI/JAWARI 1
+- Su richiesta di ElectroNick, T1 parte con Pa e jawari `6/6/6/6`; T2 parte con Ni e jawari `1/1/1/1`.
+- Gli altri parametri restano invariati. Alternativa scartata: mantenere i default T1 Ni/jawari 1 e T2 Pa/jawari 6.
+
+### 2026-12-08 — PROVA DI RIGIDITÀ DEL CONTATTO A 450 kN/m
+- Su richiesta di ElectroNick, aumentare la rigidità della molla di contatto jawari `model_kc` da 300.000 a 450.000 N/m per tutte le corde di T1 e T2.
+- Lasciare invariati smorzamento, geometria e accordatura; rigenerare a 450 kN/m solo le colonne jawari 1 e 6 delle griglie standard e upper. Le colonne 2–5 e gli overlay 2/4 restano invariati. È una prova d'ascolto, non una conclusione sulla qualità del timbro.
+- Alternativa scartata per questa prova: mantenere il valore precedente di 300.000 N/m.
+
+### 2026-12-08 — SCALA EQUABILE PER TANPURA E TONO DI RIFERIMENTO
+- Su richiesta di ElectroNick, tutti i 18 swara usano semitoni equabili: 100 cent per indice da Sa grave, quindi Ni = 1100 cent e Sa superiore = 1200 cent. Si applica la stessa mappatura al DSP condiviso e al renderer Tanpura Lab; il tono di riferimento la eredita dal DSP.
+- I codici legacy del temperamento restano compatibili con le impostazioni, ma non alterano la scala equabile. Sa, A4, fine tuning e parametri timbrici restano indipendenti.
+- Alternativa scartata: mantenere i rapporti custom nel tanpura mentre il preview FX resta equabile, perché crea uno scarto udibile tra Ni e D#4.
+
+### 2026-12-08 — RIMOZIONE DI THREAD POS E DELLA SUA TABELLA DI COMPENSAZIONE
+- Su conferma di ElectroNick, non esiste più un offset THREAD POS: T1 e T2 usano entrambi la geometria base del ponte, senza +0,5 mm su T2. Le tabelle pitch dedicate ai valori THREAD POS non vanno applicate né generate.
+- Motivazione: THREAD POS non è più un parametro del modello richiesto; non va mantenuto come compensazione nascosta.
+- Alternativa scartata: mantenere l'offset fisso di T2 con una tabella di pitch distinta o con la tabella standard.
+
+### 2026-12-08 — LIMITE PITCH-FIRST ±10: PRE-SHIFT OTTIMO E3 +5/−5
+- Per la prova con limite massimo ±10 cent, il renderer host seleziona T1 Pa +5 e T2 Ni −5 cent minimizzando l'RMS dello scarto sulle coppie candidate. Non si forza lo spostamento alle estremità ±10.
+- Su E3/jawari 6/1 si ottengono 14/14 coppie; RMS gap 9,926 cent, massimo 14,822 → 0,0000 cent dopo il matching. Sample host: `renders/step-2b-modal-lock/pa_ni_e3_pitch-first_grid-10c.wav`, peak −17,7 dBFS, 0 clipped.
+- Il firmware dell'audition usa questi offset scelti e il matching condiviso; resta limitato allo stesso profilo E3 Pa/Ni. Alternativa scartata: applicare +10/−10 esatti, dato che il criterio di ricerca entro il limite sceglie +5/−5.
+- Build target via Colima: `1CE2A75B`, app 489.060 B su slot 581.564 B, margine 92.504 B (7.496 B sotto il minimo progettuale). Flash app-only con `--no-resources --yes` completato; `FM-1_7700 [running]`. Risorse escluse e bootloader/SPL preservati.
+- Su successiva richiesta di ripristino, questa prova è stata sostituita sul dispositivo dal codice committato in `bansurynth/TeenTaal-FM1:main` (`a7f2b4a`), build `8171BC22`; l'offset sperimentale non è più attivo.
+
+### 2026-12-08 — PROVA FIRMWARE PITCH-FIRST GRID ±4 PER E3 PA/NI
+- Su richiesta aggiornata di ElectroNick, trasferire nel firmware la variante host pitch-first grid ±4: T1 Pa +4 cent, T2 Ni −4 cent, poi matching selettivo dei modi nelle famiglie già usate.
+- Limitare l'attivazione al profilo E3/A4 440 con prima corda T1 Pa/jawari 6 e T2 Ni/jawari 1; conservare i fine tuning impostati dall'utente separando gli offset sperimentali. La configurazione non corrispondente resta invariata.
+- La preparazione dei coefficienti avviene fuori dal loop per-campione; il render host ±4 esistente resta il riferimento da confrontare. Flash richiesto app-only, senza risorse e preservando bootloader/SPL.
+- Motivazione: ElectroNick vuole confrontare sul dispositivo la variante ±4 dopo aver scelto temporaneamente la baseline grid 0c.
+- Il core di matching ora è condiviso tra host e target e usa `fastmath` float; il test E3 trova 14/14 coppie con residuo 0,0000 cent. Regressioni: 0 fallimenti; host simulator: superato.
+- Build `A408ED2F`: app 489.060 B, 92.504 B liberi (7.496 B sotto il margine progettuale); `.data+.bss` 67.920 B, pool 212.020 B e `.ram_text` 5.800 B. Su richiesta aggiornata, flash app-only completato con risorse escluse; `FM-1_7700 [running]`, bootloader/SPL preservati.
+- Il margine di flash resta inferiore ai 100.000 B desiderati: la build rientra nello slot, ma questa riduzione è da tenere presente per ulteriori modifiche.
+
+### 2026-12-08 — BUILD FIRMWARE SU PITCH-FIRST GRID 0C; ±4 SOLO HOST
+- Su indicazione aggiornata di ElectroNick, il firmware da buildare e flashare resta sulla baseline pitch-first grid 0c, senza offset aggiunti alle fondamentali e senza matching incrociato dei modi.
+- Il sample host pitch-first grid ±4 è un confronto d'ascolto separato; non cambia la configurazione del firmware. La richiesta precedente di portare la variante ±2 è superata per questo build.
+- Motivazione: mantenere il firmware sulla baseline richiesta mentre si ascolta l'effetto più ampio nel render host.
+- Alternativa scartata: includere nel firmware il pre-shift ±2 o la variante ±4 prima del feedback d'ascolto.
+
+### 2026-12-08 — PROVA HOST DI PITCH-FIRST PRIMA DEL MATCHING MODALE PA/NI
+- Il codice già genera i modi Pa/Ni come `n × f1`; non serve cambiare il modello per legare i modi alle rispettive fondamentali. Si prova invece a ritoccare `f1` prima della compensazione e del matching modale storico, poi ad allineare le coppie selezionate.
+- Per E3 e jawari T1/T2 `6/1`, la ricerca simmetrica con limite ±2 cent sceglie Pa `+2` e Ni `−2`. Le fondamentali misurate sull'audio sono rispettivamente `+2,00` e `−1,80` cent dai rapporti custom.
+- Su 14 coppie, l'RMS dello scarto pre-correzione scende da 14,538 a 11,955 cent e il massimo da 17,964 a 14,022 cent; il retune locale massimo scende da 8,982 a 7,011 cent. L'RMS dello spostamento totale di tutti i modi, contando anche il pre-shift, sale invece da 4,100 a 4,412 cent: il metodo è un compromesso d'ascolto, non un miglioramento assoluto.
+- La correzione resta host-only; nessun cambiamento ai coefficienti DSP del firmware. Alternative scartate per questa prova: modificare il modello modale (già armonico per Pa/Ni) o spostare le fondamentali oltre ±2 cent.
+- A/B: `renders/step-2b-modal-lock/pa_ni_e3_pitch-first_grid-0c.wav` (baseline) e `renders/step-2b-modal-lock/pa_ni_e3_pitch-first_grid-2c.wav` (pre-shift). In attesa dell'ascolto.
+
 ### 2026-12-08 — DEFAULT TANPURA T1 NI / T2 PA, JAWARI 1 / 6
 - Su richiesta aggiornata di ElectroNick, T1 parte con prima corda Ni e jawari `1/1/1/1`; T2 parte con prima corda Pa e jawari `6/6/6/6`. L'ordine dei gruppi è first, extra, Sa alto, kharaj.
 - Nella Tanpura Lab web, il singolo slider Jawari per ciascun tanpura rappresenta il gruppo della prima corda: T1 parte da `1` e T2 da `6`; i due menu della prima corda partono da Ni e Pa rispettivamente.
@@ -27,7 +75,8 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ### 2026-12-08 — RAPPORTI SWARA CUSTOM E CONTROLLI LEGACY NON MODIFICABILI
 - I 18 rapporti richiesti da ElectroNick sono il profilo swara unico. Il valore 0,500 è Sa grave; la normalizzazione produce Sa=1/1 e Sa superiore=2/1.
-- TEMPERAMENT resta solo come campo legacy compatibile con le impostazioni salvate, ma non cambia più l'accordatura e non è esposto in UI. THREAD POS è fissato a 0 mm su T1 e +0,5 mm su T2; i campi persistenti preesistenti non vengono rimossi.
+- Decisione superata il 2026-12-08: THREAD POS e i relativi campi persistenti sono stati rimossi; non si applica più alcun offset geometrico a T2.
+- TEMPERAMENT resta solo come campo legacy compatibile con le impostazioni salvate, ma non cambia più l'accordatura e non è esposto in UI.
 - Motivazione: rispettare la scala e semplificare i controlli senza invalidare il formato persistito.
 - Alternativa scartata: conservare opzioni di temperamento o regolazioni THREAD POS che non fanno più parte dell'interfaccia richiesta.
 

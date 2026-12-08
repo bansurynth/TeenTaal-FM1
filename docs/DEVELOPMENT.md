@@ -36,7 +36,7 @@ ending with a stop for ElectroNick to listen and approve:
 ## Layout
 
 ```
-dsp/        shared DSP: constants, fixed custom swara ratios, Sa in cents, A reference, sine table, ramps
+dsp/        shared DSP: constants, equal-tempered swaras, Sa in cents, A reference, sine table, ramps
 tanpura/    the tanpura: modal strings with bridge contact (tstring.c), the plucking cycle and body (tanpura.c)
 tabla/      the tabla: ADPCM voices, choke, round robin, dynamics, dayan retuning; generated sample and bol tables
 taal/       the taal engine: exact integer position, events to the tabla; generated taal tables
@@ -107,12 +107,10 @@ filters. To regenerate both headers, using Python and NumPy:
 make build-host/pitch_probe
 python3 tools/reference/calibrate_pitch.py --generate --jobs 4
 python3 tools/reference/calibrate_pitch.py --generate --upper --jobs 4
-python3 tools/reference/calibrate_pitch.py --generate --thread-pos05 --jobs 4 --cache /tmp/thread-pos05-cache.json
 make build-host/pitch_probe build-host/regress
 python3 tools/reference/calibrate_pitch.py
 tools/test/run_tests.sh
 python3 tools/reference/verify_pitch.py --jobs 4   # calibration grid (gate) and off-grid cases (declared limits)
-python3 tools/reference/verify_pitch.py --thread-pos05 --jobs 4
 ```
 
 `--cache PATH` can resume a long generation with the same probe binary and NumPy version; use separate cache files
@@ -123,11 +121,12 @@ checking that any change to the sound is intended.
 Every mode on a string tuned to Pa or Ni is set to the harmonic series `n × f1`; other swaras retain the DAFx modal
 frequencies. This is done when the modal coefficients are prepared, outside the audio path, while the bridge/thread
 contact model remains active. `tools/test/regress.c` checks every included Pa/Ni mode across the full supported Sa
-range, all jawari values and both thread positions. The CSV in `renders/step-2b-pa-ni-partials/` records the previous
+range and all jawari values. Both tanpuras use the base bridge geometry without a THREAD POS offset. The CSV in
+`renders/step-2b-pa-ni-partials/` records the previous
 shared-mode calibration for comparison; it is no longer used by the firmware.
 
-The two tanpuras do not cross-lock their Pa/Ni modes: each fundamental follows the custom swara ratio. Regression
-checks the Pa/Ni pitch and confirms that their fifth/fourth modes remain intentionally unaligned.
+The two tanpuras do not cross-lock their Pa/Ni modes: each fundamental follows the equal-tempered swara pitch.
+Regression checks the Pa/Ni pitch and confirms that their fifth/fourth modes remain intentionally unaligned.
 
 ## Measurements (version 1.0, all sources on)
 

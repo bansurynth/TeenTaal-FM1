@@ -84,6 +84,15 @@ Guarda anche il repository **mvave-fm1** (skill per Claude Code e container di b
 - Serve anche l'SDK JieLi AC79 (Apache-2.0); segui le istruzioni della base scelta per la versione esatta.
 - L'installazione su hardware avviene da **Chrome o Edge su Windows** tramite installer web (Web MIDI), perché da WSL l'accesso USB-MIDI non è diretto. Documenta la procedura in `INSTALL.md`.
 
+#### Build locali su macOS
+- La generazione dei font richiede Pillow con supporto RAQM (`libraqm`). Il Python di sistema può avere Pillow senza RAQM e interrompere `tools/fw.sh` durante la generazione dei font: non usare il Python globale per queste build.
+- Ambiente verificato: `~/.venvs/teentaal/bin/python` usa Pillow 11.3.0 e `PIL.features.check("raqm")` restituisce `True`. Prima di ogni build, anteporre il venv e Homebrew al `PATH`:
+  ```sh
+  PATH="$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH" sh tools/fw.sh --host
+  PATH="$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH" sh tools/fw.sh
+  ```
+- La prima riga compila e avvia lo scenario host; la seconda compila il firmware target. Per il target, Colima deve essere in esecuzione con runtime Docker e architettura `x86_64` (controllare con `PATH="$HOME/.venvs/teentaal/bin:/opt/homebrew/bin:$PATH" colima status`). La configurazione verificata usa QEMU su `x86_64`.
+
 ### Due bersagli di build
 1. **Host** (Linux, gcc/clang): lo stesso codice DSP compilato per PC, con un tool a riga di comando `render` che scrive file WAV. È il banco di prova principale per il suono.
 2. **Target** (pi32v2): firmware `.fwsc`, provato prima nell'emulatore a meno di richiesta esplicita di prova su dispositivo

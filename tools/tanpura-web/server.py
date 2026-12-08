@@ -14,14 +14,12 @@ WEB_DIR = Path(__file__).resolve().parent
 RENDERER = ROOT / "build-host" / "tanpura_web_render"
 REFERENCE_RENDERER = ROOT / "build-host" / "tanpura_ref"
 REFERENCE_RATE = 24000000 / 544 / 2
-SWARA_RATIOS = (0.500, 0.527, 0.562, 0.593, 0.625, 0.667, 0.703, 0.750, 0.790,
-                0.833, 0.889, 0.949, 1.000, 1.053, 1.125, 1.185, 1.250, 1.333)
 
 
 def swara_ratio(swara):
-    if not isinstance(swara, int) or isinstance(swara, bool) or not 0 <= swara < len(SWARA_RATIOS):
+    if not isinstance(swara, int) or isinstance(swara, bool) or not 0 <= swara <= 17:
         raise ValueError("Swara fuori intervallo.")
-    return SWARA_RATIOS[swara] / SWARA_RATIOS[0]
+    return 2.0 ** (swara / 12.0)
 
 
 def first_string_hz(sa_hz, swara):

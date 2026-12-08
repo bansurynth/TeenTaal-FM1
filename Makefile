@@ -9,17 +9,17 @@ OUT = build-host
 
 all: $(OUT)/render $(OUT)/tabla_demo $(OUT)/regress $(OUT)/tanpura_ref $(OUT)/tanpura_var $(OUT)/tstring_dump $(OUT)/tanpura_stress $(OUT)/pitch_probe $(OUT)/tanpura_web_render
 
-$(OUT)/render: tools/render/render.c tools/common/scen.c $(DSP_SRC) $(DSP_HDR)
+$(OUT)/render: tools/render/render.c tools/common/scen.c tools/common/modal_snap.c tools/common/modal_snap.h $(DSP_SRC) $(DSP_HDR)
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -o $@ tools/render/render.c tools/common/scen.c $(DSP_SRC) -lm
+	$(CC) $(CFLAGS) -o $@ tools/render/render.c tools/common/scen.c tools/common/modal_snap.c $(DSP_SRC) -lm
 
 $(OUT)/tabla_demo: tools/render/tabla_demo.c tools/common/scen.c $(DSP_SRC) $(DSP_HDR)
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ tools/render/tabla_demo.c tools/common/scen.c $(DSP_SRC) -lm
 
-$(OUT)/regress: tools/test/regress.c tools/common/scen.c $(DSP_SRC) $(DSP_HDR)
+$(OUT)/regress: tools/test/regress.c tools/common/scen.c tools/common/modal_snap.c tools/common/modal_snap.h $(DSP_SRC) $(DSP_HDR)
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -o $@ tools/test/regress.c tools/common/scen.c $(DSP_SRC) -lm
+	$(CC) $(CFLAGS) -o $@ tools/test/regress.c tools/common/scen.c tools/common/modal_snap.c $(DSP_SRC) -lm
 
 $(OUT)/tanpura_var: tools/test/tanpura_var.c tools/common/scen.c $(DSP_SRC) $(DSP_HDR)
 	@mkdir -p $(OUT)

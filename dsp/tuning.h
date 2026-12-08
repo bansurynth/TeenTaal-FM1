@@ -17,7 +17,7 @@
 enum { SW_SA, SW_RE_K, SW_RE, SW_GA_K, SW_GA, SW_MA, SW_MA_T, SW_PA, SW_DHA_K, SW_DHA, SW_NI_K, SW_NI, SW_N };
 #define TUNING_SWARA_MAX 17         /* the tanpura's range: SW_SA .. the upper Sa (12) .. the upper Ma (17) */
 
-/* Legacy values retained for persisted settings and host compatibility; only the custom ratio scale is active. */
+/* Legacy values retained for persisted settings and host compatibility; all swaras use equal temperament. */
 enum { TUNING_TEMPERAMENT_EQUAL, TUNING_TEMPERAMENT_JUST7, TUNING_TEMPERAMENT_JUSTPYTH, TUNING_TEMPERAMENT_N };
 
 typedef struct {
@@ -27,9 +27,9 @@ typedef struct {
 } tuning_t;
 
 void tuning_default(tuning_t *t);
-/* apply shared tuning parameters; the legacy temperament ID is accepted but cannot change the fixed swara scale */
+/* apply shared tuning parameters; the legacy temperament ID is accepted but cannot change the equal scale */
 int tuning_set_param(tuning_t *t, int id, int32_t v);
-/* the swara's interval above Sa in cents from the fixed ratio table: swara 0..17 */
+/* the swara's interval above Sa in equal-tempered cents: swara 0..17 */
 float tuning_swara_cents(const tuning_t *t, int swara);
 /* frequency in Hz of a pitch `cents` above Sa */
 float tuning_hz(const tuning_t *t, float cents);

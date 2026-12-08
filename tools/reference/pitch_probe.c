@@ -1,8 +1,8 @@
 /* Render one actual tanpura string through its body for offline pitch calibration.
  * The binary output is float32: target Hz, applied correction in cents, sample rate, then mono samples.
  *
- * pitch_probe SA JAWARI first|sa|kharaj|preview SELECTION FINE A4_DHZ auto|CORRECTION SECONDS OFFSET XC_OFFSET_UM
- * THREAD_POS [TEMPERAMENT] */
+ * pitch_probe SA JAWARI first|sa|kharaj|preview SELECTION FINE A4_DHZ auto|CORRECTION SECONDS OFFSET
+ * XC_OFFSET_UM [TEMPERAMENT] */
 #include <errno.h>
 #include <limits.h>
 #include <math.h>
@@ -39,24 +39,24 @@ int main(int argc, char **argv)
     tstring_coefs_t coefs;
     int32_t out[DSP_BLOCK];
     float buffer[DSP_BLOCK], header[3];
-    int sa, jawari, selection, fine, a4, string, i, pos, count, xc_offset_um, thread_pos;
+    int sa, jawari, selection, fine, a4, string, i, pos, count, xc_offset_um;
     int temperament = TUNING_TEMPERAMENT_EQUAL;
     float note;
     double target, correction = 0.0, seconds, offset;
     tanpura_config_t cfg;
 
-    if (argc != 12 && argc != 13) {
+    if (argc != 11 && argc != 12) {
         fprintf(stderr, "usage: pitch_probe SA JAWARI first|sa|kharaj|preview "
-                        "SELECTION FINE A4_DHZ auto|CORRECTION SECONDS OFFSET XC_OFFSET_UM THREAD_POS "
+                        "SELECTION FINE A4_DHZ auto|CORRECTION SECONDS OFFSET XC_OFFSET_UM "
                         "[TEMPERAMENT]\n");
         return 2;
     }
     if (!parse_int(argv[1], &sa) || !parse_int(argv[2], &jawari) ||
         !parse_int(argv[4], &selection) || !parse_int(argv[5], &fine) || !parse_int(argv[6], &a4) ||
         (strcmp(argv[7], "auto") && !parse_real(argv[7], &correction)) || !parse_real(argv[8], &seconds) ||
-        !parse_real(argv[9], &offset) || !parse_int(argv[10], &xc_offset_um) || !parse_int(argv[11], &thread_pos) ||
-        (argc == 13 && !parse_int(argv[12], &temperament)) ||
-        (xc_offset_um != 0 && xc_offset_um != 500) || thread_pos < 0 || thread_pos > 1 ||
+        !parse_real(argv[9], &offset) || !parse_int(argv[10], &xc_offset_um) ||
+        (argc == 12 && !parse_int(argv[11], &temperament)) ||
+        (xc_offset_um != 0 && xc_offset_um != 500) ||
         temperament < TUNING_TEMPERAMENT_EQUAL || temperament >= TUNING_TEMPERAMENT_N ||
         sa < TUNING_SA_MIN || sa > TUNING_SA_MAX ||
         jawari < TANPURA_JAWARI_MIN || jawari > TANPURA_JAWARI_MAX || fine < -50 || fine > 50 || a4 < TUNING_A4_DHZ_MIN ||
@@ -74,7 +74,6 @@ int main(int argc, char **argv)
     tanpura_set_param(&t, DSP_P_TEMPERAMENT, temperament);
     for (i = 0; i < TANPURA_NGRP; i++)
         tanpura_set_param(&t, TANPURA_P_JAWARI + i, jawari);
-    tanpura_set_param(&t, TANPURA_P_THREAD_POS, thread_pos);
     tanpura_set_param(&t, TANPURA_P_HUMAN, 0);
     note = (float)tanpura_get_param(&t, TANPURA_P_SA_NOW);
     if (!strcmp(argv[3], "first")) {
