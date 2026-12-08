@@ -205,7 +205,7 @@ static void tanpura_engine_defaults_checks(void)
     for (j = 0; j < TANPURA_NSTR; j++) {
         float t1_length;
         tanpura_string_par(&e.tanpura, j, &p);
-        t1_thread_ok &= fabs((double)p.kc - 450000.0) < 0.1 && fabs((double)p.rc - 0.8) < 1e-5;
+        t1_thread_ok &= fabs((double)p.kc - 550000.0) < 0.1 && fabs((double)p.rc - 0.8) < 1e-5;
         t1_length = p.L;
         tanpura_string_par(&e.tanpura2, j, &p);
         t2_thread_ok &= fabs((double)p.kc - ENGINE_TAN2_THREAD_STIFFNESS_N_M) < 0.1
@@ -216,8 +216,8 @@ static void tanpura_engine_defaults_checks(void)
     snprintf(buf, sizeof buf, "T1 %.0f kN/m / %.2f kg/s, T2 %.0f kN/m / %.2f kg/s",
              (double)e.tanpura.cfg.model_kc / 1000.0, (double)e.tanpura.cfg.rc,
              (double)e.tanpura2.cfg.model_kc / 1000.0, (double)e.tanpura2.cfg.rc);
-    check("tan1_thread", "450 kN/m, 0.8 kg/s on all strings", t1_thread_ok, buf);
-    check("tan2_thread", "450 kN/m, 0.8 kg/s on all strings", t2_thread_ok, buf);
+    check("tan1_thread", "550 kN/m, 0.8 kg/s on all strings", t1_thread_ok, buf);
+    check("tan2_thread", "550 kN/m, 0.8 kg/s on all strings", t2_thread_ok, buf);
     snprintf(buf, sizeof buf, "max |dL| %.3f um at default Sa", max_length_diff * 1e6);
     check("tan_lengths", "same length for corresponding strings", max_length_diff < 1e-7, buf);
 

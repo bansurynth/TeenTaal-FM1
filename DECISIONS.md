@@ -4,6 +4,11 @@ Formato: data — decisione — motivazione — alternative scartate.
 
 ## Decisioni
 
+### 2026-12-08 — PROVA DI RIGIDITÀ DEL CONTATTO A 550 kN/m
+- Su richiesta di ElectroNick, provare `model_kc` a 550.000 N/m per tutte le corde di T1 e T2, lasciando invariati smorzamento (0,8 kg/s), geometria e accordatura.
+- Poiché la rigidità è globale e il pitch dipende anche dal jawari, rigenerare tutte le colonne standard/upper per i jawari 1–6 e gli overlay ad alta risoluzione jawari 2/4. Misurare i residui sulla griglia, il costo CPU e la variazione dei render.
+- È una prova d'ascolto, non una conclusione sul timbro. Alternativa scartata: aggiornare solo i default jawari 6/1 e lasciare tabelle pitch stale per gli altri valori.
+
 ### 2026-12-08 — DEFAULT TANPURA T1 PA/JAWARI 6 E T2 NI/JAWARI 1
 - Su richiesta di ElectroNick, T1 parte con Pa e jawari `6/6/6/6`; T2 parte con Ni e jawari `1/1/1/1`.
 - Gli altri parametri restano invariati. Alternativa scartata: mantenere i default T1 Ni/jawari 1 e T2 Pa/jawari 6.

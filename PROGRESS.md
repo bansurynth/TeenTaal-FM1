@@ -1,5 +1,13 @@
 # PROGRESS
 
+## Iterazione completata — prova rigidità di contatto a 550 kN/m (2026-12-08)
+- `model_kc` portato da 450.000 a 550.000 N/m per tutte le corde di T1 e T2; `rc` resta 0,8 kg/s. Ricalibrate con 16 worker le tabelle per jawari 1–6: 10.206 configurazioni standard, 2.268 upper e 2.079 per ciascun overlay jawari 2/4.
+- Griglia standard verificata: massimi 0,092 cent (prima corda), 0,048 (Sa), 0,050 (kharaj) e 0,496 (preview); zero casi oltre i gate 0,1/0,5 cent. Overlay 2/4: corde entro 0,01 cent e preview entro 0,5. I casi casuali fuori griglia restano diagnostici, con massimi fino a 3,67 cent.
+- Golden audio aggiornati; `sh tools/test/run_tests.sh`: 0 regressioni fallite e 4 test web superati; massimo costo stimato 79,68% di un core (budget 85%). `tools/fw.sh --host`: scenario superato, 125.944 ms simulati, 3.279 blit, render allo 0,3% del tempo reale.
+- Build target `1FAB7903`: app 467.308 B, `.data+.bss` 67.920/98.304 B, pool 212.012/344.064 B, `.ram_text` 5.800/32.768 B.
+- Flash app-only con risorse escluse: installer conferma `FM-1_7700` in esecuzione; bootloader e SPL originali preservati.
+- In attesa dell'ascolto di ElectroNick; questa prova non conclude ancora la scelta timbrica.
+
 ## Iterazione completata — default T1 Pa/jawari 6, T2 Ni/jawari 1 (2026-12-08)
 - T1 parte con Pa e jawari `6/6/6/6`; T2 parte con Ni e jawari `1/1/1/1`. Aggiornati test, scenario host e manuali; gli altri parametri restano invariati.
 - `sh tools/test/run_tests.sh`: regressioni superate e 4 test web superati; costo stimato massimo 79,68% di un core. `tools/fw.sh --host`: scenario superato, 125.944 ms simulati, 3.279 blit, render allo 0,3% del tempo reale.

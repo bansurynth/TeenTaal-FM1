@@ -266,7 +266,7 @@ void tanpura_default_config(tanpura_config_t *cfg)
     cfg->model_s1 = -1.0f;
     cfg->model_s3 = -1.0f;
     cfg->model_xc_offset_m = 0.0f;
-    cfg->model_kc = 4.5e5f;
+    cfg->model_kc = 5.5e5f;
     cfg->model_xe_ratio = 0.0f;
     cfg->seed = 0x2545F491u;
     cfg->eq = 0;                                 /* off: ElectroNick heard no difference (step 2b) */

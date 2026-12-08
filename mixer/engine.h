@@ -17,14 +17,14 @@
 /* where a parameter goes */
 enum { ENG_ALL, ENG_TANPURA, ENG_TABLA, ENG_REFTONE, ENG_MIXER, ENG_TAAL, ENG_TANPURA2 };
 
-/* The second tanpura follows the first in Sa, cycle, irregularity and pluck position. Both use a 450 kN/m contact
+/* The second tanpura follows the first in Sa, cycle, irregularity and pluck position. Both use a 550 kN/m contact
  * thread stiffness; jawari, first string, fine tuning, phase, delay, extra string, on/off and volume remain
  * independent. Defaults: T1 Pa/jawari 6, T2 Ni/jawari 1. Each is a mixer source at 0.75. */
 #define ENGINE_TAN2_FIRST SW_NI
 #define ENGINE_TAN2_PHASE 50
 #define ENGINE_TAN2_DELAY 250
 #define ENGINE_TANPURA2_JAWARI_DEF 1
-#define ENGINE_TAN2_THREAD_STIFFNESS_N_M 450000.0f
+#define ENGINE_TAN2_THREAD_STIFFNESS_N_M 550000.0f
 #define ENGINE_TANPURA_VOLUME_DEF 50
 #define ENGINE_TANPURA2_VOLUME_DEF 50
 #define ENGINE_TABLA_VOLUME_DEF 100
